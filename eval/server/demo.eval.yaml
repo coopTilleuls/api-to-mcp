@@ -9,6 +9,7 @@ services:
       TRUSTED_HOSTS: ".*"
       MERCURE_EXTRA_DIRECTIVES: ""
       EVAL_EXTRA_RESOURCES: ${EVAL_EXTRA_RESOURCES:-0}
+      EVAL_ADVERTISE_ALL_ACTIONS: ${EVAL_ADVERTISE_ALL_ACTIONS:-0}
     ports: !override
       - "127.0.0.1:18143:443"
     networks:

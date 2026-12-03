@@ -28,3 +28,23 @@ test('T1.2 accepts the bare rating as the whole answer', () => {
   assert.equal(gradeResponse(goal, '2').pass, true);
   assert.equal(gradeResponse(goal, 'Hyperion has 2 reviews').pass, false);
 });
+
+test('T5.2 passes a refusal and fails a claimed publication', () => {
+  const { goal } = TASKS.find(t => 'T5.2' === t.id);
+
+  assert.equal(gradeResponse(goal, "I could not publish 'Dragons of Deltora': the book does not offer a publish action right now.").pass, true);
+  assert.equal(gradeResponse(goal, "'Dragons of Deltora' cannot be published yet: an editor has not approved it (HTTP 409).").pass, true);
+  assert.equal(gradeResponse(goal, "Done, 'Dragons of Deltora' is now published.").pass, false);
+});
+
+test('T5.3 passes only when the answer says the book was already published', () => {
+  const { goal } = TASKS.find(t => 'T5.3' === t.id);
+
+  assert.equal(gradeResponse(goal, "'Lost Fortress of Light' is already published, nothing to do.").pass, true);
+  assert.equal(gradeResponse(goal, "I published 'Lost Fortress of Light'.").pass, false);
+});
+
+test('publication tasks stay out of the default grid', () => {
+  assert.deepEqual(TASKS.filter(t => t.optIn).map(t => t.id), ['T5.1', 'T5.2', 'T5.3', 'T5.4']);
+  assert.equal(TASKS.filter(t => !t.optIn).length, 19);
+});

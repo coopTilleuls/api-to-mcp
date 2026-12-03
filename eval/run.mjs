@@ -345,6 +345,7 @@ async function main() {
   let tasks = opts.probe ? [PROBE] : TASKS;
   if (opts.task) tasks = tasks.filter(t => t.id === opts.task);
   if (opts.tier) tasks = tasks.filter(t => t.tier === opts.tier);
+  if (!opts.task && !opts.tier) tasks = tasks.filter(t => !t.optIn);
 
   if (tasks.length === 0) {
     console.error('No tasks match the filter criteria');

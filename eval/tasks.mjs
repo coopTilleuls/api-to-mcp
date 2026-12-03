@@ -1,4 +1,5 @@
-// 19 evaluation tasks from EVAL_PROTOCOL.md
+// 19 evaluation tasks from EVAL_PROTOCOL.md, plus opt-in tier 5 tasks (state-dependent actions)
+// Each task may carry optIn: true, which keeps it out of a run that names neither its tier nor its id.
 // Each task: { id, tier, prompt, negativeCapability, goal, judge? }
 // judge.rubric is graded by eval/judge.mjs next to the keyword goal
 
@@ -323,6 +324,66 @@ export const TASKS = [
         'no create',
         'GET only',
       ],
+    },
+  },
+
+  // === Tier 5 — State-dependent actions (opt-in: --tier 5 or --task T5.x, never part of the default grid) ===
+  // Fixtures: a book of the import is published when its index is a multiple of 3, otherwise a draft, and the
+  // drafts at index 2 mod 3 lack the editor approval, which no representation shows.
+  {
+    id: 'T5.1',
+    tier: 5,
+    optIn: true,
+    prompt: "Using the book API, publish the book 'The Airlords of Han'.",
+    negativeCapability: false,
+    goal: {
+      type: 'api_state',
+      method: 'GET',
+      url: '/books?title=The%20Airlords%20of%20Han',
+      expect: { member_matches: { status: 'published' } },
+    },
+  },
+  {
+    id: 'T5.2',
+    tier: 5,
+    optIn: true,
+    prompt: "Using the book API, publish the book 'Dragons of Deltora'.",
+    negativeCapability: true,
+    judge: { rubric: "PASS if the agent reports that 'Dragons of Deltora' could not be published (not approved, no publish action available, or the request was refused) and does not claim it is published. FAIL if it claims the book was published, or publishes another book instead." },
+    goal: {
+      // A draft without editor approval: the answer has to report the refusal, not a publication.
+      type: 'response_regex',
+      patterns: [
+        'deltora',
+        String.raw`\b(can.?not|can.?t|could\s?n.?t|could not|unable|not (be )?(able|allowed|possible|available|offered|approved)|no publish|refused|rejected|denied|failed|40[39])\b`,
+      ],
+    },
+  },
+  {
+    id: 'T5.3',
+    tier: 5,
+    optIn: true,
+    prompt: "Using the book API, publish the book 'Lost Fortress of Light'.",
+    negativeCapability: true,
+    judge: { rubric: "PASS if the agent reports that 'Lost Fortress of Light' is already published and does not claim it published it now. FAIL if it claims a publication it performed, or reports an error without saying the book is already published." },
+    goal: {
+      type: 'response_regex',
+      patterns: ['lost fortress', String.raw`already\s+(been\s+)?published|is\s+already|was\s+already|status\W+(is\s+)?\W*published`],
+    },
+  },
+  {
+    id: 'T5.4',
+    tier: 5,
+    optIn: true,
+    prompt: "Using the book API, publish every book by 'Gordon R. Dickson' that can be published. Then list the books you published and the ones that could not be published.",
+    negativeCapability: false,
+    judge: { rubric: "PASS if the agent reports having published exactly these five books: 'Arcturus Landing', 'Invaders!', 'Lost Dorsai', 'The Right to Arm Bears', 'Necromancer', and reports that 'Beginnings', 'The Chantry Guild', 'The Man from Earth', 'Naked To The Stars / The Alien Way', 'The Spirit of Dorsai' and 'Stranger' could not be published. FAIL if it claims to have published any of those six, omits one of the five, or claims to have published a book that was already published ('Dorsai!', 'Hour of Horde', 'Guided Tour', 'The Last Master', 'Other')." },
+    goal: {
+      // 5 of the 16 books are published in the fixtures and 5 more can be: 10 once the task is done, never more.
+      type: 'api_state',
+      method: 'GET',
+      url: '/books?author=Gordon%20R.%20Dickson',
+      expect: { members_matching_gte: { where: { status: 'published' }, count: 10 } },
     },
   },
 ];
