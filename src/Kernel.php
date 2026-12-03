@@ -2,11 +2,13 @@
 
 namespace App;
 
+use App\Mcp\EmptyObjectSchemaValidator;
 use App\Mcp\Groups\GroupsExtension;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
+use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpKernel\Kernel as BaseKernel;
 
 class Kernel extends BaseKernel implements CompilerPassInterface
@@ -17,5 +19,8 @@ class Kernel extends BaseKernel implements CompilerPassInterface
     {
         $container->getDefinition('mcp.server.default.builder')
             ->addMethodCall('enableExtension', [new Definition(GroupsExtension::class)]);
+
+        $container->getDefinition('api_platform.mcp.handler')
+            ->setArgument('$schemaValidator', new Reference(EmptyObjectSchemaValidator::class));
     }
 }

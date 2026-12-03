@@ -398,8 +398,9 @@ class McpEndpointTest extends WebTestCase
         $this->assertSame(['publish'], array_column($described['actions'], 'action'));
         $this->assertSame(['action', 'description', 'inputSchema'], array_keys($described['actions'][0]), 'The target stays on the gateway');
 
-        $published = $this->statelessRpc(2, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/books/1', 'action' => 'publish']]);
+        $published = $this->statelessRpc(2, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/books/1', 'action' => 'publish', 'payload' => new \stdClass()]]);
 
+        $this->assertArrayHasKey('result', $published, 'An empty payload object is a valid payload: '.json_encode($published));
         $this->assertFalse($published['result']['isError'] ?? false, json_encode($published));
         $this->assertContains(['POST', 'https://localhost/books/1/publication'], $calls);
 
