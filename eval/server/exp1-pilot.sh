@@ -14,11 +14,20 @@ gateway() { # discovery mode
   HYDRA_LEGACY_DISCOVERY=$1 $GATEWAY_COMPOSE up -d --wait php 2>&1 | tail -1
 }
 advertise() { # 0 or 1
-  EVAL_EXTRA_RESOURCES=0 EVAL_ADVERTISE_ALL_ACTIONS=$1 $DEMO_COMPOSE up -d --wait php 2>&1 | tail -1
+  EVAL_EXTRA_RESOURCES=0 EVAL_ADVERTISE_ALL_ACTIONS=$1 $DEMO_COMPOSE up -d php 2>&1 | tail -1
+  # A recreated demo spends minutes in its entrypoint (setfacl over var) before it listens.
+  for _ in $(seq 1 120); do
+    [ "$(curl -sk -o /dev/null -w '%{http_code}' $EVAL_DEMO_BASE_URL/docs.jsonld)" != 000 ] && break
+    sleep 10
+  done
   # Metadata cached by an older api-platform/core does not unserialize into the current classes.
-  $DEMO_COMPOSE exec -T php bin/console cache:pool:clear --all -q
-  $GATEWAY_COMPOSE exec -T php bin/console cache:clear -q
-  $GATEWAY_COMPOSE exec -T php bin/console cache:pool:clear cache.app -q
+  $DEMO_COMPOSE exec -T php bin/console cache:pool:clear --all -q < /dev/null
+  $GATEWAY_COMPOSE exec -T php bin/console cache:clear -q < /dev/null
+  $GATEWAY_COMPOSE exec -T php bin/console cache:pool:clear cache.app -q < /dev/null
+  $DEMO_COMPOSE exec -T -e FIXTURES_SEED=42 -e FOUNDRY_FAKER_SEED=42 -e FIXTURES_BOOK_LIMIT=75 php bin/console doctrine:fixtures:load --no-interaction -q < /dev/null
+  # 'Dragons of Deltora' is a draft without approval: it advertises publish only when everything is advertised.
+  advertised=$(curl -sk "$EVAL_DEMO_BASE_URL$(curl -sk "$EVAL_DEMO_BASE_URL/books?title=Dragons%20of%20Deltora" | grep -oP '"@id":"\K/books/[0-9a-f-]+' | head -1)" | grep -c PublishAction)
+  [ "$advertised" = "$1" ] || { echo "EXIT 1 demo advertises publish=$advertised, expected $1"; exit 1; }
 }
 restore() {
   advertise 0 >/dev/null 2>&1
