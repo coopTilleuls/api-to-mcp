@@ -26,7 +26,11 @@ advertise() { # 0 or 1
   $GATEWAY_COMPOSE exec -T php bin/console cache:pool:clear cache.app -q < /dev/null
   $DEMO_COMPOSE exec -T -e FIXTURES_SEED=42 -e FOUNDRY_FAKER_SEED=42 -e FIXTURES_BOOK_LIMIT=75 php bin/console doctrine:fixtures:load --no-interaction -q < /dev/null
   # 'Dragons of Deltora' is a draft without approval: it advertises publish only when everything is advertised.
-  advertised=$(curl -sk "$EVAL_DEMO_BASE_URL$(curl -sk "$EVAL_DEMO_BASE_URL/books?title=Dragons%20of%20Deltora" | grep -oP '"@id":"\K/books/[0-9a-f-]+' | head -1)" | grep -c PublishAction)
+  advertised=$(curl -sk "$EVAL_DEMO_BASE_URL/books?title=Dragons%20of%20Deltora" | python3 -c "
+import json, ssl, sys, urllib.request
+book = json.load(sys.stdin)['hydra:member'][0]['@id']
+item = json.load(urllib.request.urlopen('$EVAL_DEMO_BASE_URL' + book, context=ssl._create_unverified_context()))
+print(sum('PublishAction' == action['@type'] for action in item.get('potentialAction', [])))")
   [ "$advertised" = "$1" ] || { echo "EXIT 1 demo advertises publish=$advertised, expected $1"; exit 1; }
 }
 restore() {
