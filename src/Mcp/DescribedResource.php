@@ -9,13 +9,20 @@ final readonly class DescribedResource
     /**
      * @param list<OperationDescription> $operations       operations on $uri itself, one per method
      * @param list<OperationDescription> $memberOperations operations on each member URI of a collection
+     * @param list<ResourceAction>       $actions          named actions the resource offers right now, each with its own target
      */
     public function __construct(
         public string $uri,
         public \stdClass $resource,
         public array $operations,
         public array $memberOperations = [],
+        public array $actions = [],
     ) {
+    }
+
+    public function action(string $name): ?ResourceAction
+    {
+        return array_find($this->actions, static fn (ResourceAction $action): bool => $action->name === $name);
     }
 
     public function operation(string $method): ?OperationDescription
@@ -41,6 +48,10 @@ final readonly class DescribedResource
 
         if ([] !== $this->memberOperations) {
             $described['memberOperations'] = array_map(static fn (OperationDescription $operation): array => $operation->toArray(), $this->memberOperations);
+        }
+
+        if ([] !== $this->actions) {
+            $described['actions'] = array_map(static fn (ResourceAction $action): array => $action->toArray(), $this->actions);
         }
 
         return $described;

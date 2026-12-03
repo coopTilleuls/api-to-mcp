@@ -14,7 +14,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * Reads a resource and describes the operations available on it, from the request alone:
  * class-level operations from docs.jsonld, replaced by the resource's inline hydra:operation
- * when it carries any, and its hydra:search as the GET operation.
+ * when it carries any, and its hydra:search as the GET operation. schema.org potentialAction
+ * nodes come on top as named actions.
  */
 final readonly class ResourceDescriber
 {
@@ -24,6 +25,7 @@ final readonly class ResourceDescriber
         private Expander $expander,
         private HydraResponseParser $parser,
         private ApiDocumentation $documentation,
+        private PotentialActionReader $actionReader,
         private LoggerInterface $logger,
     ) {
     }
@@ -68,6 +70,7 @@ final readonly class ResourceDescriber
             resource: $resource,
             operations: self::onePerMethod($operations),
             memberOperations: $isCollection ? self::onePerMethod($classOperations['member']) : [],
+            actions: $this->actionReader->read($expanded),
         );
     }
 

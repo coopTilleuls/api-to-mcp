@@ -347,6 +347,72 @@ class McpEndpointTest extends WebTestCase
         $this->assertSame('/orders/1', $operations['POST']['uri']);
     }
 
+    public function testStatelessPotentialActionIsInvokedByNameOnTheResourceOfferingIt(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        $upstream = new MockHttpClient(static function (string $method, string $url) use (&$calls): MockResponse {
+            $calls[] = [$method, $url];
+            $docsLink = ['link' => ['<https://localhost/publication-docs.jsonld>; rel="http://www.w3.org/ns/hydra/core#apiDocumentation"']];
+            $book = static fn (int $id, array $extra): MockResponse => new MockResponse(json_encode([
+                '@context' => [
+                    '@vocab' => 'https://localhost/publication-docs.jsonld#',
+                    'potentialAction' => ['@id' => 'https://schema.org/potentialAction', '@context' => ['@vocab' => 'https://schema.org/']],
+                ],
+                '@id' => "/books/{$id}",
+                '@type' => 'Book',
+                'status' => 'draft',
+            ] + $extra), ['response_headers' => $docsLink]);
+
+            return match ($url) {
+                'https://localhost/books/1' => $book(1, ['potentialAction' => [[
+                    '@type' => 'PublishAction',
+                    'target' => ['@type' => 'EntryPoint', 'urlTemplate' => '/books/1/publication', 'httpMethod' => 'POST'],
+                ]]]),
+                'https://localhost/books/2' => $book(2, []),
+                'https://localhost/books/1/publication' => new MockResponse('{"status":"published"}'),
+                'https://localhost/publication-docs.jsonld' => new MockResponse(json_encode([
+                    '@context' => ['@vocab' => 'http://www.w3.org/ns/hydra/core#'],
+                    '@id' => '/publication-docs.jsonld',
+                    '@type' => 'ApiDocumentation',
+                    'supportedClass' => [[
+                        '@id' => '#Book',
+                        '@type' => 'Class',
+                        'title' => 'Book',
+                        'supportedOperation' => [
+                            ['@type' => 'Operation', 'method' => 'GET', 'title' => 'getBook'],
+                            ['@type' => 'Operation', 'method' => 'PATCH', 'title' => 'patchBook'],
+                        ],
+                    ]],
+                ])),
+                default => new MockResponse('', ['http_code' => 404]),
+            };
+        }, 'https://localhost');
+        static::getContainer()->set('hydra.client', $upstream);
+
+        $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books/1']]);
+
+        $this->assertArrayHasKey('result', $read, json_encode($read));
+        $described = $read['result']['structuredContent'];
+        $this->assertEqualsCanonicalizing(['GET', 'PATCH'], array_keys($this->operationsByMethod($described['operations'])), 'Actions add to the class operations');
+        $this->assertSame(['publish'], array_column($described['actions'], 'action'));
+        $this->assertSame(['action', 'description', 'inputSchema'], array_keys($described['actions'][0]), 'The target stays on the gateway');
+
+        $published = $this->statelessRpc(2, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/books/1', 'action' => 'publish']]);
+
+        $this->assertFalse($published['result']['isError'] ?? false, json_encode($published));
+        $this->assertContains(['POST', 'https://localhost/books/1/publication'], $calls);
+
+        $refused = $this->statelessRpc(3, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/books/2', 'action' => 'publish']]);
+
+        $this->assertTrue($refused['result']['isError'] ?? false, json_encode($refused));
+        $this->assertStringContainsString('publish is not an action /books/2 offers right now', $this->extractText($refused));
+        $this->assertSame([], array_filter($calls, static fn (array $call): bool => 'POST' === $call[0] && str_contains($call[1], '/books/2')));
+
+        $neither = $this->statelessRpc(4, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/books/1']]);
+        $this->assertTrue($neither['result']['isError'] ?? isset($neither['error']), json_encode($neither));
+    }
+
     public function testReadingAnotherOriginIsRejectedWithoutAnyRequest(): void
     {
         $this->browser->disableReboot();

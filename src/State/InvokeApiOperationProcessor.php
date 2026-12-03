@@ -8,6 +8,7 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\ApiResource\InvokeApiOperation;
 use App\Mcp\OperationDescription;
+use App\Mcp\ResourceAction;
 use App\Mcp\ResourceDescriber;
 use Mcp\Capability\Discovery\SchemaValidator;
 use Mcp\Schema\Content\TextContent;
@@ -17,7 +18,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Re-describes the target URI on every call, so only an operation the resource offers right now
+ * Re-describes the resource on every call, so only an operation or action it offers right now
  * is invoked, and its payload is validated against that operation's schema before going upstream.
  *
  * @implements ProcessorInterface<InvokeApiOperation, CallToolResult>
@@ -38,7 +39,9 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
      */
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): CallToolResult
     {
-        $method = strtoupper($data->method);
+        if ((null === $data->method) === (null === $data->action)) {
+            return self::error('Pass either method (one of the operations of the resource) or action (one of its actions), not both.');
+        }
 
         try {
             $resource = $this->describer->describe($data->uri);
@@ -46,6 +49,18 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
             return self::error("Could not read {$data->uri} to resolve its operations: {$e->getMessage()}");
         }
 
+        if (null !== $data->action) {
+            $action = $resource->action($data->action);
+            if (null === $action) {
+                $available = implode(', ', array_map(static fn (ResourceAction $a): string => $a->name, $resource->actions));
+
+                return self::error("{$data->action} is not an action {$data->uri} offers right now. Available actions: ".('' === $available ? 'none' : $available).'.');
+            }
+
+            return $this->send($action->method, $action->target, "{$action->name} on {$data->uri}", $data->payload, $action->inputSchema, $action->encodingType);
+        }
+
+        $method = strtoupper($data->method);
         $described = $resource->operation($method);
         if (null === $described) {
             $available = implode(', ', array_map(static fn (OperationDescription $o): string => $o->method, $resource->operations));
@@ -53,28 +68,37 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
             return self::error("{$method} is not an operation of {$data->uri}. Available: ".('' === $available ? 'none' : $available).'.');
         }
 
-        $violations = $this->validator->validateAgainstJsonSchema([] === $data->payload ? new \stdClass() : $data->payload, $described->inputSchema);
+        return $this->send($method, $data->uri, "{$method} {$data->uri}", $data->payload, $described->inputSchema);
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     * @param array<string, mixed> $inputSchema
+     */
+    private function send(string $method, string $target, string $label, array $payload, array $inputSchema, ?string $encodingType = null): CallToolResult
+    {
+        $violations = $this->validator->validateAgainstJsonSchema([] === $payload ? new \stdClass() : $payload, $inputSchema);
         if ([] !== $violations) {
             $lines = array_map(static fn (array $v): string => \sprintf('- %s: %s', '' === $v['pointer'] ? '/' : $v['pointer'], $v['message']), $violations);
 
-            return self::error("Payload rejected for {$method} {$data->uri}, nothing was sent upstream:\n".implode("\n", $lines));
+            return self::error("Payload rejected for {$label}, nothing was sent upstream:\n".implode("\n", $lines));
         }
 
-        $this->logger->info('Invoking Hydra operation', ['uri' => $data->uri, 'method' => $method]);
+        $this->logger->info('Invoking Hydra operation', ['uri' => $target, 'method' => $method]);
 
         try {
-            $response = $this->hydraClient->request($method, $data->uri, $this->requestOptions($method, $data->payload));
+            $response = $this->hydraClient->request($method, $target, $this->requestOptions($method, $payload, $encodingType));
             $status = $response->getStatusCode();
             $body = $response->getContent(false);
         } catch (\Throwable $e) {
-            return self::error("{$method} {$data->uri} failed: {$e->getMessage()}");
+            return self::error("{$label} failed: {$e->getMessage()}");
         }
 
         if ($status >= 400) {
-            return self::error("{$method} {$data->uri} answered HTTP {$status}:\n{$body}");
+            return self::error("{$label} answered HTTP {$status}:\n{$body}");
         }
 
-        return new CallToolResult([new TextContent('' === $body ? "{$method} {$data->uri} succeeded (HTTP {$status})." : $body)]);
+        return new CallToolResult([new TextContent('' === $body ? "{$label} succeeded (HTTP {$status})." : $body)]);
     }
 
     /**
@@ -82,13 +106,13 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
      *
      * @return array<string, mixed>
      */
-    private function requestOptions(string $method, array $payload): array
+    private function requestOptions(string $method, array $payload, ?string $encodingType = null): array
     {
         return match ($method) {
             'GET' => ['query' => $payload],
             'DELETE' => [],
             'PATCH' => ['json' => $payload, 'headers' => ['Content-Type' => 'application/merge-patch+json']],
-            default => ['json' => $payload, 'headers' => ['Content-Type' => 'application/ld+json']],
+            default => ['json' => $payload, 'headers' => ['Content-Type' => $encodingType ?? 'application/ld+json']],
         };
     }
 
