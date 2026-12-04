@@ -1,0 +1,10 @@
+HTTP/1.1 200 OK
+Date: Fri, 04 Dec 2026 18:23:40 GMT
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Methods: GET, POST, DELETE, PUT
+Access-Control-Allow-Headers: Content-Type, api_key, Authorization
+Access-Control-Expose-Headers: Content-Disposition
+Content-Type: application/json
+Content-Length: 161
+Server: Jetty(9.4.9.v20180320)
+

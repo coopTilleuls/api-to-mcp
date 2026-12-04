@@ -1,0 +1,1 @@
+{"id":2,"description":"iPhone","status":"IN_PROGRESS","_links":{"self":{"href":"http://spring-orders:8080/orders/2"},"orders":{"href":"http://spring-orders:8080/orders"},"cancel":{"href":"http://spring-orders:8080/orders/2/cancel"},"complete":{"href":"http://spring-orders:8080/orders/2/complete"}}}

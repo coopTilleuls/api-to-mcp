@@ -1,0 +1,5 @@
+HTTP/1.1 200 
+Content-Type: application/hal+json
+Transfer-Encoding: chunked
+Date: Fri, 04 Dec 2026 18:27:48 GMT
+

@@ -172,7 +172,7 @@ class OpenApiFormatTest extends TestCase
     public function testEntryPointNeedsTheConfiguredDocument(): void
     {
         $this->assertFalse($this->format()->supports($this->response('/', '', 'text/html', self::SERVICE_DESC, 404), null));
-        $this->assertFalse($this->format(self::DOCUMENT_URL)->supports($this->response('/api/books', '', 'text/html', status: 404), null));
+        $this->assertFalse($this->format(self::DOCUMENT_URL)->supports($this->response('/api/shelves', '', 'text/html', status: 404), null));
         $this->assertFalse($this->format(self::DOCUMENT_URL)->supports($this->response('/', '', 'application/json', status: 500), null));
     }
 

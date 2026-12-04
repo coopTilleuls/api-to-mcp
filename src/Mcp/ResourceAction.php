@@ -11,7 +11,8 @@ namespace App\Mcp;
 final readonly class ResourceAction
 {
     /**
-     * @param array<string, mixed> $inputSchema JSON Schema of the request body
+     * @param array<string, mixed> $inputSchema     JSON Schema of the payload
+     * @param list<string>         $queryParameters members of the payload that go to the query string
      */
     public function __construct(
         public string $name,
@@ -22,6 +23,7 @@ final readonly class ResourceAction
         public ?string $encodingType = null,
         public bool $available = true,
         public ?string $reason = null,
+        public array $queryParameters = [],
     ) {
     }
 

@@ -9,6 +9,7 @@ final readonly class OperationDescription
     /**
      * @param array<string, mixed> $inputSchema  JSON Schema of the payload (request body, or query parameters for GET)
      * @param string|null          $encodingType content type of the request body, the invoker's default when null
+     * @param list<string>         $queryParameters members of the payload of a non-GET operation that go to the query string
      */
     public function __construct(
         public string $method,
@@ -16,6 +17,7 @@ final readonly class OperationDescription
         public string $description,
         public array $inputSchema,
         public ?string $encodingType = null,
+        public array $queryParameters = [],
     ) {
     }
 

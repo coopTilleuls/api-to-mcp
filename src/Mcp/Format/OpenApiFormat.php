@@ -18,6 +18,7 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 /**
  * Plain JSON described by an OpenAPI 3 document: the operations of the matched path, its write sub-paths as
  * actions whatever the resource state, and links built from sub-paths, collection members and OpenAPI links.
+ * A path of the document is described even when the API refuses to read it.
  */
 #[AsTaggedItem(priority: 10)]
 final readonly class OpenApiFormat implements ResourceFormat
@@ -30,19 +31,34 @@ final readonly class OpenApiFormat implements ResourceFormat
 
     public function supports(ResponseInterface $response, \stdClass|array|null $body): bool
     {
-        if (null === $body) {
-            return null !== $this->entryPointDocument($response);
+        if (null !== $body) {
+            return MediaType::isJson(MediaType::of($response)) && null !== $this->documents->forResponse($response);
         }
 
-        return MediaType::isJson(MediaType::of($response)) && null !== $this->documents->forResponse($response);
+        if (null !== $this->entryPointDocument($response)) {
+            return true;
+        }
+
+        $status = $response->getStatusCode();
+        if ($status >= 500 || ($status < 400 && !MediaType::isJson(MediaType::of($response)))) {
+            return false;
+        }
+
+        $document = $this->documents->forResponse($response);
+        $paths = $document?->paths() ?? [];
+        $match = null === $document ? null : PathTemplate::match(self::locate((string) $response->getInfo('url'), $document)[0], array_keys($paths));
+        if (null === $match) {
+            return false;
+        }
+
+        // A path that can be read and answers "not found" is a missing resource, not a refused read.
+        return !(\in_array($status, [404, 410], true) && isset($paths[$match[0]]->get));
     }
 
     public function describe(string $uri, ResponseInterface $response, \stdClass|array|null $body): DescribedResource
     {
-        if (null === $body) {
-            $document = $this->entryPointDocument($response);
-
-            return null === $document ? throw new \LogicException('Not an OpenAPI entry point.') : self::entryPoint($uri, $document);
+        if (null === $body && null !== $document = $this->entryPointDocument($response)) {
+            return self::entryPoint($uri, $document);
         }
 
         $document = $this->documents->forResponse($response);
@@ -50,7 +66,7 @@ final readonly class OpenApiFormat implements ResourceFormat
         $paths = $document?->paths() ?? [];
         $match = PathTemplate::match($path, array_keys($paths));
         if (null === $document || null === $match) {
-            return new DescribedResource($uri, $body, []);
+            return new DescribedResource($uri, $body ?? throw new \LogicException('Not a path of the OpenAPI document.'), []);
         }
 
         [$template, $parameters] = $match;
@@ -63,7 +79,7 @@ final readonly class OpenApiFormat implements ResourceFormat
         $actions = [];
         $childLinks = [];
         $itemLinks = [];
-        $members = self::members($body);
+        $members = null === $body ? null : self::members($body);
         foreach ($paths as $other => $item) {
             $segment = PathTemplate::extraSegment($template, $other);
             if (null === $segment) {
@@ -91,18 +107,26 @@ final readonly class OpenApiFormat implements ResourceFormat
             }
         }
 
-        [$declaredLinks, $declaredActions] = self::declaredLinks($document, $reader, $paths[$template]->get ?? null, $body, $parameters, $prefix);
+        if ([] === $itemLinks && null !== $members) {
+            $itemLinks = self::itemLinksBySchema($document, $paths, $template, $members, $prefix);
+        }
+
+        [$declaredLinks, $declaredActions] = null === $body ? [[], []] : self::declaredLinks($document, $reader, $paths[$template]->get ?? null, $body, $parameters, $prefix);
         $actions = array_filter($actions, static fn (ResourceAction $action): bool => null === array_find(
             $declaredActions,
             static fn (ResourceAction $declared): bool => $declared->method === $action->method && $declared->target === $action->target,
         ));
 
+        // The document knows the path: a refused read, or a body that is not the JSON its Content-Type claims, still has operations.
+        $refused = null === $body && $response->getStatusCode() >= 400;
+
         return new DescribedResource(
             uri: $uri,
-            resource: $body,
+            resource: $body ?? ($refused ? null : $response->getContent(false)),
             operations: $operations,
             actions: [...array_values($actions), ...$declaredActions],
             links: [...$childLinks, ...$itemLinks, ...$declaredLinks],
+            upstream: $refused ? ['status' => $response->getStatusCode(), 'body' => $response->getContent(false)] : null,
         );
     }
 
@@ -130,8 +154,8 @@ final readonly class OpenApiFormat implements ResourceFormat
     {
         $prefix = self::origin($uri).$document->basePath();
         $links = [];
-        foreach ($document->paths() as $template => $item) {
-            if (!str_contains($template, '{') && '/' !== $template && isset($item->get)) {
+        foreach (array_keys($document->paths()) as $template) {
+            if (!str_contains($template, '{') && '/' !== $template) {
                 $links[] = new ResourceLink(ltrim($template, '/'), $prefix.$template);
             }
         }
@@ -189,6 +213,7 @@ final readonly class OpenApiFormat implements ResourceFormat
             description: $description ?? ('' === $operation->description ? $name : $operation->description),
             inputSchema: $operation->inputSchema,
             encodingType: $operation->encodingType,
+            queryParameters: $operation->queryParameters,
         );
     }
 
@@ -212,6 +237,40 @@ final readonly class OpenApiFormat implements ResourceFormat
         $lists = array_filter(get_object_vars($body), $isObjectList);
 
         return 1 === \count($lists) ? array_values($lists)[0] : null;
+    }
+
+    /**
+     * A list that is not the parent path of its members (a search, a filter): the members are read at the one-parameter
+     * path whose GET answers the schema the list is made of.
+     *
+     * @param array<string, \stdClass> $paths
+     * @param list<\stdClass>          $members
+     *
+     * @return list<ResourceLink>
+     */
+    private static function itemLinksBySchema(OpenApiDocument $document, array $paths, string $template, array $members, string $prefix): array
+    {
+        $listed = self::answeredSchema($document, $paths[$template]);
+        $memberSchema = 'array' === ($listed->type ?? null) ? ($listed->items->{'$ref'} ?? null) : null;
+        if (!\is_string($memberSchema)) {
+            return [];
+        }
+
+        foreach ($paths as $other => $item) {
+            if (1 === preg_match_all('/\{([^}]+)\}/', $other, $found) && $memberSchema === (self::answeredSchema($document, $item)->{'$ref'} ?? null)) {
+                return self::itemLinks($members, $other, $found[1][0], [], $prefix);
+            }
+        }
+
+        return [];
+    }
+
+    private static function answeredSchema(OpenApiDocument $document, \stdClass $pathItem): ?\stdClass
+    {
+        $response = $document->dereference($pathItem->get->responses->{'200'} ?? null);
+        $schema = $response instanceof \stdClass ? ($response->content->{'application/json'}->schema ?? null) : null;
+
+        return $schema instanceof \stdClass ? $schema : null;
     }
 
     /**

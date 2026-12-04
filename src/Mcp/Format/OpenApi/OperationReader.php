@@ -8,7 +8,8 @@ use App\Mcp\BodySchema;
 use App\Mcp\OperationDescription;
 
 /**
- * Describes one OpenAPI operation: query parameters for GET, the request body otherwise.
+ * Describes one OpenAPI operation. Its payload is one object: query parameters, plus the members of a JSON object
+ * request body, which win over a query parameter of the same name. Path parameters are already in the URI.
  */
 final readonly class OperationReader
 {
@@ -25,18 +26,35 @@ final readonly class OperationReader
         $title = \is_string($operation->operationId ?? null) ? $operation->operationId : null;
         $description = $operation->summary ?? $operation->description ?? null;
         $description = \is_string($description) ? $description : '';
+        [$query, $required] = $this->queryParameters($operation, $pathItem);
 
-        return match ($method) {
-            'GET' => new OperationDescription($method, $title, $description, $this->querySchema($operation, $pathItem)),
-            'DELETE' => new OperationDescription($method, $title, $description, ['type' => 'object', 'properties' => new \stdClass()]),
-            default => new OperationDescription($method, $title, $description, ...$this->bodySchema($operation->requestBody ?? null, $method)),
-        };
+        $body = \in_array($method, ['GET', 'DELETE'], true) ? null : $this->bodySchema($operation->requestBody ?? null, $method);
+        if (null === $body) {
+            $schema = ['type' => 'object', 'properties' => [] === $query ? new \stdClass() : $query] + ([] === $required ? [] : ['required' => $required]);
+
+            return 'GET' === $method
+                ? new OperationDescription($method, $title, $description, $schema)
+                : new OperationDescription($method, $title, $description, BodySchema::close($schema, $method, jsonLd: false), 'DELETE' === $method ? null : self::DEFAULT_ENCODING, array_keys($query));
+        }
+
+        [$schema, $mediaType] = $body;
+        $properties = (array) ($schema['properties'] ?? []);
+        $query = 'object' === ($schema['type'] ?? null) ? array_diff_key($query, $properties) : [];
+        if ([] !== $query) {
+            $schema['properties'] = $properties + $query;
+            $required = array_values(array_unique([...(array) ($schema['required'] ?? []), ...array_intersect($required, array_keys($query))]));
+            if ([] !== $required) {
+                $schema['required'] = $required;
+            }
+        }
+
+        return new OperationDescription($method, $title, $description, $schema, $mediaType, array_keys($query));
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{array<string, mixed>, list<string>} the schema of each query parameter by name, and the required names
      */
-    private function querySchema(\stdClass $operation, \stdClass $pathItem): array
+    private function queryParameters(\stdClass $operation, \stdClass $pathItem): array
     {
         $properties = [];
         $required = [];
@@ -61,23 +79,25 @@ final readonly class OperationReader
             }
         }
 
-        $schema = ['type' => 'object', 'properties' => [] === $properties ? new \stdClass() : $properties];
-
-        return [] === $required ? $schema : $schema + ['required' => $required];
+        return [$properties, $required];
     }
 
     /**
-     * @return array{array<string, mixed>, string}
+     * @return array{array<string, mixed>, string}|null null when the operation declares no request body
      */
-    private function bodySchema(mixed $requestBody, string $method): array
+    private function bodySchema(mixed $requestBody, string $method): ?array
     {
         $content = $this->document->resolve($this->document->dereference($requestBody))->content ?? null;
         $mediaTypes = $content instanceof \stdClass ? array_map('strval', array_keys(get_object_vars($content))) : [];
         $mediaType = array_find(self::PREFERRED_MEDIA_TYPES, static fn (string $type): bool => \in_array($type, $mediaTypes, true)) ?? $mediaTypes[0] ?? null;
 
-        $schema = null === $mediaType ? null : $content->{$mediaType}->schema ?? null;
+        if (null === $mediaType) {
+            return null;
+        }
+
+        $schema = $content->{$mediaType}->schema ?? null;
         if (!$schema instanceof \stdClass) {
-            return [['type' => 'object', 'properties' => new \stdClass()], $mediaType ?? self::DEFAULT_ENCODING];
+            return [['type' => 'object', 'properties' => new \stdClass()], $mediaType];
         }
 
         $schema = get_object_vars($schema);

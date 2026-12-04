@@ -1,0 +1,5 @@
+POST http://127.0.0.1:18500/api/v3/pet
+Accept: application/json
+Content-Type: application/json
+
+{"id":9001,"name":"fixture-cat","category":{"id":2,"name":"Cats"},"photoUrls":["http://example.test/cat.png"],"tags":[{"id":1,"name":"fixture"}],"status":"available"}

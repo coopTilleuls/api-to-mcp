@@ -11,14 +11,17 @@ final readonly class DescribedResource
      * @param list<OperationDescription> $memberOperations operations on each member URI of a collection
      * @param list<ResourceAction>       $actions          named actions the resource offers right now, each with its own target
      * @param list<ResourceLink>         $links            related resources the representation points to, for formats whose body does not carry them as URIs
+     * @param \stdClass|array|string|null $resource         the body as text when it is not JSON, null when the read was refused
+     * @param array{status: int, body: string}|null $upstream what the API answered when it refused the read
      */
     public function __construct(
         public string $uri,
-        public \stdClass|array $resource,
+        public \stdClass|array|string|null $resource,
         public array $operations,
         public array $memberOperations = [],
         public array $actions = [],
         public array $links = [],
+        public ?array $upstream = null,
     ) {
     }
 
@@ -45,6 +48,7 @@ final readonly class DescribedResource
     {
         $described = [
             'resource' => $this->resource,
+            ...(null === $this->upstream ? [] : ['upstream' => $this->upstream]),
             'operations' => array_map(fn (OperationDescription $operation): array => $operation->toArray($this->uri), $this->operations),
         ];
 

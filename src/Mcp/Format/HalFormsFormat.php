@@ -10,17 +10,30 @@ use App\Mcp\OperationDescription;
 use App\Mcp\ResourceAction;
 use App\Mcp\ResourceLink;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * HAL links and HAL-FORMS templates (https://rwcbook.github.io/hal-forms/). A template absent from the
  * representation is an action the resource does not offer: HAL-FORMS has no "unavailable" convention.
+ * Plain HAL says nothing of methods: OPTIONS is asked what the resource and its links allow. A HAL-FORMS
+ * answer is never probed, its templates being the whole truth even when it has none.
  */
 #[AsTaggedItem(priority: 20)]
 final class HalFormsFormat implements ResourceFormat
 {
-    private const array MEDIA_TYPES = ['application/prs.hal-forms+json', 'application/hal+json'];
+    private const string HAL_FORMS = 'application/prs.hal-forms+json';
+    private const array MEDIA_TYPES = [self::HAL_FORMS, 'application/hal+json'];
     private const array FORMATS = ['date' => 'date', 'datetime-local' => 'date-time', 'email' => 'email', 'url' => 'uri'];
+    private const array METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+
+    public function __construct(
+        #[Autowire(service: 'hydra.client')]
+        private readonly ?HttpClientInterface $client = null,
+    ) {
+    }
 
     public function supports(ResponseInterface $response, \stdClass|array|null $body): bool
     {
@@ -67,13 +80,74 @@ final class HalFormsFormat implements ResourceFormat
         $queryParameters = [];
         $resourceLinks = $links instanceof \stdClass ? self::links($links, strtok($self, '?') ?: $self, $queryParameters) : [];
 
+        $operations = [new OperationDescription('GET', null, '', ['type' => 'object', 'properties' => [] === $queryParameters ? new \stdClass() : $queryParameters])];
+        $actions = self::actions($body->_templates ?? null, $self);
+
+        if (null !== $this->client && !property_exists($body, '_templates') && self::HAL_FORMS !== MediaType::of($response)) {
+            $allowed = $this->allowedMethods([$self, ...array_map(static fn (ResourceLink $link): string => $link->uri, $resourceLinks)]);
+            foreach (array_diff($allowed[$self] ?? [], ['GET']) as $method) {
+                $operations[] = new OperationDescription($method, null, '', self::openSchema(), 'application/json');
+            }
+
+            foreach ($resourceLinks as $index => $link) {
+                $methods = $allowed[$link->uri] ?? [];
+                if (1 !== \count($methods) || 'GET' === $methods[0] || null !== array_find($actions, static fn (ResourceAction $action): bool => $action->name === $link->rel)) {
+                    continue;
+                }
+
+                $actions[] = new ResourceAction($link->rel, $link->uri, $methods[0], $link->title ?? $link->rel, self::openSchema(), 'application/json');
+                unset($resourceLinks[$index]);
+            }
+        }
+
         return new DescribedResource(
             uri: $self,
             resource: $resource,
-            operations: [new OperationDescription('GET', null, '', ['type' => 'object', 'properties' => [] === $queryParameters ? new \stdClass() : $queryParameters])],
-            actions: self::actions($body->_templates ?? null, $self),
-            links: $resourceLinks,
+            operations: $operations,
+            actions: $actions,
+            links: array_values($resourceLinks),
         );
+    }
+
+    /**
+     * Asked on every read: what a resource allows may depend on its state.
+     *
+     * @param list<string> $uris
+     *
+     * @return array<string, list<string>> the methods of the Allow header each URI answered to OPTIONS; no entry when it gave none
+     */
+    private function allowedMethods(array $uris): array
+    {
+        $responses = [];
+        foreach (array_unique($uris) as $uri) {
+            try {
+                $responses[$uri] = $this->client?->request('OPTIONS', $uri);
+            } catch (TransportExceptionInterface) {
+            }
+        }
+
+        $allowed = [];
+        foreach (array_filter($responses) as $uri => $response) {
+            try {
+                $allow = $response->getStatusCode() < 300 ? $response->getHeaders(false)['allow'] ?? [] : [];
+            } catch (TransportExceptionInterface) {
+                continue;
+            }
+
+            if ([] !== $allow) {
+                $allowed[$uri] = array_values(array_intersect(self::METHODS, array_map(static fn (string $method): string => strtoupper(trim($method)), explode(',', implode(',', $allow)))));
+            }
+        }
+
+        return $allowed;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function openSchema(): array
+    {
+        return ['type' => 'object', 'properties' => new \stdClass()];
     }
 
     /**

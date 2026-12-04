@@ -1,0 +1,1 @@
+{"id":1,"firstName":"Frodo","lastName":"Baggins","role":"ring bearer","_links":{"self":{"href":"http://spring-hal:8080/employees/1"},"employees":{"href":"http://spring-hal:8080/employees"}},"_templates":{"default":{"method":"put","properties":[{"name":"firstName"},{"name":"id"},{"name":"lastName"},{"name":"role"}]},"deleteEmployee":{"method":"delete","properties":[]}}}

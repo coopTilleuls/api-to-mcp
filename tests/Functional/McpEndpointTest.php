@@ -6,6 +6,7 @@ namespace App\Tests\Functional;
 
 use App\Mcp\DiscoveryMode;
 use App\Mcp\DiscoveryModeResolver;
+use App\Tests\Fixtures\CapturedResponse;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -26,6 +27,12 @@ class McpEndpointTest extends WebTestCase
         $this->browser = static::createClient();
         // The pool is on disk and outlives a test: docs cached by one fixture would answer for another.
         static::getContainer()->get('cache.app')->clear();
+    }
+
+    protected function tearDown(): void
+    {
+        unset($_SERVER['OPENAPI_DOCUMENT_URL']);
+        parent::tearDown();
     }
 
     /**
@@ -614,6 +621,229 @@ class McpEndpointTest extends WebTestCase
             ['rel' => 'item', 'uri' => '/oas/books/42', 'title' => 'Hyperion'],
             ['rel' => 'item', 'uri' => '/oas/books/43', 'title' => 'Endymion'],
         ], $read['result']['structuredContent']['links']);
+    }
+
+    public function testStatelessGetWithAQueryIsDescribedLikeARead(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->openApiWithoutLinksUpstream($calls));
+
+        $filtered = $this->statelessRpc(1, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/api/v3/pet/findByStatus', 'method' => 'GET', 'payload' => ['status' => 'sold']]]);
+
+        $this->assertFalse($filtered['result']['isError'] ?? false, json_encode($filtered));
+        $this->assertContains(['rel' => 'item', 'uri' => '/api/v3/pet/5', 'title' => 'Dog 2'], $filtered['result']['structuredContent']['links'] ?? [], json_encode($filtered['result']['structuredContent']['links'] ?? $filtered));
+    }
+
+    /**
+     * A third-party OpenAPI 3.0 API replayed from captures: no links, the document comes from OPENAPI_DOCUMENT_URL.
+     *
+     * @param list<array{string, string, array<string, mixed>}> $calls
+     */
+    private function openApiWithoutLinksUpstream(array &$calls): MockHttpClient
+    {
+        $_SERVER['OPENAPI_DOCUMENT_URL'] = 'https://localhost/api/v3/openapi.json';
+
+        return new MockHttpClient(static function (string $method, string $url, array $options) use (&$calls): MockResponse {
+            $calls[] = [$method, $url, $options];
+            $capture = match ([$method, $url]) {
+                ['GET', 'https://localhost/api/v3/openapi.json'] => 'document',
+                ['GET', 'https://localhost/'] => 'html-root',
+                ['POST', 'https://localhost/api/v3/pet'] => 'created-member',
+                ['GET', 'https://localhost/api/v3/pet/findByStatus?status=sold'] => 'filtered-list',
+                ['GET', 'https://localhost/api/v3/pet/findByStatus'] => 'filtered-list-bad-query',
+                ['GET', 'https://localhost/api/v3/pet/1'] => 'member',
+                ['POST', 'https://localhost/api/v3/pet/1?name=formname&status=pending'] => 'updated-through-query',
+                ['DELETE', 'https://localhost/api/v3/pet/1'] => 'deleted-plain-text-as-json',
+                ['GET', 'https://localhost/api/v3/pet/999999'], ['DELETE', 'https://localhost/api/v3/pet/999999'] => 'missing-member-plain-text-as-json',
+                ['GET', 'https://localhost/api/v3/user/login?username=user1'] => 'read-plain-text-as-json',
+                default => null,
+            };
+
+            $refused = ['GET', 'https://localhost/api/v3/pet'] === [$method, $url] ? 405 : 404;
+
+            return null === $capture ? new MockResponse('', ['http_code' => $refused]) : CapturedResponse::mock("OpenApiWithoutLinks/{$capture}");
+        }, 'https://localhost');
+    }
+
+    /**
+     * @param list<array{string, string, array<string, mixed>}> $calls
+     *
+     * @return list<array{string, string}>
+     */
+    private static function writes(array $calls): array
+    {
+        return array_values(array_map(
+            static fn (array $call): array => [$call[0], $call[1]],
+            array_filter($calls, static fn (array $call): bool => !\in_array($call[0], ['GET', 'OPTIONS'], true)),
+        ));
+    }
+
+    public function testStatelessOpenApiOperationOfAPathWithoutGetIsInvoked(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->openApiWithoutLinksUpstream($calls));
+        $payload = CapturedResponse::requestPayload('OpenApiWithoutLinks/created-member');
+
+        $created = $this->statelessRpc(1, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/api/v3/pet', 'method' => 'POST', 'payload' => $payload]]);
+
+        $this->assertFalse($created['result']['isError'] ?? false, json_encode($created));
+        $this->assertSame('fixture-cat', json_decode($this->extractText($created), true)['name']);
+        $this->assertSame([['POST', 'https://localhost/api/v3/pet']], self::writes($calls));
+        $this->assertSame($payload, json_decode(end($calls)[2]['body'], true));
+
+        $entryPoint = $this->statelessRpc(2, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/']]);
+        $this->assertContains(['rel' => 'pet', 'uri' => '/api/v3/pet'], $entryPoint['result']['structuredContent']['links']);
+    }
+
+    public function testStatelessOpenApiReadRefusedByTheApiStillListsOperations(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->openApiWithoutLinksUpstream($calls));
+
+        $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/api/v3/pet/findByStatus']]);
+
+        $this->assertFalse($read['result']['isError'] ?? false, json_encode($read));
+        $described = $read['result']['structuredContent'];
+        $this->assertNull($described['resource']);
+        $this->assertSame(400, $described['upstream']['status']);
+        $this->assertSame(['available', 'pending', 'sold'], $this->operationsByMethod($described['operations'])['GET']['inputSchema']['properties']['status']['enum']);
+
+        $found = $this->statelessRpc(2, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/api/v3/pet/findByStatus', 'method' => 'GET', 'payload' => ['status' => 'sold']]]);
+
+        $this->assertFalse($found['result']['isError'] ?? false, json_encode($found));
+        $this->assertSame('sold', $found['result']['structuredContent']['resource'][0]['status']);
+
+        $unknown = $this->statelessRpc(3, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/api/v3/kennel']]);
+
+        $this->assertTrue($unknown['result']['isError'] ?? false, json_encode($unknown));
+        $this->assertStringStartsWith('Error fetching /api/v3/kennel: HTTP 404 from the API: ', $this->extractText($unknown));
+    }
+
+    public function testStatelessOpenApiQueryParametersOfAWriteGoToTheQueryString(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->openApiWithoutLinksUpstream($calls));
+
+        $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/api/v3/pet/1']]);
+
+        $this->assertSame(
+            ['type' => 'object', 'properties' => ['name' => ['type' => 'string'], 'status' => ['type' => 'string']], 'additionalProperties' => false],
+            $this->operationsByMethod($read['result']['structuredContent']['operations'])['POST']['inputSchema'],
+        );
+
+        $updated = $this->statelessRpc(2, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/api/v3/pet/1', 'method' => 'POST', 'payload' => ['name' => 'formname', 'status' => 'pending']]]);
+
+        $this->assertFalse($updated['result']['isError'] ?? false, json_encode($updated));
+        $this->assertSame([['POST', 'https://localhost/api/v3/pet/1?name=formname&status=pending']], self::writes($calls));
+        $this->assertSame('', end($calls)[2]['body'] ?? '');
+
+        $rejected = $this->statelessRpc(3, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/api/v3/pet/1', 'method' => 'POST', 'payload' => ['colour' => 'black']]]);
+
+        $this->assertStringContainsString('nothing was sent upstream', $this->extractText($rejected));
+    }
+
+    public function testStatelessOpenApiPlainTextLabelledAsJsonComesThrough(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->openApiWithoutLinksUpstream($calls));
+
+        $deleted = $this->statelessRpc(1, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/api/v3/pet/1', 'method' => 'DELETE']]);
+
+        $this->assertFalse($deleted['result']['isError'] ?? false, json_encode($deleted));
+        $this->assertSame('Pet deleted', $this->extractText($deleted));
+
+        $missing = $this->statelessRpc(2, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/api/v3/pet/999999']]);
+
+        $this->assertTrue($missing['result']['isError'] ?? false, json_encode($missing));
+        $this->assertStringStartsWith('Error fetching /api/v3/pet/999999: HTTP 404 from the API: ', $this->extractText($missing));
+
+        $refused = $this->statelessRpc(3, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/api/v3/pet/999999', 'method' => 'DELETE']]);
+
+        $this->assertTrue($refused['result']['isError'] ?? false, json_encode($refused));
+        $this->assertStringStartsWith('Could not read /api/v3/pet/999999 to resolve its operations: ', $this->extractText($refused));
+        $this->assertNotContains(['DELETE', 'https://localhost/api/v3/pet/999999'], array_map(static fn (array $call): array => [$call[0], $call[1]], $calls));
+
+        $text = $this->statelessRpc(4, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/api/v3/user/login?username=user1']]);
+
+        $this->assertFalse($text['result']['isError'] ?? false, json_encode($text));
+        $this->assertStringStartsWith('Logged in user session: ', $text['result']['structuredContent']['resource']);
+    }
+
+    /**
+     * A third-party plain HAL API replayed from captures. The Allow headers are the ones its OPTIONS answered.
+     *
+     * @param list<array{string, string, array<string, mixed>}> $calls
+     */
+    private function halStateDependentLinksUpstream(array &$calls): MockHttpClient
+    {
+        return new MockHttpClient(static function (string $method, string $url, array $options) use (&$calls): MockResponse {
+            $calls[] = [$method, $url, $options];
+            $origin = 'https://localhost';
+            $captured = static fn (string $name): MockResponse => CapturedResponse::mock("HalStateDependentLinks/{$name}", ['http://127.0.0.1:18401' => $origin, 'http://spring-orders:8080' => $origin]);
+            $allow = static fn (string $methods): MockResponse => new MockResponse('', ['response_headers' => ['allow' => $methods]]);
+
+            return match ([$method, substr($url, \strlen($origin))]) {
+                ['GET', '/orders/1'] => $captured('order-completed'),
+                ['GET', '/orders/2'] => $captured('order-in-progress'),
+                ['DELETE', '/orders/2/cancel'] => $captured('order-cancelled'),
+                ['OPTIONS', '/orders'] => $allow('GET,HEAD,POST,OPTIONS'),
+                ['OPTIONS', '/orders/1'], ['OPTIONS', '/orders/2'] => $allow('GET,HEAD,OPTIONS'),
+                ['OPTIONS', '/orders/2/cancel'] => $allow('DELETE,OPTIONS'),
+                ['OPTIONS', '/orders/2/complete'] => $allow('PUT,OPTIONS'),
+                default => new MockResponse('', ['http_code' => 404]),
+            };
+        }, 'https://localhost');
+    }
+
+    public function testStatelessHalLinkAllowingOneWriteMethodIsInvokedByItsRel(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->halStateDependentLinksUpstream($calls));
+
+        $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/orders/2']]);
+
+        $this->assertArrayHasKey('result', $read, json_encode($read));
+        $described = $read['result']['structuredContent'];
+        $this->assertSame('IN_PROGRESS', $described['resource']['status']);
+        $this->assertSame(['cancel', 'complete'], array_column($described['actions'], 'action'));
+        $this->assertSame([['rel' => 'orders', 'uri' => 'https://localhost/orders']], $described['links']);
+        $this->assertSame([], self::writes($calls));
+
+        $cancelled = $this->statelessRpc(2, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/orders/2', 'action' => 'cancel']]);
+
+        $this->assertFalse($cancelled['result']['isError'] ?? false, json_encode($cancelled));
+        $this->assertSame('CANCELLED', json_decode($this->extractText($cancelled), true)['status']);
+        $this->assertSame([['DELETE', 'https://localhost/orders/2/cancel']], self::writes($calls));
+    }
+
+    public function testStatelessHalLinkTheStateDoesNotOfferIsRefusedWithoutUpstreamWrite(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->halStateDependentLinksUpstream($calls));
+
+        $refused = $this->statelessRpc(1, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/orders/1', 'action' => 'cancel']]);
+
+        $this->assertTrue($refused['result']['isError'] ?? false, json_encode($refused));
+        $this->assertSame('cancel is not an action /orders/1 offers right now. Available actions: none.', $this->extractText($refused));
+        $this->assertSame([], self::writes($calls));
+    }
+
+    public function testStatelessHalFormsReadSendsNoProbe(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->halFormsUpstream($calls));
+
+        $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/hal/books/1']]);
+
+        $this->assertSame(['GET'], array_column($calls, 0));
     }
 
     public function testReadingAnotherOriginIsRejectedWithoutAnyRequest(): void

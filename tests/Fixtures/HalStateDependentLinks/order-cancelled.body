@@ -1,0 +1,1 @@
+{"id":4,"description":"fixture order B","status":"CANCELLED","_links":{"self":{"href":"http://127.0.0.1:18401/orders/4"},"orders":{"href":"http://127.0.0.1:18401/orders"}}}
