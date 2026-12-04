@@ -24,21 +24,23 @@ final class PotentialActionReader
         $seen = [];
 
         foreach ($doc->first()?->all(self::SCHEMA.'potentialAction') ?? [] as $node) {
-            $target = $node->first(self::SCHEMA.'target');
-            $url = $target?->value(self::SCHEMA.'urlTemplate');
-            $method = $target?->value(self::SCHEMA.'httpMethod');
-            if (!\is_string($url) || !\is_string($method)) {
-                continue;
-            }
-
             $name = self::name($node);
             $seen[$name] = ($seen[$name] ?? 0) + 1;
             if ($seen[$name] > 1) {
                 $name .= '_'.$seen[$name];
             }
 
-            $method = strtoupper($method);
             $description = $node->value(self::SCHEMA.'description');
+            $target = $node->first(self::SCHEMA.'target');
+            $url = $target?->value(self::SCHEMA.'urlTemplate');
+            $method = $target?->value(self::SCHEMA.'httpMethod');
+            if (!\is_string($url) || !\is_string($method)) {
+                $actions[] = ResourceAction::unavailable($name, \is_string($description) ? $description : null);
+
+                continue;
+            }
+
+            $method = strtoupper($method);
             $encodingType = $target->value(self::SCHEMA.'encodingType');
 
             $actions[] = new ResourceAction(
@@ -46,7 +48,7 @@ final class PotentialActionReader
                 target: $url,
                 method: $method,
                 description: \is_string($description) ? $description : "{$name} ({$method})",
-                inputSchema: self::inputSchema($node),
+                inputSchema: BodySchema::close(self::inputSchema($node), $method),
                 encodingType: \is_string($encodingType) ? $encodingType : null,
             );
         }

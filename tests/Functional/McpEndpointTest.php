@@ -24,6 +24,8 @@ class McpEndpointTest extends WebTestCase
     protected function setUp(): void
     {
         $this->browser = static::createClient();
+        // The pool is on disk and outlives a test: docs cached by one fixture would answer for another.
+        static::getContainer()->get('cache.app')->clear();
     }
 
     /**
@@ -190,6 +192,41 @@ class McpEndpointTest extends WebTestCase
         }
 
         return $byName;
+    }
+
+    /**
+     * @param list<array{string, string}> $calls
+     */
+    private function upstreamWithUnavailablePublishAction(array &$calls): MockHttpClient
+    {
+        return new MockHttpClient(static function (string $method, string $url) use (&$calls): MockResponse {
+            $calls[] = [$method, $url];
+
+            return match ($url) {
+                'https://localhost/books/42' => new MockResponse(json_encode([
+                    '@context' => [
+                        '@vocab' => 'https://localhost/unavailable-action-docs.jsonld#',
+                        'potentialAction' => ['@id' => 'https://schema.org/potentialAction', '@context' => ['@vocab' => 'https://schema.org/']],
+                    ],
+                    '@id' => '/books/42',
+                    '@type' => 'Book',
+                    'status' => 'draft',
+                    'potentialAction' => [['@type' => 'PublishAction', 'description' => 'This book cannot be published.']],
+                ]), ['response_headers' => ['link' => ['<https://localhost/unavailable-action-docs.jsonld>; rel="http://www.w3.org/ns/hydra/core#apiDocumentation"']]]),
+                'https://localhost/unavailable-action-docs.jsonld' => new MockResponse(json_encode([
+                    '@context' => ['@vocab' => 'http://www.w3.org/ns/hydra/core#'],
+                    '@id' => '/unavailable-action-docs.jsonld',
+                    '@type' => 'ApiDocumentation',
+                    'supportedClass' => [[
+                        '@id' => '#Book',
+                        '@type' => 'Class',
+                        'title' => 'Book',
+                        'supportedOperation' => [['@type' => 'Operation', 'method' => 'GET', 'title' => 'getBook']],
+                    ]],
+                ])),
+                default => new MockResponse('', ['http_code' => 404]),
+            };
+        }, 'https://localhost');
     }
 
     /**
@@ -414,6 +451,34 @@ class McpEndpointTest extends WebTestCase
         $this->assertTrue($neither['result']['isError'] ?? isset($neither['error']), json_encode($neither));
     }
 
+    public function testStatelessPotentialActionWithoutTargetIsListedAsUnavailable(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->upstreamWithUnavailablePublishAction($calls));
+
+        $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books/42']]);
+
+        $this->assertArrayHasKey('result', $read, json_encode($read));
+        $this->assertSame(
+            [['action' => 'publish', 'available' => false, 'reason' => 'This book cannot be published.']],
+            $read['result']['structuredContent']['actions'],
+        );
+    }
+
+    public function testStatelessUnavailablePotentialActionIsRefusedWithoutUpstreamWrite(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->upstreamWithUnavailablePublishAction($calls));
+
+        $refused = $this->statelessRpc(1, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/books/42', 'action' => 'publish']]);
+
+        $this->assertTrue($refused['result']['isError'] ?? false, json_encode($refused));
+        $this->assertSame('publish is not available on /books/42 right now: This book cannot be published.', $this->extractText($refused));
+        $this->assertSame([], array_filter($calls, static fn (array $call): bool => 'GET' !== $call[0]));
+    }
+
     public function testReadingAnotherOriginIsRejectedWithoutAnyRequest(): void
     {
         $this->browser->disableReboot();
@@ -453,6 +518,126 @@ class McpEndpointTest extends WebTestCase
 
         $after = $this->statelessRpc(3, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books']]);
         $this->assertSame($totalBefore, $after['result']['structuredContent']['resource']['hydra:totalItems'], 'No book was created upstream');
+    }
+
+    public function testStatelessPatchWithAnUndeclaredPropertyIsRejectedWithoutUpstreamCall(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->upstreamWithClosedPatchSchema($calls));
+
+        $response = $this->statelessRpc(1, 'tools/call', [
+            'name' => 'invoke_api_operation',
+            'arguments' => ['uri' => '/books/1', 'method' => 'PATCH', 'payload' => ['status' => 'published']],
+        ]);
+
+        $this->assertTrue($response['result']['isError'] ?? false, json_encode($response));
+        $this->assertStringContainsString('Payload rejected', $this->extractText($response));
+        $this->assertStringContainsString('nothing was sent upstream', $this->extractText($response));
+        $this->assertSame([], array_filter($calls, static fn (array $call): bool => 'PATCH' === $call[0]));
+    }
+
+    public function testStatelessPatchWithDeclaredPropertyIsForwarded(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->upstreamWithClosedPatchSchema($calls));
+
+        $response = $this->statelessRpc(1, 'tools/call', [
+            'name' => 'invoke_api_operation',
+            'arguments' => ['uri' => '/books/1', 'method' => 'PATCH', 'payload' => ['condition' => 'https://schema.org/NewCondition']],
+        ]);
+
+        $this->assertFalse($response['result']['isError'] ?? false, json_encode($response));
+        $this->assertContains(['PATCH', 'https://localhost/books/1'], $calls);
+    }
+
+    public function testStatelessPatchWithJsonLdKeywordIsForwarded(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->upstreamWithClosedPatchSchema($calls));
+
+        $response = $this->statelessRpc(1, 'tools/call', [
+            'name' => 'invoke_api_operation',
+            'arguments' => ['uri' => '/books/1', 'method' => 'PATCH', 'payload' => ['@id' => '/books/1', 'condition' => 'https://schema.org/NewCondition']],
+        ]);
+
+        $this->assertFalse($response['result']['isError'] ?? false, json_encode($response));
+        $this->assertContains(['PATCH', 'https://localhost/books/1'], $calls);
+    }
+
+    public function testStatelessPatchWithAnInventedKeywordIsRejectedWithoutUpstreamCall(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->upstreamWithClosedPatchSchema($calls));
+
+        $response = $this->statelessRpc(1, 'tools/call', [
+            'name' => 'invoke_api_operation',
+            'arguments' => ['uri' => '/books/1', 'method' => 'PATCH', 'payload' => ['@status' => 'published']],
+        ]);
+
+        $this->assertTrue($response['result']['isError'] ?? false, json_encode($response));
+        $this->assertStringContainsString('nothing was sent upstream', $response['result']['content'][0]['text']);
+        $this->assertNotContains(['PATCH', 'https://localhost/books/1'], $calls);
+    }
+
+    public function testStatelessReadShowsThePatchSchemaClosed(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->upstreamWithClosedPatchSchema($calls));
+
+        $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books/1']]);
+
+        $this->assertArrayHasKey('result', $read, json_encode($read));
+        $patch = $this->operationsByMethod($read['result']['structuredContent']['operations'])['PATCH'];
+        $this->assertSame(['book', 'condition'], array_keys($patch['inputSchema']['properties']));
+        $this->assertFalse($patch['inputSchema']['additionalProperties']);
+        $this->assertSame([], $patch['inputSchema']['patternProperties']['^@(id|type|context)$']);
+    }
+
+    /**
+     * @param list<array{string, string}> $calls
+     */
+    private function upstreamWithClosedPatchSchema(array &$calls): MockHttpClient
+    {
+        return new MockHttpClient(static function (string $method, string $url) use (&$calls): MockResponse {
+            $calls[] = [$method, $url];
+            $property = static fn (string $name): array => [
+                '@type' => 'SupportedProperty',
+                'property' => ['@id' => "#Book/{$name}", 'label' => $name],
+                'title' => $name,
+                'writeable' => true,
+            ];
+
+            return match ([$method, $url]) {
+                ['GET', 'https://localhost/books/1'] => new MockResponse(json_encode([
+                    '@context' => ['@vocab' => 'https://localhost/closed-schema-docs.jsonld#'],
+                    '@id' => '/books/1',
+                    '@type' => 'Book',
+                    'status' => 'draft',
+                ]), ['response_headers' => ['link' => ['<https://localhost/closed-schema-docs.jsonld>; rel="http://www.w3.org/ns/hydra/core#apiDocumentation"']]]),
+                ['PATCH', 'https://localhost/books/1'] => new MockResponse('{"@id":"/books/1"}'),
+                ['GET', 'https://localhost/closed-schema-docs.jsonld'] => new MockResponse(json_encode([
+                    '@context' => ['@vocab' => 'http://www.w3.org/ns/hydra/core#'],
+                    '@id' => '/closed-schema-docs.jsonld',
+                    '@type' => 'ApiDocumentation',
+                    'supportedClass' => [[
+                        '@id' => '#Book',
+                        '@type' => 'Class',
+                        'title' => 'Book',
+                        'supportedProperty' => [$property('book'), $property('condition')],
+                        'supportedOperation' => [
+                            ['@type' => 'Operation', 'method' => 'GET', 'title' => 'getBook'],
+                            ['@type' => 'Operation', 'method' => 'PATCH', 'title' => 'patchBook', 'expects' => ['@id' => '#Book']],
+                        ],
+                    ]],
+                ])),
+                default => new MockResponse('', ['http_code' => 404]),
+            };
+        }, 'https://localhost');
     }
 
     public function testStatelessInvocationUpdatesMember(): void

@@ -7,6 +7,7 @@ namespace App\Tests\Mcp;
 use App\JsonLd\Expander;
 use App\JsonLd\HttpClientDocumentLoader;
 use App\Mcp\HydraResponseParser;
+use App\Mcp\OperationDescription;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 
@@ -21,6 +22,74 @@ class HydraResponseParserTest extends TestCase
         $loader = new HttpClientDocumentLoader($mockClient);
         $this->expander = new Expander($loader, 'https://localhost/');
         $this->parser = new HydraResponseParser();
+    }
+
+    public function testBodyOperationsWithDeclaredPropertiesCloseTheSchemaToUnknownFields(): void
+    {
+        $operations = $this->describeInvoiceOperations();
+
+        $patch = json_decode(json_encode($operations['PATCH']->inputSchema), true);
+        $this->assertSame(['number'], array_keys($patch['properties']));
+        $this->assertFalse($patch['additionalProperties']);
+        $this->assertSame(['^@(id|type|context)$' => []], $patch['patternProperties']);
+        $this->assertStringContainsString('"patternProperties":{"^@(id|type|context)$":{}}', json_encode($operations['PATCH']->inputSchema));
+    }
+
+    public function testBodyOperationWithoutDeclaredPropertyStaysOpen(): void
+    {
+        $operations = $this->describeInvoiceOperations();
+
+        $this->assertSame(['type' => 'object', 'properties' => []], json_decode(json_encode($operations['PUT']->inputSchema), true));
+    }
+
+    public function testGetAndDeleteSchemasStayOpen(): void
+    {
+        $operations = $this->describeInvoiceOperations();
+
+        foreach (['GET', 'DELETE'] as $method) {
+            $this->assertSame(['type' => 'object', 'properties' => []], json_decode(json_encode($operations[$method]->inputSchema), true));
+        }
+    }
+
+    /**
+     * @return array<string, OperationDescription>
+     */
+    private function describeInvoiceOperations(): array
+    {
+        $docs = $this->expander->expand(json_decode(json_encode([
+            '@context' => ['@vocab' => 'http://www.w3.org/ns/hydra/core#'],
+            '@id' => '/docs.jsonld',
+            '@type' => 'ApiDocumentation',
+            'supportedClass' => [
+                [
+                    '@id' => 'https://localhost/#Invoice',
+                    '@type' => 'Class',
+                    'title' => 'Invoice',
+                    'supportedProperty' => [[
+                        '@type' => 'SupportedProperty',
+                        'property' => ['@id' => '#Invoice/number', 'label' => 'number'],
+                        'title' => 'number',
+                        'writeable' => true,
+                    ]],
+                    'supportedOperation' => [
+                        ['@type' => 'Operation', 'method' => 'GET', 'title' => 'getInvoice'],
+                        ['@type' => 'Operation', 'method' => 'PATCH', 'title' => 'patchInvoice'],
+                        ['@type' => 'Operation', 'method' => 'DELETE', 'title' => 'deleteInvoice'],
+                    ],
+                ],
+                [
+                    '@id' => 'https://localhost/#Undocumented',
+                    '@type' => 'Class',
+                    'title' => 'Undocumented',
+                    'supportedOperation' => [['@type' => 'Operation', 'method' => 'PUT', 'title' => 'putUndocumented']],
+                ],
+            ],
+        ])));
+
+        $invoice = $this->parser->describeClassOperations($docs, ['https://localhost/#Invoice']);
+        $undocumented = $this->parser->describeClassOperations($docs, ['https://localhost/#Undocumented']);
+
+        return array_column([...$invoice['member'], ...$undocumented['member']], null, 'method');
     }
 
     public function testExtractClassOperations(): void

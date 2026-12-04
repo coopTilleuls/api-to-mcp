@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Mcp;
 
 /**
- * Something the server says can be done from a resource right now, whatever format advertised it.
+ * Something the server says can be done from a resource right now, whatever format advertised it,
+ * or an action it advertises without a target, which exists but cannot be invoked on this resource.
  */
 final readonly class ResourceAction
 {
@@ -14,12 +15,19 @@ final readonly class ResourceAction
      */
     public function __construct(
         public string $name,
-        public string $target,
-        public string $method,
+        public ?string $target,
+        public ?string $method,
         public string $description,
         public array $inputSchema,
         public ?string $encodingType = null,
+        public bool $available = true,
+        public ?string $reason = null,
     ) {
+    }
+
+    public static function unavailable(string $name, ?string $reason = null): self
+    {
+        return new self($name, null, null, '', [], available: false, reason: $reason);
     }
 
     /**
@@ -27,6 +35,10 @@ final readonly class ResourceAction
      */
     public function toArray(): array
     {
+        if (!$this->available) {
+            return ['action' => $this->name, 'available' => false] + (null === $this->reason ? [] : ['reason' => $this->reason]);
+        }
+
         return [
             'action' => $this->name,
             'description' => $this->description,

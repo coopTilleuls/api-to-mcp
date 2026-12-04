@@ -59,6 +59,36 @@ class PotentialActionReaderTest extends TestCase
         $this->assertArrayHasKey('reason', $archive->inputSchema['properties']);
     }
 
+    public function testActionWithInputPropertiesIsClosedToUnknownFields(): void
+    {
+        [$archive] = $this->read([
+            ['@type' => 'ArchiveAction', 'target' => ['@type' => 'EntryPoint', 'urlTemplate' => '/books/42/archive', 'httpMethod' => 'POST'], 'reason-input' => 'required'],
+        ]);
+
+        $schema = json_decode(json_encode($archive->inputSchema), true);
+        $this->assertFalse($schema['additionalProperties']);
+        $this->assertSame(['^@(id|type|context)$' => []], $schema['patternProperties']);
+        $this->assertStringContainsString('"patternProperties":{"^@(id|type|context)$":{}}', json_encode($archive->inputSchema));
+    }
+
+    public function testActionWithoutInputPropertiesStaysOpen(): void
+    {
+        [$publish] = $this->read([
+            ['@type' => 'PublishAction', 'target' => ['@type' => 'EntryPoint', 'urlTemplate' => '/books/42/publication', 'httpMethod' => 'POST']],
+        ]);
+
+        $this->assertArrayNotHasKey('additionalProperties', $publish->inputSchema);
+    }
+
+    public function testActionOnAnotherMethodStaysOpen(): void
+    {
+        [$lookup] = $this->read([
+            ['@type' => 'SearchAction', 'target' => ['@type' => 'EntryPoint', 'urlTemplate' => '/books/42/lookup', 'httpMethod' => 'GET'], 'query-input' => 'required'],
+        ]);
+
+        $this->assertArrayNotHasKey('additionalProperties', $lookup->inputSchema);
+    }
+
     public function testInputHintsNestedUnderResult(): void
     {
         [$create] = $this->read([
@@ -83,9 +113,51 @@ class PotentialActionReaderTest extends TestCase
         $this->assertSame(['create', 'create_2'], array_column($actions, 'name'));
     }
 
-    public function testActionWithoutTargetIsSkipped(): void
+    public function testActionWithoutTargetIsUnavailableWithItsReason(): void
     {
-        $this->assertSame([], $this->read([['@type' => 'PublishAction']]));
+        [$publish] = $this->read([['@type' => 'PublishAction', 'description' => 'This book cannot be published.']]);
+
+        $this->assertSame('publish', $publish->name);
+        $this->assertFalse($publish->available);
+        $this->assertSame('This book cannot be published.', $publish->reason);
+        $this->assertNull($publish->target);
+        $this->assertNull($publish->method);
+        $this->assertSame(['action' => 'publish', 'available' => false, 'reason' => 'This book cannot be published.'], $publish->toArray());
+    }
+
+    public function testActionWithoutTargetNorDescriptionHasNoReason(): void
+    {
+        [$publish] = $this->read([['@type' => 'PublishAction']]);
+
+        $this->assertFalse($publish->available);
+        $this->assertNull($publish->reason);
+        $this->assertSame(['action' => 'publish', 'available' => false], $publish->toArray());
+    }
+
+    public function testAvailableAndUnavailableActionsAreReadSideBySide(): void
+    {
+        $actions = $this->read([
+            ['@type' => 'PublishAction', 'description' => 'This book cannot be published.'],
+            ['@type' => 'ArchiveAction', 'target' => ['@type' => 'EntryPoint', 'urlTemplate' => '/books/42/archive', 'httpMethod' => 'POST']],
+        ]);
+
+        $this->assertSame(['publish', 'archive'], array_column($actions, 'name'));
+        $this->assertSame([false, true], array_column($actions, 'available'));
+        $this->assertSame('/books/42/archive', $actions[1]->target);
+    }
+
+    public function testSameTypeAvailableThenUnavailableKeepsDistinctNames(): void
+    {
+        $actions = $this->read([
+            ['@type' => 'CreateAction', 'target' => ['@type' => 'EntryPoint', 'urlTemplate' => '/books/42/reviews', 'httpMethod' => 'POST']],
+            ['@type' => 'CreateAction'],
+        ]);
+
+        $this->assertSame(['create', 'create_2'], array_column($actions, 'name'));
+    }
+
+    public function testNoPotentialActionYieldsNothing(): void
+    {
         $this->assertSame([], $this->read(null));
     }
 

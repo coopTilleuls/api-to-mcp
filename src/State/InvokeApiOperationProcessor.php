@@ -52,9 +52,13 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
         if (null !== $data->action) {
             $action = $resource->action($data->action);
             if (null === $action) {
-                $available = implode(', ', array_map(static fn (ResourceAction $a): string => $a->name, $resource->actions));
+                $available = implode(', ', array_map(static fn (ResourceAction $a): string => $a->name, array_filter($resource->actions, static fn (ResourceAction $a): bool => $a->available)));
 
                 return self::error("{$data->action} is not an action {$data->uri} offers right now. Available actions: ".('' === $available ? 'none' : $available).'.');
+            }
+
+            if (null === $action->target || null === $action->method) {
+                return self::error("{$action->name} is not available on {$data->uri} right now".(null === $action->reason ? '' : ": {$action->reason}"));
             }
 
             return $this->send($action->method, $action->target, "{$action->name} on {$data->uri}", $data->payload, $action->inputSchema, $action->encodingType);

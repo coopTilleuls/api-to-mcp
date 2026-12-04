@@ -571,7 +571,7 @@ final class HydraResponseParser
             $inputSchema['required'] = $required;
         }
 
-        return new OperationDescription($method, $title, $description, $inputSchema);
+        return new OperationDescription($method, $title, $description, BodySchema::close($inputSchema, $method));
     }
 
     /**
