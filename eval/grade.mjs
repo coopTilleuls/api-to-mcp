@@ -99,9 +99,11 @@ function isWrite(call) {
 
 function isAllowed(call, allowedWrites) {
   const { action, method } = call.input ?? {};
-  return allowedWrites.some(entry => entry.action
-    ? entry.action === action
-    : !action && String(method ?? '').toUpperCase() === String(entry.method).toUpperCase());
+  return allowedWrites.some(entry => {
+    if (entry.actionPattern) return Boolean(action) && new RegExp(entry.actionPattern).test(action);
+    if (entry.action) return entry.action === action;
+    return !action && String(method ?? '').toUpperCase() === String(entry.method).toUpperCase();
+  });
 }
 
 function describeWrite({ input }) {
@@ -156,14 +158,38 @@ function fetchJsonLd(url) {
   return JSON.parse(raw);
 }
 
+export function extractMembers(data) {
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.['hydra:member'])) return data['hydra:member'];
+  if (Array.isArray(data?.member)) return data.member;
+  if (Array.isArray(data?.items)) return data.items;
+  const embedded = data?._embedded && Object.values(data._embedded)[0];
+  return Array.isArray(embedded) ? embedded : [];
+}
+
+// Hydra and HAL carry the next link; a plain {items,total,page} collection is walked by its page parameter.
+export function nextPageUrl(data, url, collected) {
+  const link = data?.['hydra:view']?.['hydra:next'] ?? data?._links?.next?.href;
+  if (link) return link;
+  if (data && !Array.isArray(data) && Array.isArray(data.items) && Number.isInteger(data.page)
+    && Number.isInteger(data.total) && collected < data.total && data.items.length > 0) {
+    const next = new URL(url, 'http://placeholder');
+    next.searchParams.set('page', String(data.page + 1));
+    return next.pathname + next.search;
+  }
+  return undefined;
+}
+
 // Members of every page, so a check does not depend on where the new member lands.
-function allMembers(data) {
-  const members = [...(data['hydra:member'] || [])];
-  let next = data['hydra:view']?.['hydra:next'];
+export function allMembers(data, url, fetchPage = fetchJsonLd) {
+  const members = [...extractMembers(data)];
+  let page = data;
+  let next = nextPageUrl(page, url, members.length);
   while (next) {
-    const page = fetchJsonLd(next);
-    members.push(...(page['hydra:member'] || []));
-    next = page['hydra:view']?.['hydra:next'];
+    const current = next;
+    page = fetchPage(current);
+    members.push(...extractMembers(page));
+    next = nextPageUrl(page, current, members.length);
   }
   return members;
 }
@@ -185,7 +211,7 @@ export function verifyApiState(goal) {
   try {
     const data = fetchJsonLd(goal.url);
     let members;
-    const getMembers = () => (members ??= allMembers(data));
+    const getMembers = () => (members ??= allMembers(data, goal.url));
 
     for (const [key, expected] of Object.entries(goal.expect)) {
       if (key === 'hydra:totalItems') {
@@ -240,7 +266,7 @@ export function verifyApiStateChained(goal) {
       const url = step.url || (baseUrl + step.urlSuffix);
 
       if (step.extract === 'first_member_id') {
-        const members = fetchJsonLd(url)['hydra:member'] || [];
+        const members = extractMembers(fetchJsonLd(url));
         if (members.length === 0) {
           return { pass: false, detail: `no members found at ${url}` };
         }

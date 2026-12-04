@@ -9,7 +9,7 @@ const BUILT_IN_TOOLS = new Set([
   'websearch', 'write',
 ]);
 
-const INFRASTRUCTURE_ERROR = /could not resolve host|failed to connect|timed out after|connection (reset|refused)|ssl|curl error|maximum execution time|bad gateway|service unavailable|error fetching \S+: (?!an error occurred|refusing to request)/i;
+const INFRASTRUCTURE_ERROR = /could not resolve host|failed to connect|timed out after|connection (reset|refused)|ssl|curl error|maximum execution time|bad gateway|service unavailable|error fetching \S+: (?!HTTP 4\d\d from the API|an error occurred|refusing to request)/i;
 
 const MAX_TIMEOUT_STREAK = 3;
 

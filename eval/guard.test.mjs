@@ -45,3 +45,10 @@ test('a crash without response aborts', () => {
 test('the same-origin guard refusing a foreign URL does not abort', () => {
   assert.deepEqual(new Guard().check({ ...ok, clientToolCalls: [{ tool: 'read_api_resource', status: 'error', error: 'Error fetching https://openlibrary.org/books/OL2055137M.json: Refusing to request "https://openlibrary.org/books/OL2055137M.json": not on the upstream origin' }] }), []);
 });
+
+test('an upstream 4xx on a URL the model chose does not abort', () => {
+  const call = error => ({ tool: 'book-api_read_api_resource', status: 'error', error });
+  assert.deepEqual(new Guard().check({ ...ok, clientToolCalls: [call('Error fetching /contexts: HTTP 404 from the API: HTTP/1.1 404 Not Found returned for "http://demo-api/contexts".')] }), []);
+  assert.deepEqual(new Guard().check({ ...ok, clientToolCalls: [call('Error fetching /books{?author}: HTTP 404 from the API: Not Found')] }), []);
+  assert.match(new Guard().check({ ...ok, clientToolCalls: [call('Error fetching /books: HTTP/1.1 502 Bad Gateway returned for "http://demo-api/books".')] })[0], /infrastructure/);
+});

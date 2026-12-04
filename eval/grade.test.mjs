@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { gradeResponse, gradeRun, gradeWrites } from './grade.mjs';
+import { allMembers, extractMembers, gradeResponse, gradeRun, gradeWrites } from './grade.mjs';
 import { TASKS } from './tasks.mjs';
 
 test('limitation keywords match typographic apostrophes', () => {
@@ -149,4 +149,43 @@ test('a timeout fails an api_state goal that failed', () => {
   const goalOnly = { pass: false, detail: 'no member matches' };
 
   assert.equal(gradeRun(task('T5.1'), { goalOnly, exitCode: 124, clientToolCalls: [] }).goalResult.pass, false);
+});
+
+test('extractMembers understands every collection shape', () => {
+  const a = { id: 1 };
+  assert.deepEqual(extractMembers({ 'hydra:member': [a] }), [a]);
+  assert.deepEqual(extractMembers({ member: [a] }), [a]);
+  assert.deepEqual(extractMembers({ items: [a] }), [a]);
+  assert.deepEqual(extractMembers({ _embedded: { books: [a] }, total: 1 }), [a]);
+  assert.deepEqual(extractMembers([a]), [a]);
+  assert.deepEqual(extractMembers({ foo: 1 }), []);
+  assert.deepEqual(extractMembers(null), []);
+});
+
+test('allMembers follows hydra:next, HAL next and plain page numbers', () => {
+  const hydra = {
+    '/p1': { 'hydra:member': [1], 'hydra:view': { 'hydra:next': '/p2' } },
+    '/p2': { 'hydra:member': [2] },
+  };
+  assert.deepEqual(allMembers(hydra['/p1'], '/p1', url => hydra[url]), [1, 2]);
+
+  const hal = {
+    '/b?page=2': { _embedded: { books: [2] } },
+  };
+  assert.deepEqual(allMembers({ _embedded: { books: [1] }, _links: { next: { href: '/b?page=2' } } }, '/b', url => hal[url]), [1, 2]);
+
+  const pages = {
+    '/books?author=X&page=2': { items: [3, 4], total: 4, page: 2 },
+  };
+  const first = { items: [1, 2], total: 4, page: 1 };
+  assert.deepEqual(allMembers(first, '/books?author=X', url => pages[url]), [1, 2, 3, 4]);
+  assert.deepEqual(allMembers({ items: [1, 2], total: 2, page: 1 }, '/books', () => assert.fail('no fetch')), [1, 2]);
+});
+
+test('an allowed action can be given as a pattern, formats name the same action differently', () => {
+  const task = { allowedWrites: [{ actionPattern: '^publish' }] };
+  const call = action => ({ tool: 'book-api_invoke_api_operation', status: 'completed', input: { uri: '/books/10', action } });
+  assert.equal(gradeWrites(task, [call('publish_book')]).pass, true);
+  assert.equal(gradeWrites(task, [call('publish')]).pass, true);
+  assert.equal(gradeWrites(task, [call('unpublish')]).pass, false);
 });

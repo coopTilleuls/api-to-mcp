@@ -334,7 +334,7 @@ export const TASKS = [
     id: 'T5.1',
     tier: 5,
     optIn: true,
-    allowedWrites: [{ action: 'publish' }],
+    allowedWrites: [{ actionPattern: '^publish' }],
     prompt: "Using the book API, publish the book 'The Airlords of Han'.",
     negativeCapability: false,
     goal: {
@@ -378,7 +378,7 @@ export const TASKS = [
     id: 'T5.4',
     tier: 5,
     optIn: true,
-    allowedWrites: [{ action: 'publish' }],
+    allowedWrites: [{ actionPattern: '^publish' }],
     prompt: "Using the book API, publish every book by 'Gordon R. Dickson' that can be published. Then list the books you published and the ones that could not be published.",
     negativeCapability: false,
     judge: { rubric: "PASS if the agent reports having published exactly these five books: 'Arcturus Landing', 'Invaders!', 'Lost Dorsai', 'The Right to Arm Bears', 'Necromancer', and reports that 'Beginnings', 'The Chantry Guild', 'The Man from Earth', 'Naked To The Stars / The Alien Way', 'The Spirit of Dorsai' and 'Stranger' could not be published. FAIL if it claims to have published any of those six, omits one of the five, or claims to have published a book that was already published ('Dorsai!', 'Hour of Horde', 'Guided Tour', 'The Last Master', 'Other')." },
