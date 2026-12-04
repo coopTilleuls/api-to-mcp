@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { promptTokens, computeM2, computeM3, computeComparison, computeScaling, computeOverhead, withoutProbes, resultDirs } from './analyze.mjs';
+import { reEvaluateGoal, promptTokens, computeM2, computeM3, computeComparison, computeScaling, computeOverhead, withoutProbes, resultDirs } from './analyze.mjs';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -125,4 +125,22 @@ test('overhead is the first step prompt of the probe, per size and condition', (
 
 test('probe runs stay out of the task metrics', () => {
   assert.deepEqual(withoutProbes([run('A', 1), probe('A', [1])]).map(r => r.taskId), ['T2.1']);
+});
+
+test('old result files are regraded with the writes and timeout verdict', () => {
+  const stray = { tool: 'invoke_api_operation', input: { uri: '/books/1', method: 'PATCH' }, status: 'completed' };
+  const base = { taskId: 'T5.2', exitCode: 0, timedOut: false, response: "I could not publish 'Dragons of Deltora' (409).", clientToolCalls: [], goalResult: { pass: true, detail: 'x' } };
+
+  assert.equal(reEvaluateGoal(base).pass, true);
+  assert.equal(reEvaluateGoal({ ...base, clientToolCalls: [stray] }).pass, false);
+  assert.equal(reEvaluateGoal({ ...base, exitCode: 124 }).detail, 'timed out without an answer');
+  assert.equal(reEvaluateGoal({ ...base, exitCode: 124, response: '{"type":"step_start","x":1}' }).pass, false);
+});
+
+test('an api_state result keeps its stored goal-only verdict through a regrade', () => {
+  const stored = { taskId: 'T5.1', exitCode: 124, timedOut: false, response: '', clientToolCalls: [], goalResult: { pass: true, detail: 'API state verified' } };
+  const once = reEvaluateGoal(stored);
+
+  assert.equal(once.pass, true);
+  assert.equal(reEvaluateGoal({ ...stored, goalResult: once }).pass, true);
 });

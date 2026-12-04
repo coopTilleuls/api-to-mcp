@@ -25,7 +25,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, rmSync, 
 import { join, relative, resolve } from 'node:path';
 
 import { TASKS, PROBE } from './tasks.mjs';
-import { evaluateGoal } from './grade.mjs';
+import { evaluateGoal, gradeRun } from './grade.mjs';
 import { Guard } from './guard.mjs';
 import {
   PROJECT_ROOT, EVAL_LOG_DIR, RESULTS_DIR,
@@ -449,7 +449,13 @@ async function main() {
         }
 
         // 6. Evaluate goal
-        const goalResult = evaluateGoal(task.goal, cliResult.response);
+        const { goalResult, writesResult } = gradeRun(task, {
+          goalOnly: evaluateGoal(task.goal, cliResult.response),
+          response: cliResult.response,
+          exitCode: cliResult.exitCode,
+          timedOut: cliResult.timedOut,
+          clientToolCalls: cliResult.clientToolCalls,
+        });
         const passLabel = goalResult.pass === true ? 'PASS' : goalResult.pass === false ? 'FAIL' : 'MANUAL';
         console.log(`  Result: ${passLabel} — ${goalResult.detail}`);
 
@@ -474,6 +480,7 @@ async function main() {
           prompt: task.prompt,
           systemPromptFile: systemPromptFile && relative(PROJECT_ROOT, systemPromptFile),
           response: cliResult.response,
+          rawOutput: cliResult.raw,
           sessionId: cliResult.sessionId,
           usage: cliResult.usage,
           durationMs: cliResult.durationMs,
@@ -481,6 +488,7 @@ async function main() {
           timedOut: cliResult.timedOut,
           isNegativeCapability: task.negativeCapability,
           goalResult,
+          writesResult,
           gatewayLog: ndjsonPath ? ndjsonPath.replace(PROJECT_ROOT + '/', '') : null,
           clientToolCalls: cliResult.clientToolCalls,
           extraResources: Number(process.env.EVAL_EXTRA_RESOURCES ?? 0),

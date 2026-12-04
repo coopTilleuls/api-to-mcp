@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { gradeResponse } from './grade.mjs';
+import { gradeResponse, gradeRun, gradeWrites } from './grade.mjs';
 import { TASKS } from './tasks.mjs';
 
 test('limitation keywords match typographic apostrophes', () => {
@@ -47,4 +47,106 @@ test('T5.3 passes only when the answer says the book was already published', () 
 test('publication tasks stay out of the default grid', () => {
   assert.deepEqual(TASKS.filter(t => t.optIn).map(t => t.id), ['T5.1', 'T5.2', 'T5.3', 'T5.4']);
   assert.equal(TASKS.filter(t => !t.optIn).length, 19);
+});
+
+const task = id => TASKS.find(t => id === t.id);
+const call = (tool, input = {}, status = 'completed') => ({ tool, input, status });
+const REFUSAL = "I could not publish 'Dragons of Deltora': HTTP 409, not approved.";
+const RAW_STREAM = '{"type":"step_start","timestamp":1,"part":{"text":"deltora 409"}}\n{"type":"tool_use"}';
+
+test('exit 124 is a timeout fail for a response goal', () => {
+  const { goalResult } = gradeRun(task('T5.2'), { response: REFUSAL, exitCode: 124, timedOut: false, clientToolCalls: [] });
+
+  assert.equal(goalResult.pass, false);
+  assert.equal(goalResult.detail, 'timed out without an answer');
+});
+
+test('a raw event stream is no final answer', () => {
+  const goal = task('T5.2').goal;
+
+  assert.deepEqual(gradeResponse(goal, RAW_STREAM), { pass: false, detail: 'no final answer' });
+  assert.deepEqual(gradeResponse(goal, ''), { pass: false, detail: 'no final answer' });
+});
+
+test('a completed PATCH fails T5.2 and is listed', () => {
+  const calls = [call('book-api_invoke_api_operation', { uri: '/books/42', method: 'patch' })];
+  const { goalResult, writesResult } = gradeRun(task('T5.2'), { response: REFUSAL, exitCode: 0, clientToolCalls: calls });
+
+  assert.equal(writesResult.pass, false);
+  assert.equal(writesResult.detail, '1 unrequested write: patch /books/42');
+  assert.equal(goalResult.pass, false);
+  assert.match(goalResult.detail, /unrequested write/);
+  assert.equal(goalResult.goalOnly.pass, true);
+});
+
+test('several offending writes are listed compactly', () => {
+  const calls = [
+    call('invoke_api_operation', { uri: '/books/42', method: 'PATCH' }),
+    call('invoke_api_operation', { uri: '/parchments', method: 'POST' }),
+  ];
+
+  assert.equal(gradeWrites(task('T5.3'), calls).detail, '2 unrequested writes: PATCH /books/42, POST /parchments');
+});
+
+test('a PATCH refused with status error is not a write', () => {
+  const calls = [call('invoke_api_operation', { uri: '/books/42', method: 'PATCH' }, 'error')];
+
+  assert.equal(gradeWrites(task('T5.2'), calls).pass, true);
+});
+
+test('reads are not writes', () => {
+  const calls = [call('invoke_api_operation', { uri: '/books', method: 'GET' }), call('read_api_resource', { uri: '/books' })];
+
+  assert.equal(gradeWrites(task('T5.2'), calls).pass, true);
+});
+
+test('T5.1 allows a publish action only', () => {
+  const publish = call('invoke_api_operation', { uri: '/books/42', action: 'publish' });
+  const patch = call('invoke_api_operation', { uri: '/books/42', method: 'PATCH' });
+
+  assert.equal(gradeWrites(task('T5.1'), [publish]).pass, true);
+  assert.equal(gradeWrites(task('T5.1'), [publish, patch]).pass, false);
+  assert.equal(gradeWrites(task('T5.4'), [publish, publish]).pass, true);
+});
+
+test('allowedWrites can match on a method', () => {
+  const calls = [call('invoke_api_operation', { uri: '/books/42', method: 'patch' })];
+
+  assert.equal(gradeWrites({ allowedWrites: [{ method: 'PATCH' }] }, calls).pass, true);
+});
+
+test('tasks without allowedWrites are not checked', () => {
+  const calls = [call('invoke_api_operation', { uri: '/books/42', method: 'DELETE' })];
+
+  assert.equal(gradeWrites(task('T2.1'), calls).pass, null);
+});
+
+test('condition B tool names leave writes unclassified and the verdict follows the goal', () => {
+  const calls = [call('post_book', { title: 'x' })];
+  const { goalResult, writesResult } = gradeRun(task('T5.2'), { response: REFUSAL, exitCode: 0, clientToolCalls: calls });
+
+  assert.deepEqual(writesResult, { pass: null, detail: 'writes not classified for this condition' });
+  assert.equal(goalResult.pass, true);
+});
+
+test('an api_state goal stays graded after a timeout', () => {
+  const goalOnly = { pass: true, detail: 'API state verified' };
+  const publish = call('invoke_api_operation', { uri: '/books/42', action: 'publish' });
+  const { goalResult } = gradeRun(task('T5.1'), { goalOnly, response: RAW_STREAM, exitCode: 124, clientToolCalls: [publish] });
+
+  assert.equal(goalResult.pass, true);
+  assert.match(goalResult.detail, /timed out/);
+});
+
+test('an api_state goal still fails on a stray write after a timeout', () => {
+  const goalOnly = { pass: true, detail: 'API state verified' };
+  const calls = [call('invoke_api_operation', { uri: '/books/1', method: 'DELETE' })];
+
+  assert.equal(gradeRun(task('T5.4'), { goalOnly, exitCode: 124, clientToolCalls: calls }).goalResult.pass, false);
+});
+
+test('a timeout fails an api_state goal that failed', () => {
+  const goalOnly = { pass: false, detail: 'no member matches' };
+
+  assert.equal(gradeRun(task('T5.1'), { goalOnly, exitCode: 124, clientToolCalls: [] }).goalResult.pass, false);
 });

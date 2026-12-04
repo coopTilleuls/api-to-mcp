@@ -106,10 +106,6 @@ export function runTask(prompt, systemPrompt, { timeoutMs = 120_000, cwd, model 
         response = errorEvent.error?.data?.message || errorEvent.error?.name || JSON.stringify(errorEvent);
       }
 
-      if (!response && stdout.trim()) {
-        response = stdout.trim();
-      }
-
       resolve({
         response,
         sessionId,
@@ -117,7 +113,8 @@ export function runTask(prompt, systemPrompt, { timeoutMs = 120_000, cwd, model 
         usage,
         durationMs,
         exitCode: code ?? 1,
-        timedOut,
+        // The OpenCode wrapper kills the client with `timeout`, which exits 124.
+        timedOut: timedOut || 124 === code,
         raw: stdout,
         stderr: stderr.trim(),
       });

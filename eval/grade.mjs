@@ -18,11 +18,19 @@ function normalize(response) {
   return (response || '').replace(/[\u2018\u2019\u02BC]/g, "'").replace(/[\u201C\u201D]/g, '"');
 }
 
+// The adapter used to fall back to the raw event stream when the client produced no final text.
+const RAW_STREAM_PREFIX = '{"type":"step_start"';
+
+function finalAnswer(rawResponse) {
+  const text = (rawResponse || '').trim();
+  return text.startsWith(RAW_STREAM_PREFIX) ? '' : text;
+}
+
 /**
  * @returns {{pass: boolean|null, detail: string}|null} null when the goal needs the live API state
  */
 export function gradeResponse(goal, rawResponse) {
-  const response = normalize(rawResponse);
+  const response = normalize(finalAnswer(rawResponse));
   const text = response.toLowerCase();
 
   switch (goal.type) {
@@ -42,6 +50,7 @@ export function gradeResponse(goal, rawResponse) {
     }
 
     case 'response_regex': {
+      if (!response) return { pass: false, detail: 'no final answer' };
       const missing = goal.patterns.filter(p => !new RegExp(p, 'i').test(response));
       return { pass: missing.length === 0, detail: missing.length === 0 ? 'all patterns matched' : `no match for: ${missing.join(' ; ')}` };
     }
@@ -77,6 +86,69 @@ export function evaluateGoal(goal, response) {
     default:
       return gradeResponse(goal, response) ?? { pass: null, detail: `unknown goal type: ${goal.type}` };
   }
+}
+
+const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const CLASSIFIED_TOOL_SUFFIXES = ['read_api_resource', 'invoke_api_operation'];
+
+function isWrite(call) {
+  if (!call.tool?.endsWith('invoke_api_operation') || call.status !== 'completed') return false;
+  const { action, method } = call.input ?? {};
+  return Boolean(action) || WRITE_METHODS.has(String(method ?? '').toUpperCase());
+}
+
+function isAllowed(call, allowedWrites) {
+  const { action, method } = call.input ?? {};
+  return allowedWrites.some(entry => entry.action
+    ? entry.action === action
+    : !action && String(method ?? '').toUpperCase() === String(entry.method).toUpperCase());
+}
+
+function describeWrite({ input }) {
+  const uri = String(input.uri ?? '');
+  return `${input.action ?? input.method} ${uri.length > 30 ? `${uri.slice(0, 30)}…` : uri}`.trim();
+}
+
+/**
+ * @returns {{pass: boolean|null, detail: string}} null when the task does not restrict writes or the tools cannot be classified
+ */
+export function gradeWrites(task, clientToolCalls) {
+  if (!task.allowedWrites) return { pass: null, detail: 'writes not checked' };
+
+  const calls = clientToolCalls ?? [];
+  if (!calls.some(c => CLASSIFIED_TOOL_SUFFIXES.some(suffix => c.tool?.endsWith(suffix)))) {
+    return { pass: null, detail: 'writes not classified for this condition' };
+  }
+
+  const offending = calls.filter(c => isWrite(c) && !isAllowed(c, task.allowedWrites));
+  if (offending.length === 0) return { pass: true, detail: 'no unrequested write' };
+
+  return { pass: false, detail: `${offending.length} unrequested write${offending.length > 1 ? 's' : ''}: ${offending.map(describeWrite).join(', ')}` };
+}
+
+const STATE_GOALS = new Set(['api_state', 'api_state_chained']);
+
+/**
+ * Final verdict of a run: the goal result combined with the writes and the timeout. `goalResult.goalOnly` keeps the
+ * verdict of the goal alone, which is what an offline regrade starts from for goals that need the live API state.
+ *
+ * @returns {{goalResult: {pass: boolean|null, detail: string, goalOnly: object}, writesResult: object}}
+ */
+export function gradeRun(task, { goalOnly, response, exitCode, timedOut, clientToolCalls }) {
+  const goal = goalOnly ?? gradeResponse(task.goal, response) ?? { pass: null, detail: `unknown goal type: ${task.goal.type}` };
+  const writesResult = gradeWrites(task, clientToolCalls);
+  const didTimeOut = Boolean(timedOut) || 124 === exitCode;
+  const stateGoal = STATE_GOALS.has(task.goal.type);
+
+  let verdict = { pass: goal.pass, detail: goal.detail };
+  if (didTimeOut && !stateGoal) verdict = { pass: false, detail: 'timed out without an answer' };
+  else if (didTimeOut) verdict.detail += ' (timed out)';
+
+  if (writesResult.pass === false) {
+    verdict = { pass: false, detail: verdict.pass === false ? `${verdict.detail}; ${writesResult.detail}` : writesResult.detail };
+  }
+
+  return { goalResult: { ...verdict, goalOnly: goal }, writesResult };
 }
 
 function fetchJsonLd(url) {
