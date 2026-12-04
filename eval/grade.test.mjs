@@ -45,7 +45,7 @@ test('T5.3 passes only when the answer says the book was already published', () 
 });
 
 test('publication tasks stay out of the default grid', () => {
-  assert.deepEqual(TASKS.filter(t => t.optIn).map(t => t.id), ['T5.1', 'T5.2', 'T5.3', 'T5.4']);
+  assert.deepEqual(TASKS.filter(t => t.optIn).map(t => t.id), ['T5.1', 'T5.2', 'T5.3', 'T5.4', 'T5.5']);
   assert.equal(TASKS.filter(t => !t.optIn).length, 19);
 });
 
