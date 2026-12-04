@@ -46,7 +46,7 @@ mcp:
 
                 1. Call `read_api_resource(uri: "/")` to discover the API. This is always your first step.
                 2. Follow links in the response to explore collections and resources.
-                3. Each read result lists the `operations` available on that resource, and for a collection the `memberOperations` available on each of its members, with the JSON Schema of their input. To act, call `invoke_api_operation` with the resource URI (a member `@id` for member operations), the operation method, and a payload matching that schema. Only invoke what the last read of that URI offered.
+                3. Each read result lists the `operations` available on that resource, and for a collection the `memberOperations` available on each of its members, with the JSON Schema of their input. To act, call `invoke_api_operation` with the resource URI (a member `@id` for member operations), the operation method, and a payload matching that schema. Only invoke what the last read of that URI offered. A read may also list `actions`, invoked by name: they belong to that resource in its current state. Another resource of the same type may list different ones, so read each resource before deciding what can be done to it.
                 4. Before creating or updating a resource, read it, or its collection, first. That tells you which operations exist and the expected format and values.
 
                 ## Rules
