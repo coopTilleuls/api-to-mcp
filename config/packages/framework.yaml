@@ -12,7 +12,7 @@ framework:
                 verify_peer: false
                 verify_host: false
                 headers:
-                    Accept: 'application/ld+json'
+                    Accept: '%env(UPSTREAM_ACCEPT)%'
 
 when@test:
     framework:

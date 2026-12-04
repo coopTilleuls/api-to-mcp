@@ -72,7 +72,7 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
             return self::error("{$method} is not an operation of {$data->uri}. Available: ".('' === $available ? 'none' : $available).'.');
         }
 
-        return $this->send($method, $data->uri, "{$method} {$data->uri}", $data->payload, $described->inputSchema);
+        return $this->send($method, $data->uri, "{$method} {$data->uri}", $data->payload, $described->inputSchema, $described->encodingType);
     }
 
     /**
@@ -115,7 +115,7 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
         return match ($method) {
             'GET' => ['query' => $payload],
             'DELETE' => [],
-            'PATCH' => ['json' => $payload, 'headers' => ['Content-Type' => 'application/merge-patch+json']],
+            'PATCH' => ['json' => $payload, 'headers' => ['Content-Type' => $encodingType ?? 'application/merge-patch+json']],
             default => ['json' => $payload, 'headers' => ['Content-Type' => $encodingType ?? 'application/ld+json']],
         };
     }

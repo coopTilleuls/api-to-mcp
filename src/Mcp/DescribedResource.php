@@ -10,13 +10,15 @@ final readonly class DescribedResource
      * @param list<OperationDescription> $operations       operations on $uri itself, one per method
      * @param list<OperationDescription> $memberOperations operations on each member URI of a collection
      * @param list<ResourceAction>       $actions          named actions the resource offers right now, each with its own target
+     * @param list<ResourceLink>         $links            related resources the representation points to, for formats whose body does not carry them as URIs
      */
     public function __construct(
         public string $uri,
-        public \stdClass $resource,
+        public \stdClass|array $resource,
         public array $operations,
         public array $memberOperations = [],
         public array $actions = [],
+        public array $links = [],
     ) {
     }
 
@@ -52,6 +54,10 @@ final readonly class DescribedResource
 
         if ([] !== $this->actions) {
             $described['actions'] = array_map(static fn (ResourceAction $action): array => $action->toArray(), $this->actions);
+        }
+
+        if ([] !== $this->links) {
+            $described['links'] = array_map(static fn (ResourceLink $link): array => $link->toArray(), $this->links);
         }
 
         return $described;

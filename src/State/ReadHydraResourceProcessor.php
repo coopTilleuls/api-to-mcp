@@ -22,6 +22,7 @@ use Mcp\Schema\Result\CallToolResult;
 use Mcp\Server\ClientGateway;
 use Mcp\Server\Session\SessionInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final class ReadHydraResourceProcessor implements ProcessorInterface
@@ -120,7 +121,9 @@ final class ReadHydraResourceProcessor implements ProcessorInterface
         } catch (\Throwable $e) {
             $this->logger->error('Failed to fetch Hydra resource', ['uri' => $uri, 'error' => $e->getMessage()]);
 
-            return CallToolResult::error([new TextContent("Error fetching {$uri}: {$e->getMessage()}")]);
+            $status = $e instanceof ClientExceptionInterface ? "HTTP {$e->getCode()} from the API: " : '';
+
+            return CallToolResult::error([new TextContent("Error fetching {$uri}: {$status}{$e->getMessage()}")]);
         }
 
         return new CallToolResult(

@@ -479,6 +479,143 @@ class McpEndpointTest extends WebTestCase
         $this->assertSame([], array_filter($calls, static fn (array $call): bool => 'GET' !== $call[0]));
     }
 
+    /**
+     * @param list<array{string, string, array<string, mixed>}> $calls
+     */
+    private function halFormsUpstream(array &$calls): MockHttpClient
+    {
+        return new MockHttpClient(static function (string $method, string $url, array $options) use (&$calls): MockResponse {
+            $calls[] = [$method, $url, $options];
+            $halForms = ['response_headers' => ['content-type' => 'application/prs.hal-forms+json']];
+            $book = static fn (int $id, array $templates): MockResponse => new MockResponse(json_encode([
+                'title' => 'Hyperion',
+                'status' => 'draft',
+                '_links' => ['self' => ['href' => "/hal/books/{$id}"], 'author' => ['href' => '/hal/authors/7']],
+            ] + ([] === $templates ? [] : ['_templates' => $templates])), $halForms);
+
+            return match ([$method, $url]) {
+                ['GET', 'https://localhost/hal/books/1'] => $book(1, ['publish' => ['title' => 'Publish the book', 'method' => 'POST', 'target' => '/hal/books/1/publication', 'properties' => []]]),
+                ['GET', 'https://localhost/hal/books/2'] => $book(2, []),
+                ['POST', 'https://localhost/hal/books/1/publication'] => new MockResponse('{"status":"published"}', $halForms),
+                default => new MockResponse('', ['http_code' => 404]),
+            };
+        }, 'https://localhost');
+    }
+
+    public function testStatelessHalFormsTemplateIsInvokedByName(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->halFormsUpstream($calls));
+
+        $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/hal/books/1']]);
+
+        $this->assertArrayHasKey('result', $read, json_encode($read));
+        $described = $read['result']['structuredContent'];
+        $this->assertSame(['publish'], array_column($described['actions'], 'action'));
+        $this->assertSame([['rel' => 'author', 'uri' => '/hal/authors/7']], $described['links']);
+        $this->assertArrayNotHasKey('_templates', $described['resource']);
+
+        $published = $this->statelessRpc(2, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/hal/books/1', 'action' => 'publish', 'payload' => new \stdClass()]]);
+
+        $this->assertFalse($published['result']['isError'] ?? false, json_encode($published));
+        $posts = array_values(array_filter($calls, static fn (array $call): bool => 'POST' === $call[0]));
+        $this->assertCount(1, $posts);
+        $this->assertSame('https://localhost/hal/books/1/publication', $posts[0][1]);
+        $this->assertContains('Content-Type: application/json', $posts[0][2]['headers']);
+    }
+
+    public function testStatelessHalFormsMissingTemplateIsRefusedWithoutUpstreamWrite(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->halFormsUpstream($calls));
+
+        $refused = $this->statelessRpc(1, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/hal/books/2', 'action' => 'publish']]);
+
+        $this->assertTrue($refused['result']['isError'] ?? false, json_encode($refused));
+        $this->assertStringContainsString('publish is not an action /hal/books/2 offers right now', $this->extractText($refused));
+        $this->assertSame([], array_filter($calls, static fn (array $call): bool => 'GET' !== $call[0]));
+    }
+
+    /**
+     * @param list<array{string, string, array<string, mixed>}> $calls
+     */
+    private function openApiUpstream(array &$calls): MockHttpClient
+    {
+        return new MockHttpClient(static function (string $method, string $url, array $options) use (&$calls): MockResponse {
+            $calls[] = [$method, $url, $options];
+            $json = ['response_headers' => ['content-type' => 'application/json', 'link' => ['</oas/openapi.json>; rel="service-desc"']]];
+            $id = ['name' => 'id', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'integer']];
+
+            return match ([$method, $url]) {
+                ['GET', 'https://localhost/oas/books/42'] => new MockResponse('{"id":42,"title":"Hyperion","status":"draft"}', $json),
+                ['GET', 'https://localhost/oas/books'] => new MockResponse('{"items":[{"id":42,"title":"Hyperion"},{"id":43,"title":"Endymion"}],"total":2}', $json),
+                ['POST', 'https://localhost/oas/books/42/publication'] => new MockResponse('{"id":42,"status":"published"}', $json),
+                ['GET', 'https://localhost/oas/openapi.json'] => new MockResponse(json_encode([
+                    'openapi' => '3.1.0',
+                    'info' => ['title' => 'Books', 'version' => '1'],
+                    'servers' => [['url' => '/oas']],
+                    'paths' => [
+                        '/books' => ['get' => ['operationId' => 'listBooks']],
+                        '/books/{id}' => [
+                            'parameters' => [$id],
+                            'get' => ['operationId' => 'getBook'],
+                            'patch' => ['operationId' => 'patchBook', 'requestBody' => ['content' => ['application/merge-patch+json' => ['schema' => [
+                                'type' => 'object',
+                                'properties' => ['title' => ['type' => 'string'], 'status' => ['type' => 'string', 'readOnly' => true]],
+                            ]]]]],
+                            'delete' => ['operationId' => 'deleteBook'],
+                        ],
+                        '/books/{id}/publication' => ['parameters' => [$id], 'post' => ['operationId' => 'publishBook', 'summary' => 'Publish the book']],
+                    ],
+                ]), ['response_headers' => ['content-type' => 'application/json']]),
+                default => new MockResponse('', ['http_code' => 404]),
+            };
+        }, 'https://localhost');
+    }
+
+    public function testStatelessOpenApiMemberListsOperationsAndActions(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->openApiUpstream($calls));
+
+        $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/oas/books/42']]);
+
+        $this->assertArrayHasKey('result', $read, json_encode($read));
+        $described = $read['result']['structuredContent'];
+        $this->assertSame('Hyperion', $described['resource']['title']);
+        $this->assertEqualsCanonicalizing(['GET', 'PATCH', 'DELETE'], array_keys($this->operationsByMethod($described['operations'])));
+        $this->assertSame(['publish_book'], array_column($described['actions'], 'action'));
+
+        $rejected = $this->statelessRpc(2, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/oas/books/42', 'method' => 'PATCH', 'payload' => ['status' => 'published']]]);
+
+        $this->assertTrue($rejected['result']['isError'] ?? false, json_encode($rejected));
+        $this->assertStringContainsString('nothing was sent upstream', $this->extractText($rejected));
+        $this->assertSame([], array_filter($calls, static fn (array $call): bool => 'PATCH' === $call[0]));
+
+        $published = $this->statelessRpc(3, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/oas/books/42', 'action' => 'publish_book', 'payload' => new \stdClass()]]);
+
+        $this->assertFalse($published['result']['isError'] ?? false, json_encode($published));
+        $this->assertContains(['POST', 'https://localhost/oas/books/42/publication'], array_map(static fn (array $call): array => [$call[0], $call[1]], $calls));
+    }
+
+    public function testStatelessOpenApiCollectionLinksEachMember(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->openApiUpstream($calls));
+
+        $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/oas/books']]);
+
+        $this->assertArrayHasKey('result', $read, json_encode($read));
+        $this->assertSame([
+            ['rel' => 'item', 'uri' => '/oas/books/42', 'title' => 'Hyperion'],
+            ['rel' => 'item', 'uri' => '/oas/books/43', 'title' => 'Endymion'],
+        ], $read['result']['structuredContent']['links']);
+    }
+
     public function testReadingAnotherOriginIsRejectedWithoutAnyRequest(): void
     {
         $this->browser->disableReboot();
@@ -581,6 +718,17 @@ class McpEndpointTest extends WebTestCase
         $this->assertTrue($response['result']['isError'] ?? false, json_encode($response));
         $this->assertStringContainsString('nothing was sent upstream', $response['result']['content'][0]['text']);
         $this->assertNotContains(['PATCH', 'https://localhost/books/1'], $calls);
+    }
+
+    public function testStatelessReadOfAMissingResourceReportsTheUpstreamStatus(): void
+    {
+        $this->browser->disableReboot();
+        static::getContainer()->set('hydra.client', new MockHttpClient(new MockResponse('', ['http_code' => 404]), 'https://localhost'));
+
+        $response = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/nowhere']]);
+
+        $this->assertTrue($response['result']['isError'] ?? false, json_encode($response));
+        $this->assertStringStartsWith('Error fetching /nowhere: HTTP 404 from the API: ', $response['result']['content'][0]['text']);
     }
 
     public function testStatelessReadShowsThePatchSchemaClosed(): void

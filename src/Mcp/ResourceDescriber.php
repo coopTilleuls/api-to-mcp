@@ -4,88 +4,60 @@ declare(strict_types=1);
 
 namespace App\Mcp;
 
-use App\JsonLd\Expander;
-use App\JsonLd\JsonLdDocument;
-use App\JsonLd\Vocab;
-use Psr\Log\LoggerInterface;
+use App\Mcp\Format\ResourceFormat;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Reads a resource and describes the operations available on it, from the request alone:
- * class-level operations from docs.jsonld, replaced by the resource's inline hydra:operation
- * when it carries any, and its hydra:search as the GET operation. schema.org potentialAction
- * nodes come on top as named actions.
+ * Reads a resource and describes what can be done with it, from the request alone: the first format
+ * that supports the response describes it.
  */
 final readonly class ResourceDescriber
 {
+    /**
+     * @param iterable<ResourceFormat> $formats
+     */
     public function __construct(
         #[Autowire(service: 'hydra.client')]
         private HttpClientInterface $hydraClient,
-        private Expander $expander,
-        private HydraResponseParser $parser,
-        private ApiDocumentation $documentation,
-        private PotentialActionReader $actionReader,
-        private LoggerInterface $logger,
+        #[AutowireIterator(ResourceFormat::class)]
+        private iterable $formats,
     ) {
     }
 
     public function describe(string $uri): DescribedResource
     {
         $response = $this->hydraClient->request('GET', $uri);
-        $resource = json_decode($response->getContent(), false, 512, \JSON_THROW_ON_ERROR);
+        $content = $response->getContent(false);
 
-        try {
-            // sweetrdf/json-ld strips @context from its input
-            $expanded = $this->expander->expand(clone $resource);
-        } catch (\Throwable $e) {
-            $this->logger->warning('JSON-LD expansion failed, no operations described', ['uri' => $uri, 'error' => $e->getMessage()]);
-            $expanded = new JsonLdDocument([]);
-        }
-
-        $self = \is_string($resource->{'@id'} ?? null) ? $resource->{'@id'} : $uri;
-        $types = $expanded->first()?->types() ?? [];
-        $isCollection = \in_array(Vocab::COLLECTION, $types, true);
-        $docs = $this->documentation->forResponse($response);
-
-        $classOperations = ['collection' => [], 'member' => []];
-        if (null !== $docs) {
-            $candidates = $isCollection ? [] : array_values(array_diff($types, [Vocab::COLLECTION]));
-            if (null !== $managedClass = $this->parser->resolveManagedClass($expanded, $resource)) {
-                $candidates[] = $managedClass;
+        $body = null;
+        $invalid = null;
+        if ($response->getStatusCode() < 300) {
+            try {
+                $decoded = json_decode($content, false, 512, \JSON_THROW_ON_ERROR);
+                $body = $decoded instanceof \stdClass || \is_array($decoded) ? $decoded : null;
+            } catch (\JsonException $e) {
+                $invalid = $e;
             }
-
-            $classOperations = $this->parser->describeClassOperations($docs, $candidates);
         }
 
-        $inline = $this->parser->describeInlineOperations($expanded, $docs);
-        $operations = [] !== $inline ? $inline : $classOperations[$isCollection ? 'collection' : 'member'];
-
-        if (null !== $search = $this->parser->describeSearch($expanded)) {
-            $operations[] = $search;
+        foreach ($this->formats as $format) {
+            if ($format->supports($response, $body)) {
+                return $format->describe($uri, $response, $body);
+            }
         }
 
-        return new DescribedResource(
-            uri: $self,
-            resource: $resource,
-            operations: self::onePerMethod($operations),
-            memberOperations: $isCollection ? self::onePerMethod($classOperations['member']) : [],
-            actions: $this->actionReader->read($expanded),
-        );
-    }
-
-    /**
-     * @param list<OperationDescription> $operations
-     *
-     * @return list<OperationDescription> the last description of each method wins
-     */
-    private static function onePerMethod(array $operations): array
-    {
-        $byMethod = [];
-        foreach ($operations as $operation) {
-            $byMethod[$operation->method] = $operation;
+        // a format may describe an error answer, so an HTTP error surfaces only now
+        $response->getContent();
+        if (null !== $invalid) {
+            throw $invalid;
         }
 
-        return array_values($byMethod);
+        if (null === $body) {
+            throw new \UnexpectedValueException("{$uri} did not answer a JSON object or array.");
+        }
+
+        return new DescribedResource($uri, $body, []);
     }
 }

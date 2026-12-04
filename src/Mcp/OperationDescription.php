@@ -7,13 +7,15 @@ namespace App\Mcp;
 final readonly class OperationDescription
 {
     /**
-     * @param array<string, mixed> $inputSchema JSON Schema of the payload (request body, or query parameters for GET)
+     * @param array<string, mixed> $inputSchema  JSON Schema of the payload (request body, or query parameters for GET)
+     * @param string|null          $encodingType content type of the request body, the invoker's default when null
      */
     public function __construct(
         public string $method,
         public ?string $title,
         public string $description,
         public array $inputSchema,
+        public ?string $encodingType = null,
     ) {
     }
 
