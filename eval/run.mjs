@@ -31,8 +31,9 @@ import {
   PROJECT_ROOT, EVAL_LOG_DIR, RESULTS_DIR,
   MCP_CACHE_DIR, MODELS, GATEWAY_CLIENT_SLUG,
   TEST_HYDRA_DIR, TEST_HYDRA_GROUPS_DIR, TEST_HYDRA_GROUPS_SEARCH_DIR, TEST_OPENAPI_DIR, modelSlug,
-  DEMO_COMPOSE_ARGS, DEMO_BASE_URL, GATEWAY_MCP_URL, SYSTEM_PROMPTS,
+  DEMO_COMPOSE_ARGS, DEMO_BASE_URL, GATEWAY_MCP_URL, SYSTEM_PROMPTS, EVAL_RESET_URL,
 } from './config.mjs';
+import { postReset } from './reset.mjs';
 import { runTask } from './adapters/opencode.mjs';
 
 // ─── CLI argument parsing ───────────────────────────────────────────────────
@@ -105,9 +106,13 @@ function selectModels(modelFilter) {
 
 // ─── Fixture reset ──────────────────────────────────────────────────────────
 
-function resetFixtures() {
+async function resetFixtures() {
   console.log('  [fixtures] Resetting database...');
   try {
+    if (EVAL_RESET_URL) {
+      await postReset(EVAL_RESET_URL);
+      return;
+    }
     execFileSync('docker', [
       'compose', ...DEMO_COMPOSE_ARGS,
       'exec',
@@ -398,7 +403,7 @@ async function main() {
         // 1. Reset fixtures + clear MCP cache
         if (!opts.skipReset) {
           try {
-            resetFixtures();
+            await resetFixtures();
             clearMcpSessionCache();
           } catch (err) {
             console.error(`  SKIP — fixture reset failed: ${err.message}`);

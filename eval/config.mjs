@@ -10,6 +10,8 @@ export const DEMO_API_DIR = env.EVAL_DEMO_API_DIR || '/home/soyuka/forks/demo';
 // Extra `docker compose` args for the demo stack (project name, override files) on a shared host.
 export const DEMO_COMPOSE_ARGS = env.EVAL_DEMO_COMPOSE_ARGS ? env.EVAL_DEMO_COMPOSE_ARGS.split(' ') : ['-f', `${DEMO_API_DIR}/compose.yaml`];
 export const DEMO_BASE_URL = env.EVAL_DEMO_BASE_URL || 'https://localhost';
+// When set, the fixtures are reset by POSTing this URL instead of the demo's docker compose command.
+export const EVAL_RESET_URL = env.EVAL_RESET_URL || '';
 export const GATEWAY_MCP_URL = env.EVAL_GATEWAY_MCP_URL || 'https://localhost:8000/mcp';
 export const EVAL_LOG_DIR = resolve(PROJECT_ROOT, 'var/eval');
 export const RESULTS_DIR = process.env.EVAL_RESULTS_DIR ?? resolve(PROJECT_ROOT, 'var/eval/results');
