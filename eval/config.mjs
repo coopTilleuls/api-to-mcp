@@ -12,6 +12,8 @@ export const DEMO_COMPOSE_ARGS = env.EVAL_DEMO_COMPOSE_ARGS ? env.EVAL_DEMO_COMP
 export const DEMO_BASE_URL = env.EVAL_DEMO_BASE_URL || 'https://localhost';
 // When set, the fixtures are reset by POSTing this URL instead of the demo's docker compose command.
 export const EVAL_RESET_URL = env.EVAL_RESET_URL || '';
+// When set, this shell command resets the fixtures before each run and wins over EVAL_RESET_URL. A non-zero exit stops the batch.
+export const EVAL_RESET_CMD = env.EVAL_RESET_CMD || '';
 export const GATEWAY_MCP_URL = env.EVAL_GATEWAY_MCP_URL || 'https://localhost:8000/mcp';
 export const EVAL_LOG_DIR = resolve(PROJECT_ROOT, 'var/eval');
 export const RESULTS_DIR = process.env.EVAL_RESULTS_DIR ?? resolve(PROJECT_ROOT, 'var/eval/results');

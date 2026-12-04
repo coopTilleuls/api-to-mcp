@@ -11,6 +11,7 @@
  *   node eval/run.mjs --model=github-copilot/gpt-5-mini           # Single model
  *   node eval/run.mjs --task T1.1              # Single task
  *   node eval/run.mjs --tier 1                 # Single tier
+ *   node eval/run.mjs --tier 6 --producer orders   # Tier 6 tasks of one third-party API (condition C or B)
  *   node eval/run.mjs --probe                  # Tool schema overhead probe (M6), not a task
  *   node eval/run.mjs --runs 5                 # k=5 repetitions
  *   node eval/run.mjs --timeout 180000         # 3min timeout per task
@@ -24,16 +25,17 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, rmSync, existsSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
-import { TASKS, PROBE } from './tasks.mjs';
-import { evaluateGoal, gradeRun } from './grade.mjs';
+import { selectTasks } from './tasks.mjs';
+import { evaluateGoal, gradeRun, snapshotUpstream } from './grade.mjs';
 import { Guard } from './guard.mjs';
 import {
   PROJECT_ROOT, EVAL_LOG_DIR, RESULTS_DIR,
   MCP_CACHE_DIR, MODELS, GATEWAY_CLIENT_SLUG,
   TEST_HYDRA_DIR, TEST_HYDRA_GROUPS_DIR, TEST_HYDRA_GROUPS_SEARCH_DIR, TEST_OPENAPI_DIR, modelSlug,
-  DEMO_COMPOSE_ARGS, DEMO_BASE_URL, GATEWAY_MCP_URL, SYSTEM_PROMPTS, EVAL_RESET_URL,
+  DEMO_COMPOSE_ARGS, DEMO_BASE_URL, GATEWAY_MCP_URL, SYSTEM_PROMPTS, EVAL_RESET_URL, EVAL_RESET_CMD,
 } from './config.mjs';
-import { postReset } from './reset.mjs';
+import { PRODUCERS } from './producers.mjs';
+import { postReset, runResetCommand } from './reset.mjs';
 import { runTask } from './adapters/opencode.mjs';
 
 // ─── CLI argument parsing ───────────────────────────────────────────────────
@@ -44,6 +46,7 @@ function parseArgs() {
     model: null,    // null = all models
     task: null,     // null = all
     tier: null,     // null = all
+    producer: null, // third-party API whose tasks run, the others are skipped
     runs: 1,
     timeoutMs: 120_000,
     dryRun: false,
@@ -65,6 +68,7 @@ function parseArgs() {
       case '--model': opts.model = val ?? args[++i]; break;
       case '--task': opts.task = val ?? args[++i]; break;
       case '--tier': opts.tier = parseInt(val ?? args[++i], 10); break;
+      case '--producer': opts.producer = val ?? args[++i]; break;
       case '--runs': opts.runs = parseInt(val ?? args[++i], 10); break;
       case '--timeout': opts.timeoutMs = parseInt(val ?? args[++i], 10); break;
       case '--dry-run': opts.dryRun = true; break;
@@ -106,8 +110,22 @@ function selectModels(modelFilter) {
 
 // ─── Fixture reset ──────────────────────────────────────────────────────────
 
+// Infrastructure, not a model failure: the batch stops and the caller sees a non-zero exit.
+function abort(reason) {
+  console.log(`\nABORT: ${reason}`);
+  process.exit(3);
+}
+
 async function resetFixtures() {
   console.log('  [fixtures] Resetting database...');
+  if (EVAL_RESET_CMD) {
+    try {
+      runResetCommand(EVAL_RESET_CMD);
+    } catch (err) {
+      abort(err.message);
+    }
+    return;
+  }
   try {
     if (EVAL_RESET_URL) {
       await postReset(EVAL_RESET_URL);
@@ -347,10 +365,18 @@ async function main() {
   const systemPrompt = systemPromptFile ? readFileSync(systemPromptFile, 'utf-8') : '';
 
   // Filter tasks
-  let tasks = opts.probe ? [PROBE] : TASKS;
-  if (opts.task) tasks = tasks.filter(t => t.id === opts.task);
-  if (opts.tier) tasks = tasks.filter(t => t.tier === opts.tier);
-  if (!opts.task && !opts.tier) tasks = tasks.filter(t => !t.optIn);
+  let tasks, skipped;
+  try {
+    ({ tasks, skipped } = selectTasks(opts));
+  } catch (err) {
+    console.error(err.message);
+    process.exit(1);
+  }
+
+  if (tasks.length === 0 && skipped.length > 0) {
+    console.log(`Nothing to run: ${skipped.join(', ')} not for producer ${opts.producer}`);
+    return;
+  }
 
   if (tasks.length === 0) {
     console.error('No tasks match the filter criteria');
@@ -412,6 +438,15 @@ async function main() {
           }
         }
 
+        const upstreamState = task.producer ? {} : undefined;
+        if (upstreamState) {
+          try {
+            upstreamState.before = snapshotUpstream(task.producer);
+          } catch (err) {
+            abort(`cannot read the ${task.producer} state before the run: ${err.message}`);
+          }
+        }
+
         // 2. Record pre-run timestamp
         const preRunTimestamp = Date.now();
 
@@ -453,9 +488,18 @@ async function main() {
           console.log(`  Tool calls: ${gatewayMetrics.toolCallCount}, Errors: ${gatewayMetrics.errorCount}, Tools discovered: [${gatewayMetrics.discoveredTools.join(', ')}]`);
         }
 
+        let upstreamError = null;
+        if (upstreamState) {
+          try {
+            upstreamState.after = snapshotUpstream(task.producer, Object.keys(upstreamState.before));
+          } catch (err) {
+            upstreamError = `cannot read the ${task.producer} state after the run: ${err.message}`;
+          }
+        }
+
         // 6. Evaluate goal
-        const { goalResult, writesResult } = gradeRun(task, {
-          goalOnly: evaluateGoal(task.goal, cliResult.response),
+        const { goalResult, writesResult, callStats } = gradeRun(task, {
+          goalOnly: evaluateGoal(task.goal, cliResult.response, { upstreamState }),
           response: cliResult.response,
           exitCode: cliResult.exitCode,
           timedOut: cliResult.timedOut,
@@ -477,6 +521,7 @@ async function main() {
         const resultObj = {
           taskId: task.id,
           tier: task.tier,
+          producer: task.producer,
           condition: opts.condition,
           modelSlug: slug,
           model,
@@ -494,6 +539,8 @@ async function main() {
           isNegativeCapability: task.negativeCapability,
           goalResult,
           writesResult,
+          callStats,
+          upstreamState,
           gatewayLog: ndjsonPath ? ndjsonPath.replace(PROJECT_ROOT + '/', '') : null,
           clientToolCalls: cliResult.clientToolCalls,
           extraResources: Number(process.env.EVAL_EXTRA_RESOURCES ?? 0),
@@ -503,11 +550,9 @@ async function main() {
 
         console.log(`  Saved: ${saveResult(resultObj, condSuffix)}`);
 
-        const abortReasons = guard.check(resultObj);
-        if (abortReasons.length > 0) {
-          console.log(`\nABORT: ${abortReasons.join('; ')}`);
-          process.exit(3);
-        }
+        const abortReasons = guard.check(resultObj, PRODUCERS[task.producer]);
+        if (upstreamError) abortReasons.push(upstreamError);
+        if (abortReasons.length > 0) abort(abortReasons.join('; '));
       }
     }
   }

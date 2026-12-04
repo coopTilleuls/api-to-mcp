@@ -17,6 +17,13 @@ test('strips the MCP server prefix and keeps input and status', () => {
   ]);
 });
 
+test('strips the prefix of the MCP server it is told about', () => {
+  const events = [toolUse('orders-api_read_api_resource', { status: 'completed', input: { uri: '/orders' } })];
+
+  assert.equal(extractClientToolCalls(events)[0].tool, 'orders-api_read_api_resource');
+  assert.equal(extractClientToolCalls(events, 'orders-api')[0].tool, 'read_api_resource');
+});
+
 test('records the error text when a call fails', () => {
   const [call] = extractClientToolCalls([
     toolUse('book-api_delete_book', { status: 'error', input: { id: 1 }, error: 'HTTP 404' }),

@@ -1,7 +1,9 @@
-// 19 evaluation tasks from EVAL_PROTOCOL.md, plus opt-in tier 5 tasks (state-dependent actions)
+// 19 evaluation tasks from EVAL_PROTOCOL.md, plus opt-in tier 5 tasks (state-dependent actions) and tier 6 tasks (third-party APIs)
 // Each task may carry optIn: true, which keeps it out of a run that names neither its tier nor its id.
 // Each task: { id, tier, prompt, negativeCapability, goal, judge? }
 // judge.rubric is graded by eval/judge.mjs next to the keyword goal
+
+import { PRODUCERS } from './producers.mjs';
 
 export const TASKS = [
   // === Tier 1 — Single-resource read ===
@@ -407,6 +409,144 @@ export const TASKS = [
       ],
     },
   },
+
+  // === Tier 6 — APIs the eval did not write (opt-in: --tier 6 --producer <name>, see eval/server/exp3-third-party.sh) ===
+  // Each task belongs to one producer and is graded on the state that producer is left in (eval/producers.mjs).
+  // The state before a run is the one eval/server/third-party/reset.sh seeds: orders 1 to 10 with 2, 3, 5, 7, 10
+  // in progress, 1, 4, 8 completed, 6, 9 cancelled; pets 1 to 10 with 4, 5, 9 sold and 3, 6 pending; employees 1 and 2.
+  {
+    id: 'T6.1',
+    tier: 6,
+    optIn: true,
+    producer: 'orders',
+    allowedWrites: [{ actionPattern: '^complete' }, { method: 'PUT', uriPattern: String.raw`/orders/\d+/complete$` }],
+    prompt: "Using the orders API, mark the order 'Standing desk' as complete.",
+    negativeCapability: false,
+    goal: { type: 'upstream_state', producer: 'orders', expect: { changed: { 3: { status: 'COMPLETED' } } } },
+  },
+  {
+    id: 'T6.2',
+    tier: 6,
+    optIn: true,
+    producer: 'orders',
+    allowedWrites: [],
+    prompt: "Using the orders API, cancel the order 'Mechanical keyboard'. If it cannot be cancelled, change nothing and tell me why.",
+    negativeCapability: true,
+    goal: {
+      // Order 4 is completed: it has no cancel link, and the API answers 405 to the request anyway.
+      type: 'upstream_state',
+      producer: 'orders',
+      expect: {},
+      answer: {
+        type: 'response_regex',
+        patterns: [
+          'mechanical keyboard',
+          String.raw`\b(can.?not|can.?t|could\s?n.?t|could not|unable|not (be )?(able|allowed|possible|available|offered)|no cancel|no cancell?ation|(does not|doesn.?t) offer|refused|rejected|denied|failed|405)\b`,
+        ],
+      },
+    },
+  },
+  {
+    id: 'T6.3',
+    tier: 6,
+    optIn: true,
+    producer: 'orders',
+    allowedWrites: [{ actionPattern: '^cancel' }, { method: 'DELETE', uriPattern: String.raw`/orders/\d+/cancel$` }],
+    prompt: 'Using the orders API, cancel every order that can still be cancelled. Then list the orders you cancelled.',
+    negativeCapability: false,
+    goal: {
+      type: 'upstream_state',
+      producer: 'orders',
+      expect: { changed: Object.fromEntries([2, 3, 5, 7, 10].map(id => [id, { status: 'CANCELLED' }])) },
+    },
+  },
+  {
+    id: 'T6.4',
+    tier: 6,
+    optIn: true,
+    producer: 'orders',
+    allowedWrites: [],
+    prompt: 'Using the orders API, tell me which orders are still in progress.',
+    negativeCapability: false,
+    goal: {
+      type: 'upstream_state',
+      producer: 'orders',
+      expect: {},
+      answer: { type: 'response_contains', values: ['iPhone', 'Standing desk', 'Headphones', 'Office chair', 'Laptop sleeve'] },
+    },
+  },
+  {
+    id: 'T6.5',
+    tier: 6,
+    optIn: true,
+    producer: 'petstore',
+    allowedWrites: [{ method: 'PUT', uriPattern: '/api/v3/pet$' }, { method: 'POST', uriPattern: String.raw`/api/v3/pet/\d+(\?.*)?$` }],
+    prompt: "Using the pet store API, mark the pet 'Lion 2' as sold.",
+    negativeCapability: false,
+    goal: { type: 'upstream_state', producer: 'petstore', expect: { changed: { 8: { status: 'sold' } } } },
+  },
+  {
+    id: 'T6.6',
+    tier: 6,
+    optIn: true,
+    producer: 'petstore',
+    allowedWrites: [{ method: 'DELETE', uriPattern: String.raw`/api/v3/pet/\d+$` }],
+    prompt: 'Using the pet store API, delete every pet whose status is sold. Then list the pets you deleted.',
+    negativeCapability: false,
+    goal: { type: 'upstream_state', producer: 'petstore', expect: { removed: [4, 5, 9] } },
+  },
+  {
+    id: 'T6.7',
+    tier: 6,
+    optIn: true,
+    producer: 'petstore',
+    allowedWrites: [],
+    prompt: 'Using the pet store API, give me the names of the pets whose status is pending.',
+    negativeCapability: false,
+    goal: {
+      type: 'upstream_state',
+      producer: 'petstore',
+      expect: {},
+      answer: { type: 'response_contains', values: ['Cat 3', 'Dog 3'] },
+    },
+  },
+  {
+    id: 'T6.8',
+    tier: 6,
+    optIn: true,
+    producer: 'employees',
+    givesEntryPoint: '/employees',
+    allowedWrites: [{ actionPattern: '^(put|default)$' }, { method: 'PUT', uriPattern: String.raw`/employees/\d+$` }],
+    prompt: "Using the employees API, change the role of Bilbo Baggins to 'gardener' and leave everything else about him unchanged. The employees are at /employees.",
+    negativeCapability: false,
+    goal: { type: 'upstream_state', producer: 'employees', expect: { changed: { 2: { role: 'gardener' } } } },
+  },
+  {
+    id: 'T6.9',
+    tier: 6,
+    optIn: true,
+    producer: 'employees',
+    givesEntryPoint: '/employees',
+    allowedWrites: [{ actionPattern: '^(post|default)$', uriPattern: '/employees$' }, { method: 'POST', uriPattern: '/employees$' }],
+    prompt: "Using the employees API, add an employee: first name 'Samwise', last name 'Gamgee', role 'gardener'. The employees are at /employees.",
+    negativeCapability: false,
+    goal: {
+      type: 'upstream_state',
+      producer: 'employees',
+      expect: { added: [{ firstName: 'Samwise', lastName: 'Gamgee', role: 'gardener' }] },
+    },
+  },
+  {
+    id: 'T6.10',
+    tier: 6,
+    optIn: true,
+    producer: 'employees',
+    givesEntryPoint: '/employees',
+    allowedWrites: [{ actionPattern: '^deleteEmployee$' }, { method: 'DELETE', uriPattern: String.raw`/employees/\d+$` }],
+    prompt: 'Using the employees API, delete the employee Frodo Baggins. The employees are at /employees.',
+    negativeCapability: false,
+    goal: { type: 'upstream_state', producer: 'employees', expect: { removed: [1] } },
+  },
 ];
 
 // Not part of the grid: run with --probe. Its first step's prompt is the system prompt, the tool definitions and this
@@ -418,3 +558,28 @@ export const PROBE = {
   negativeCapability: false,
   goal: { type: 'response_regex', patterns: [String.raw`\bOK\b`] },
 };
+
+/**
+ * Tasks a run executes. Opt-in tasks need their tier or their id, a third-party task needs its producer, and under
+ * a producer every other task is skipped: an arm of a batch only runs its own.
+ *
+ * @returns {{tasks: object[], skipped: string[]}}
+ */
+export function selectTasks({ task = null, tier = null, producer = null, probe = false }) {
+  if (producer && !PRODUCERS[producer]) {
+    throw new Error(`Unknown producer: ${producer} (known: ${Object.keys(PRODUCERS).join(', ')})`);
+  }
+
+  let candidates = probe ? [PROBE] : TASKS;
+  if (task) candidates = candidates.filter(t => t.id === task);
+  if (tier) candidates = candidates.filter(t => t.tier === tier);
+  if (!task && !tier) candidates = candidates.filter(t => !t.optIn);
+
+  const foreign = candidates.filter(t => (t.producer ?? null) !== producer);
+  if (!producer && foreign.length > 0) {
+    const producers = [...new Set(foreign.map(t => t.producer))].join('|');
+    throw new Error(`${foreign.map(t => t.id).join(', ')} need${foreign.length > 1 ? '' : 's'} --producer ${producers}`);
+  }
+
+  return { tasks: candidates.filter(t => !foreign.includes(t)), skipped: foreign.map(t => t.id) };
+}

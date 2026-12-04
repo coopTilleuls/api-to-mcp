@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
 
-import { postReset } from './reset.mjs';
+import { postReset, runResetCommand } from './reset.mjs';
 
 async function withServer(status, fn) {
   const seen = [];
@@ -34,4 +34,16 @@ test('postReset fails loudly on a non-2xx answer', async () => {
 
 test('postReset fails loudly when the server is unreachable', async () => {
   await assert.rejects(() => postReset('http://127.0.0.1:1/__reset'), /failed/);
+});
+
+test('runResetCommand runs the command through a shell', () => {
+  runResetCommand('test "$EVAL_RESET_PROBE" = yes && true', { EVAL_RESET_PROBE: 'yes' });
+});
+
+test('runResetCommand fails loudly on a non-zero exit, with what the command printed', () => {
+  assert.throws(() => runResetCommand('echo "orders not healthy" >&2; exit 4'), /exited with 4: orders not healthy/);
+});
+
+test('runResetCommand fails when the command outlives its timeout', () => {
+  assert.throws(() => runResetCommand('sleep 5', {}, 200), /did not finish/);
 });

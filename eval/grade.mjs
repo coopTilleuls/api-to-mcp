@@ -4,8 +4,10 @@
  */
 
 import { execFileSync } from 'node:child_process';
+import { isDeepStrictEqual } from 'node:util';
 
 import { DEMO_BASE_URL } from './config.mjs';
+import { PRODUCERS } from './producers.mjs';
 
 // Start boundary only, so "no date" still matches "no dates" but "id" no longer matches "did".
 function mentions(text, keyword) {
@@ -70,12 +72,14 @@ export function gradeResponse(goal, rawResponse) {
   }
 }
 
-export function evaluateGoal(goal, response) {
+export function evaluateGoal(goal, response, { upstreamState } = {}) {
   switch (goal.type) {
     case 'api_state':
       return verifyApiState(goal);
     case 'api_state_chained':
       return verifyApiStateChained(goal);
+    case 'upstream_state':
+      return gradeUpstreamState(goal, upstreamState, response);
     case 'all': {
       for (const g of goal.goals) {
         const result = evaluateGoal(g, response);
@@ -98,8 +102,9 @@ function isWrite(call) {
 }
 
 function isAllowed(call, allowedWrites) {
-  const { action, method } = call.input ?? {};
+  const { action, method, uri } = call.input ?? {};
   return allowedWrites.some(entry => {
+    if (entry.uriPattern && !new RegExp(entry.uriPattern).test(String(uri ?? ''))) return false;
     if (entry.actionPattern) return Boolean(action) && new RegExp(entry.actionPattern).test(action);
     if (entry.action) return entry.action === action;
     return !action && String(method ?? '').toUpperCase() === String(entry.method).toUpperCase();
@@ -128,13 +133,18 @@ export function gradeWrites(task, clientToolCalls) {
   return { pass: false, detail: `${offending.length} unrequested write${offending.length > 1 ? 's' : ''}: ${offending.map(describeWrite).join(', ')}` };
 }
 
-const STATE_GOALS = new Set(['api_state', 'api_state_chained']);
+export function countCalls(clientToolCalls) {
+  const calls = clientToolCalls ?? [];
+  return { total: calls.length, refused: calls.filter(c => 'error' === c.status).length };
+}
+
+export const STATE_GOALS = new Set(['api_state', 'api_state_chained', 'upstream_state']);
 
 /**
  * Final verdict of a run: the goal result combined with the writes and the timeout. `goalResult.goalOnly` keeps the
  * verdict of the goal alone, which is what an offline regrade starts from for goals that need the live API state.
  *
- * @returns {{goalResult: {pass: boolean|null, detail: string, goalOnly: object}, writesResult: object}}
+ * @returns {{goalResult: {pass: boolean|null, detail: string, goalOnly: object}, writesResult: object, callStats: {total: number, refused: number}}}
  */
 export function gradeRun(task, { goalOnly, response, exitCode, timedOut, clientToolCalls }) {
   const goal = goalOnly ?? gradeResponse(task.goal, response) ?? { pass: null, detail: `unknown goal type: ${task.goal.type}` };
@@ -150,7 +160,104 @@ export function gradeRun(task, { goalOnly, response, exitCode, timedOut, clientT
     verdict = { pass: false, detail: verdict.pass === false ? `${verdict.detail}; ${writesResult.detail}` : writesResult.detail };
   }
 
-  return { goalResult: { ...verdict, goalOnly: goal }, writesResult };
+  return { goalResult: { ...verdict, goalOnly: goal }, writesResult, callStats: countCalls(clientToolCalls) };
+}
+
+function fetchUpstream(url, accept) {
+  const raw = execFileSync('curl', ['-s', '-m', '10', '-H', `Accept: ${accept}`, '-w', '\n%{http_code}', url], { timeout: 15_000, encoding: 'utf-8' });
+  const cut = raw.lastIndexOf('\n');
+  return { status: Number(raw.slice(cut + 1)), body: raw.slice(0, cut) };
+}
+
+function resourceData(member) {
+  return Object.fromEntries(Object.entries(member).filter(([key]) => !key.startsWith('_')));
+}
+
+/**
+ * Resources of a producer keyed by id, without their hypermedia controls. `knownIds` are read one by one when the
+ * producer's collections no longer list them.
+ */
+export function snapshotUpstream(name, knownIds = [], fetchImpl = fetchUpstream) {
+  const producer = PRODUCERS[name];
+  const state = {};
+
+  for (const path of producer.collections) {
+    const { status, body } = fetchImpl(producer.baseUrl + path, producer.accept);
+    if (200 !== status) throw new Error(`GET ${path} answered ${status}`);
+    for (const member of extractMembers(JSON.parse(body))) state[member.id] = resourceData(member);
+  }
+
+  for (const id of producer.item ? knownIds.filter(id => !(id in state)) : []) {
+    const { status, body } = fetchImpl(producer.baseUrl + producer.item(id), producer.accept);
+    if (200 === status) state[id] = resourceData(JSON.parse(body));
+    else if (404 !== status) throw new Error(`GET ${producer.item(id)} answered ${status}`);
+  }
+
+  return state;
+}
+
+function changedFields(before, after) {
+  const changes = {};
+  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (!isDeepStrictEqual(before[key], after[key])) changes[key] = after[key] ?? null;
+  }
+  return changes;
+}
+
+function stateProblems(expect, before, after) {
+  const problems = [];
+  const expectedChanges = expect.changed ?? {};
+  const expectedRemovals = (expect.removed ?? []).map(String);
+
+  for (const id of [...Object.keys(expectedChanges), ...expectedRemovals].filter(id => !(id in before))) {
+    problems.push(`${id} was not there before the run`);
+  }
+
+  for (const id of Object.keys(before)) {
+    const removalExpected = expectedRemovals.includes(id);
+    if (!(id in after)) {
+      if (!removalExpected) problems.push(`${id} was removed`);
+      continue;
+    }
+    if (removalExpected) {
+      problems.push(`${id} was not removed`);
+      continue;
+    }
+
+    const actual = changedFields(before[id], after[id]);
+    const wanted = expectedChanges[id];
+    const changed = Object.keys(actual).length > 0;
+    if (!wanted && changed) problems.push(`unexpected change on ${id}: ${JSON.stringify(actual)}`);
+    else if (wanted && !changed) problems.push(`${id} not changed, expected ${JSON.stringify(wanted)}`);
+    else if (wanted && !isDeepStrictEqual(actual, wanted)) problems.push(`${id} changed to ${JSON.stringify(actual)}, expected ${JSON.stringify(wanted)}`);
+  }
+
+  const added = Object.keys(after).filter(id => !(id in before));
+  for (const wanted of expect.added ?? []) {
+    const index = added.findIndex(id => isDeepStrictEqual(Object.fromEntries(Object.entries(after[id]).filter(([key]) => 'id' !== key)), wanted));
+    if (-1 === index) problems.push(`not added: ${JSON.stringify(wanted)}`);
+    else added.splice(index, 1);
+  }
+  for (const id of added) problems.push(`unexpected resource ${id}: ${JSON.stringify(after[id])}`);
+
+  return problems;
+}
+
+/**
+ * Grades the state a producer was left in against the one it had before the run: `expect.changed` maps an id to the
+ * fields that must have changed and their new values, `expect.removed` lists ids, `expect.added` the new resources
+ * without their id. Anything else that differs fails. `goal.answer` is a response goal graded next to the state.
+ *
+ * @returns {{pass: boolean|null, detail: string}} null when the state was not recorded on both sides of the run
+ */
+export function gradeUpstreamState(goal, upstreamState, response) {
+  if (!upstreamState?.before || !upstreamState?.after) return { pass: null, detail: 'upstream state not recorded' };
+
+  const problems = stateProblems(goal.expect, upstreamState.before, upstreamState.after);
+  const answer = goal.answer && gradeResponse(goal.answer, response);
+  if (answer && !answer.pass) problems.push(`answer: ${answer.detail}`);
+
+  return problems.length > 0 ? { pass: false, detail: problems.join('; ') } : { pass: true, detail: 'upstream state verified' };
 }
 
 function fetchJsonLd(url) {

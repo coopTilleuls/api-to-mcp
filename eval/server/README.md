@@ -9,6 +9,7 @@ Copy of `~/hydra-eval` on the eval server (2026-11-28), so a run can be reproduc
 - `runner/`: stock OpenCode 1.19.6. `runner-groups/`: the same image with the fork binary as `opencode`.
 - `test-*/opencode.json`: the OpenCode project per condition (A `test-hydra-mcp`, B `test-openapi-mcp`, G `test-hydra-groups-mcp`, GS `test-hydra-groups-search-mcp`).
 - Run scripts: `grid-g.sh` (G/GS grid), `scaling*.sh`, `overhead.sh` (M6 probe), `rerun-luna.sh`, `gs2.sh` (GS with the list-all fallback), `parity-then-g.sh`, `gradecheck.*`.
+- `exp3-third-party.sh`: the tier 6 tasks against three third-party APIs already running on the host (`third-party-orders`, `third-party-petstore`, `third-party-spring`). `third-party/reset.sh <producer>` restarts one, seeds it and checks the result (`EVAL_RESET_CMD`), `third-party/<arm>/opencode.json` is the OpenCode project of an arm (MCP server named `<producer>-api`, `EVAL_MCP_SERVER`), and `third-party/gradecheck.sh` grades hand-made tool calls against the live APIs without any model.
 - `diag/`: the logging proxy used to capture what OpenCode sends to OpenRouter.
 
 After resizing the demo, scripts run `cache:clear` and `cache:pool:clear cache.app`: docs.jsonld is cached in `cache.app` for 300 s and `cache:clear` keeps app pools.

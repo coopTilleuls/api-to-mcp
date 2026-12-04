@@ -1,7 +1,8 @@
 import { spawn } from 'node:child_process';
 
 const DEFAULT_MODEL = 'github-copilot/gpt-5.3-codex';
-const MCP_SERVER_PREFIX = 'book-api_';
+// The opencode.json of an API that is not the bookshop names its MCP server after it (EVAL_MCP_SERVER).
+const MCP_SERVER = process.env.EVAL_MCP_SERVER || 'book-api';
 
 export function parseEvents(stdout) {
   const events = [];
@@ -11,13 +12,14 @@ export function parseEvents(stdout) {
   return events;
 }
 
-export function extractClientToolCalls(events) {
+export function extractClientToolCalls(events, mcpServer = MCP_SERVER) {
+  const prefix = `${mcpServer}_`;
   const calls = [];
   for (const ev of events) {
     if (ev.type !== 'tool_use' || !ev.part?.tool) continue;
     const { tool, state = {} } = ev.part;
     const call = {
-      tool: tool.startsWith(MCP_SERVER_PREFIX) ? tool.slice(MCP_SERVER_PREFIX.length) : tool,
+      tool: tool.startsWith(prefix) ? tool.slice(prefix.length) : tool,
       input: state.input ?? {},
       status: state.status ?? null,
     };

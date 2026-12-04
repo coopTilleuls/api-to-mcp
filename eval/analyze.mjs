@@ -21,7 +21,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { TASKS, PROBE } from './tasks.mjs';
-import { gradeRun } from './grade.mjs';
+import { gradeRun, STATE_GOALS } from './grade.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const RESULTS_DIR = process.env.EVAL_RESULTS_DIR ?? resolve(__dirname, '..', 'var/eval/results');
@@ -61,7 +61,7 @@ export function reEvaluateGoal(result) {
   if (!task) return result.goalResult;
 
   const stored = result.goalResult?.goalOnly ?? result.goalResult;
-  const goalOnly = ['api_state', 'api_state_chained'].includes(task.goal.type) ? stored : undefined;
+  const goalOnly = STATE_GOALS.has(task.goal.type) ? stored : undefined;
   return gradeRun(task, { ...result, goalOnly }).goalResult;
 }
 

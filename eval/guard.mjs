@@ -20,16 +20,17 @@ export class Guard {
   #timeoutStreak = 0;
 
   /**
+   * @param {{upstreamAnswer?: RegExp}} [producer] errors matching upstreamAnswer are that API's answer to the model's own request
    * @returns {string[]} reasons to stop the batch, empty when the run is fine
    */
-  check(result) {
+  check(result, { upstreamAnswer } = {}) {
     const reasons = [];
 
     for (const call of result.clientToolCalls ?? []) {
       if (BUILT_IN_TOOLS.has(call.tool)) {
         reasons.push(`built-in tool ${call.tool} was offered and used`);
       }
-      if ('error' === call.status && INFRASTRUCTURE_ERROR.test(call.error ?? '')) {
+      if ('error' === call.status && INFRASTRUCTURE_ERROR.test(call.error ?? '') && !upstreamAnswer?.test(call.error)) {
         reasons.push(`infrastructure error on ${call.tool}: ${call.error.slice(0, 200)}`);
       }
     }

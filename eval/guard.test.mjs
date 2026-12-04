@@ -52,3 +52,11 @@ test('an upstream 4xx on a URL the model chose does not abort', () => {
   assert.deepEqual(new Guard().check({ ...ok, clientToolCalls: [call('Error fetching /books{?author}: HTTP 404 from the API: Not Found')] }), []);
   assert.match(new Guard().check({ ...ok, clientToolCalls: [call('Error fetching /books: HTTP/1.1 502 Bad Gateway returned for "http://demo-api/books".')] })[0], /infrastructure/);
 });
+
+test('an upstream that answers 500 for an unknown resource does not abort when the producer says so', () => {
+  const error = 'Error fetching /orders/99: HTTP/1.1 500  returned for "http://spring-orders:8080/orders/99".';
+  const result = { ...ok, clientToolCalls: [{ tool: 'read_api_resource', status: 'error', error }] };
+
+  assert.match(new Guard().check(result)[0], /infrastructure/);
+  assert.deepEqual(new Guard().check(result, { upstreamAnswer: /HTTP\/1\.1 500 +returned for "\S+\/orders\/\d+"/ }), []);
+});
