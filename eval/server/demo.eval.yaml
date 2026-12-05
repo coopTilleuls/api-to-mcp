@@ -11,6 +11,8 @@ services:
       EVAL_EXTRA_RESOURCES: ${EVAL_EXTRA_RESOURCES:-0}
       EVAL_ADVERTISE_ALL_ACTIONS: ${EVAL_ADVERTISE_ALL_ACTIONS:-0}
       EVAL_EXPLAIN_UNAVAILABLE_ACTIONS: ${EVAL_EXPLAIN_UNAVAILABLE_ACTIONS:-0}
+      # Passed through only when the shell defines it: an empty value is not JSON.
+      EVAL_AUTH_TOKENS:
     ports: !override
       - "127.0.0.1:18143:443"
     networks:

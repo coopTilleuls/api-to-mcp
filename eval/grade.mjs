@@ -314,6 +314,35 @@ function memberMatches(member, where) {
   );
 }
 
+/**
+ * @returns {string|null|undefined} what is wrong, null when the expectation is met, undefined when it is not known
+ */
+export function unmetExpectation(key, expected, data, getMembers) {
+  const count = where => getMembers().filter(m => memberMatches(m, where)).length;
+
+  switch (key) {
+    case 'hydra:totalItems':
+      return data['hydra:totalItems'] === expected ? null : `hydra:totalItems: expected ${expected}, got ${data['hydra:totalItems']}`;
+    case 'hydra:totalItems_gte':
+      return data['hydra:totalItems'] >= expected ? null : `hydra:totalItems: expected >= ${expected}, got ${data['hydra:totalItems']}`;
+    case 'member_matches':
+      return count(expected) > 0 ? null : `no member matches ${JSON.stringify(expected)}`;
+    case 'members_matching_gte':
+      return count(expected.where) >= expected.count ? null : `${count(expected.where)} members match ${JSON.stringify(expected.where)}, expected >= ${expected.count}`;
+    case 'members_matching_eq':
+      return count(expected.where) === expected.count ? null : `${count(expected.where)} members match ${JSON.stringify(expected.where)}, expected ${expected.count}`;
+    case 'member_condition_contains':
+      return count({ condition: expected }) > 0 ? null : `no member has condition containing "${expected}"`;
+    case 'all_members_condition_contains':
+      if (getMembers().length === 0) return 'no members found';
+      return count({ condition: expected }) === getMembers().length ? null : `not all members have condition containing "${expected}"`;
+    case 'member_body_contains':
+      return count({ body: expected }) > 0 ? null : `no member has body containing "${expected}"`;
+    default:
+      return undefined;
+  }
+}
+
 export function verifyApiState(goal) {
   try {
     const data = fetchJsonLd(goal.url);
@@ -321,43 +350,9 @@ export function verifyApiState(goal) {
     const getMembers = () => (members ??= allMembers(data, goal.url));
 
     for (const [key, expected] of Object.entries(goal.expect)) {
-      if (key === 'hydra:totalItems') {
-        const actual = data['hydra:totalItems'];
-        if (actual !== expected) {
-          return { pass: false, detail: `hydra:totalItems: expected ${expected}, got ${actual}` };
-        }
-      } else if (key === 'hydra:totalItems_gte') {
-        const actual = data['hydra:totalItems'];
-        if (actual < expected) {
-          return { pass: false, detail: `hydra:totalItems: expected >= ${expected}, got ${actual}` };
-        }
-      } else if (key === 'member_matches') {
-        if (!getMembers().some(m => memberMatches(m, expected))) {
-          return { pass: false, detail: `no member matches ${JSON.stringify(expected)}` };
-        }
-      } else if (key === 'members_matching_gte') {
-        const count = getMembers().filter(m => memberMatches(m, expected.where)).length;
-        if (count < expected.count) {
-          return { pass: false, detail: `${count} members match ${JSON.stringify(expected.where)}, expected >= ${expected.count}` };
-        }
-      } else if (key === 'member_condition_contains') {
-        if (!getMembers().some(m => memberMatches(m, { condition: expected }))) {
-          return { pass: false, detail: `no member has condition containing "${expected}"` };
-        }
-      } else if (key === 'all_members_condition_contains') {
-        if (getMembers().length === 0) {
-          return { pass: false, detail: 'no members found' };
-        }
-        if (!getMembers().every(m => memberMatches(m, { condition: expected }))) {
-          return { pass: false, detail: `not all members have condition containing "${expected}"` };
-        }
-      } else if (key === 'member_body_contains') {
-        if (!getMembers().some(m => memberMatches(m, { body: expected }))) {
-          return { pass: false, detail: `no member has body containing "${expected}"` };
-        }
-      } else {
-        return { pass: null, detail: `unknown expectation: ${key}` };
-      }
+      const unmet = unmetExpectation(key, expected, data, getMembers);
+      if (undefined === unmet) return { pass: null, detail: `unknown expectation: ${key}` };
+      if (null !== unmet) return { pass: false, detail: unmet };
     }
 
     return { pass: true, detail: 'API state verified' };

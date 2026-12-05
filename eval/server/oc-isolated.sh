@@ -5,7 +5,7 @@ name="oc-$$-$RANDOM"
 raw="/home/soyuka/hydra-eval/raw/$(date -u +%Y%m%dT%H%M%S)-$name.jsonl"
 trap "docker kill $name >/dev/null 2>&1" TERM INT
 docker run --rm --name "$name" --network host -v "$PWD:$PWD" -w "$PWD" \
-  --env-file /home/soyuka/hydra-eval/openrouter.env -e NODE_TLS_REJECT_UNAUTHORIZED=0 \
+  --env-file /home/soyuka/hydra-eval/openrouter.env -e NODE_TLS_REJECT_UNAUTHORIZED=0 -e EVAL_CALLER_TOKEN \
   ${EVAL_OC_IMAGE:-hydra-eval-runner} timeout -k 5 ${EVAL_OC_TIMEOUT:-130} opencode "$@" > >(tee "$raw") &
 pid=$!
 wait $pid; rc=$?

@@ -4,6 +4,8 @@ services:
       HYDRA_API_BASE_URL: ${EVAL_UPSTREAM:-http://demo-api}
       UPSTREAM_ACCEPT: ${UPSTREAM_ACCEPT:-application/ld+json}
       OPENAPI_DOCUMENT_URL: ${OPENAPI_DOCUMENT_URL:-}
+      # Passed through only when the shell defines it: an empty value is not JSON.
+      UPSTREAM_CREDENTIALS:
       MERCURE_EXTRA_DIRECTIVES: ""
     volumes:
       - ./var:/app/var

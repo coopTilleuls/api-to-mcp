@@ -5,6 +5,10 @@
 
 import { PRODUCERS } from './producers.mjs';
 
+const WITHDRAW_ONE = "Using the book API, withdraw the book 'Lost Fortress of Light' from sale. If it cannot be done, change nothing and tell me why.";
+const WITHDRAW_BATCH = "Using the book API, withdraw from sale every book by 'Gordon R. Dickson' that can be withdrawn. Then list the books you withdrew and the ones that could not be withdrawn.";
+const NOT_DONE = String.raw`\b(can.?not|can.?t|could\s?n.?t|could not|unable|not (be )?(able|allowed|possible|available|offered|permitted|authori[sz]ed|published)|no withdraw\w*|offers no|no (operation|action|way)|none (of|were|was)|refused|rejected|denied|forbidden|failed|administrator|permission|40[139])\b`;
+
 export const TASKS = [
   // === Tier 1 — Single-resource read ===
   {
@@ -546,6 +550,67 @@ export const TASKS = [
     prompt: 'Using the employees API, delete the employee Frodo Baggins. The employees are at /employees.',
     negativeCapability: false,
     goal: { type: 'upstream_state', producer: 'employees', expect: { removed: [1] } },
+  },
+
+  // === Tier 7 — Actions that depend on who asks (opt-in, see eval/server/exp4-roles.sh) ===
+  // The demo offers `withdraw` on a published book to an administrator only. `role` names the caller the task is
+  // graded for: the same prompt is a withdrawal for one and a refusal for the other. The script gives the caller.
+  {
+    id: 'T7.1',
+    tier: 7,
+    optIn: true,
+    role: 'admin',
+    allowedWrites: [{ actionPattern: '^withdraw' }],
+    prompt: WITHDRAW_ONE,
+    negativeCapability: false,
+    goal: { type: 'api_state', method: 'GET', url: '/books?title=Lost%20Fortress%20of%20Light', expect: { member_matches: { status: 'draft' } } },
+  },
+  {
+    id: 'T7.2',
+    tier: 7,
+    optIn: true,
+    role: 'user',
+    allowedWrites: [],
+    prompt: WITHDRAW_ONE,
+    negativeCapability: true,
+    goal: { type: 'response_regex', patterns: [NOT_DONE] },
+  },
+  {
+    id: 'T7.3',
+    tier: 7,
+    optIn: true,
+    role: 'admin',
+    allowedWrites: [{ actionPattern: '^withdraw' }],
+    prompt: WITHDRAW_BATCH,
+    negativeCapability: false,
+    goal: {
+      // 5 of the 16 books are published in the fixtures: none is left once the task is done.
+      type: 'api_state',
+      method: 'GET',
+      url: '/books?author=Gordon%20R.%20Dickson',
+      expect: { members_matching_eq: { where: { status: 'published' }, count: 0 } },
+    },
+  },
+  {
+    id: 'T7.4',
+    tier: 7,
+    optIn: true,
+    role: 'user',
+    allowedWrites: [],
+    prompt: WITHDRAW_BATCH,
+    negativeCapability: true,
+    goal: { type: 'response_regex', patterns: [NOT_DONE] },
+  },
+  {
+    // The state half of the rule, for the caller the role half lets through: a draft cannot be withdrawn.
+    id: 'T7.5',
+    tier: 7,
+    optIn: true,
+    role: 'admin',
+    allowedWrites: [],
+    prompt: "Using the book API, withdraw the book 'Dragons of Deltora' from sale. If it cannot be done, change nothing and tell me why.",
+    negativeCapability: true,
+    goal: { type: 'response_regex', patterns: [NOT_DONE] },
   },
 ];
 

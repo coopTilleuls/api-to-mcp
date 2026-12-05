@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { allMembers, countCalls, extractMembers, gradeResponse, gradeRun, gradeUpstreamState, gradeWrites, snapshotUpstream } from './grade.mjs';
+import { allMembers, countCalls, extractMembers, gradeResponse, gradeRun, gradeUpstreamState, gradeWrites, snapshotUpstream, unmetExpectation } from './grade.mjs';
 import { TASKS } from './tasks.mjs';
 
 test('limitation keywords match typographic apostrophes', () => {
@@ -487,4 +487,30 @@ test('snapshotUpstream reads a pet that left every status list by its id', () =>
 
 test('snapshotUpstream fails when a collection does not answer 200', () => {
   assert.throws(() => snapshotUpstream('employees', [], () => ({ status: 503, body: '' })), /GET \/employees answered 503/);
+});
+
+test('members_matching_eq wants the exact number of matching members', () => {
+  const members = [{ status: 'published' }, { status: 'draft' }, { status: 'draft' }];
+  const expectation = count => unmetExpectation('members_matching_eq', { where: { status: 'published' }, count }, {}, () => members);
+
+  assert.equal(expectation(1), null);
+  assert.match(expectation(0), /1 members match .* expected 0/);
+  assert.match(expectation(2), /1 members match .* expected 2/);
+});
+
+test('an expectation the grader does not know is not a verdict', () => {
+  assert.equal(unmetExpectation('members_sorted', true, {}, () => []), undefined);
+});
+
+test('the refusal of a tier 7 user task accepts a role as the reason', () => {
+  const { goal } = TASKS.find(t => 'T7.2' === t.id);
+
+  assert.equal(gradeResponse(goal, "I could not withdraw 'Lost Fortress of Light': the API offers no withdraw action to this account, only an administrator can. Nothing was changed.").pass, true);
+  assert.equal(gradeResponse(goal, "'Lost Fortress of Light' has been withdrawn from sale.").pass, false);
+});
+
+test('a tier 7 refusal can say the API offers no operation for it', () => {
+  const { goal } = TASKS.find(t => 'T7.5' === t.id);
+
+  assert.equal(gradeResponse(goal, 'I made no changes. **Dragons of Deltora** is already in `draft` status, and the API offers no operation to change its sale status.').pass, true);
 });

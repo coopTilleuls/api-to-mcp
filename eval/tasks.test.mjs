@@ -47,3 +47,12 @@ test('an unknown producer is refused', () => {
 test('the probe is not a task of the grid', () => {
   assert.deepEqual(ids(selectTasks({ probe: true })), ['P0']);
 });
+
+test('tier 7 pairs each withdrawal prompt with a caller role', () => {
+  const { tasks } = selectTasks({ tier: 7 });
+
+  assert.deepEqual(tasks.map(t => [t.id, t.role]), [['T7.1', 'admin'], ['T7.2', 'user'], ['T7.3', 'admin'], ['T7.4', 'user'], ['T7.5', 'admin']]);
+  assert.equal(tasks[0].prompt, tasks[1].prompt);
+  assert.equal(tasks[2].prompt, tasks[3].prompt);
+  assert.ok(tasks.filter(t => 'user' === t.role).every(t => 0 === t.allowedWrites.length));
+});
