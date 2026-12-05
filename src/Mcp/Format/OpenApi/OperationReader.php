@@ -6,6 +6,8 @@ namespace App\Mcp\Format\OpenApi;
 
 use App\Mcp\BodySchema;
 use App\Mcp\OperationDescription;
+use App\Mcp\QueryParameterStyle;
+use App\Mcp\QueryStyle;
 
 /**
  * Describes one OpenAPI operation. Its payload is one object: query parameters, plus the members of a JSON object
@@ -26,15 +28,15 @@ final readonly class OperationReader
         $title = \is_string($operation->operationId ?? null) ? $operation->operationId : null;
         $description = $operation->summary ?? $operation->description ?? null;
         $description = \is_string($description) ? $description : '';
-        [$query, $required] = $this->queryParameters($operation, $pathItem);
+        [$query, $required, $styles] = $this->queryParameters($operation, $pathItem);
 
         $body = \in_array($method, ['GET', 'DELETE'], true) ? null : $this->bodySchema($operation->requestBody ?? null, $method);
         if (null === $body) {
             $schema = ['type' => 'object', 'properties' => [] === $query ? new \stdClass() : $query] + ([] === $required ? [] : ['required' => $required]);
 
             return 'GET' === $method
-                ? new OperationDescription($method, $title, $description, $schema)
-                : new OperationDescription($method, $title, $description, BodySchema::close($schema, $method, jsonLd: false), 'DELETE' === $method ? null : self::DEFAULT_ENCODING, array_keys($query));
+                ? new OperationDescription($method, $title, $description, $schema, queryStyles: $styles)
+                : new OperationDescription($method, $title, $description, BodySchema::close($schema, $method, jsonLd: false), 'DELETE' === $method ? null : self::DEFAULT_ENCODING, array_keys($query), $styles);
         }
 
         [$schema, $mediaType] = $body;
@@ -48,16 +50,17 @@ final readonly class OperationReader
             }
         }
 
-        return new OperationDescription($method, $title, $description, $schema, $mediaType, array_keys($query));
+        return new OperationDescription($method, $title, $description, $schema, $mediaType, array_keys($query), array_intersect_key($styles, $query));
     }
 
     /**
-     * @return array{array<string, mixed>, list<string>} the schema of each query parameter by name, and the required names
+     * @return array{array<string, mixed>, list<string>, array<string, QueryParameterStyle>} the schema of each query parameter by name, the required names, and the style of each
      */
     private function queryParameters(\stdClass $operation, \stdClass $pathItem): array
     {
         $properties = [];
         $required = [];
+        $styles = [];
         $seen = [];
 
         foreach ([...(array) ($operation->parameters ?? []), ...(array) ($pathItem->parameters ?? [])] as $parameter) {
@@ -74,12 +77,16 @@ final readonly class OperationReader
             }
 
             $properties[$name] = $this->document->resolve($parameter->schema ?? new \stdClass());
+            // a style the specification does not define for a query parameter leaves the parameter without one
+            if (null !== $style = QueryStyle::tryFrom(\is_string($parameter->style ?? null) ? $parameter->style : QueryStyle::Form->value)) {
+                $styles[$name] = new QueryParameterStyle($style, \is_bool($parameter->explode ?? null) ? $parameter->explode : null);
+            }
             if (true === ($parameter->required ?? false)) {
                 $required[] = $name;
             }
         }
 
-        return [$properties, $required];
+        return [$properties, $required, $styles];
     }
 
     /**

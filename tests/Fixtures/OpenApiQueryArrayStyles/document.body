@@ -1,0 +1,32 @@
+{
+    "openapi": "3.1.0",
+    "info": {"title": "Tracks", "version": "1.0.0"},
+    "paths": {
+        "/tracks": {
+            "get": {
+                "operationId": "listTracks",
+                "parameters": [
+                    {"name": "genre", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}},
+                    {"name": "id", "in": "query", "explode": false, "schema": {"type": "array", "items": {"type": "integer"}}},
+                    {"name": "tag", "in": "query", "style": "spaceDelimited", "schema": {"type": "array", "items": {"type": "string"}}},
+                    {"name": "mood", "in": "query", "style": "pipeDelimited", "schema": {"type": "array", "items": {"type": "string"}}},
+                    {"name": "duration", "in": "query", "style": "deepObject", "schema": {"type": "object", "properties": {"min": {"type": "integer"}, "max": {"type": "integer"}}}},
+                    {"name": "limit", "in": "query", "schema": {"type": "integer"}}
+                ],
+                "responses": {"200": {"description": "The tracks", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/Track"}}}}}}
+            },
+            "delete": {
+                "operationId": "deleteTracks",
+                "parameters": [
+                    {"name": "id", "in": "query", "required": true, "explode": false, "schema": {"type": "array", "items": {"type": "integer"}}}
+                ],
+                "responses": {"204": {"description": "Deleted"}}
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "Track": {"type": "object", "properties": {"id": {"type": "integer"}, "title": {"type": "string"}}}
+        }
+    }
+}

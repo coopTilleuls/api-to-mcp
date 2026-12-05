@@ -214,6 +214,7 @@ final readonly class OpenApiFormat implements ResourceFormat
             inputSchema: $operation->inputSchema,
             encodingType: $operation->encodingType,
             queryParameters: $operation->queryParameters,
+            queryStyles: $operation->queryStyles,
         );
     }
 

@@ -7,9 +7,10 @@ namespace App\Mcp;
 final readonly class OperationDescription
 {
     /**
-     * @param array<string, mixed> $inputSchema  JSON Schema of the payload (request body, or query parameters for GET)
-     * @param string|null          $encodingType content type of the request body, the invoker's default when null
-     * @param list<string>         $queryParameters members of the payload of a non-GET operation that go to the query string
+     * @param array<string, mixed>               $inputSchema     JSON Schema of the payload (request body, or query parameters for GET)
+     * @param string|null                        $encodingType    content type of the request body, the invoker's default when null
+     * @param list<string>                       $queryParameters members of the payload of a non-GET operation that go to the query string
+     * @param array<string, QueryParameterStyle> $queryStyles     how the format writes a query parameter holding an array or an object, by name
      */
     public function __construct(
         public string $method,
@@ -18,6 +19,7 @@ final readonly class OperationDescription
         public array $inputSchema,
         public ?string $encodingType = null,
         public array $queryParameters = [],
+        public array $queryStyles = [],
     ) {
     }
 

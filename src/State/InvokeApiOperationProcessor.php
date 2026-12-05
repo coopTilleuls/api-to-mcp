@@ -8,6 +8,8 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\ApiResource\InvokeApiOperation;
 use App\Mcp\OperationDescription;
+use App\Mcp\QueryParameterStyle;
+use App\Mcp\QueryString;
 use App\Mcp\ResourceAction;
 use App\Mcp\ResourceDescriber;
 use Mcp\Capability\Discovery\SchemaValidator;
@@ -61,7 +63,7 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
                 return self::error("{$action->name} is not available on {$data->uri} right now".(null === $action->reason ? '' : ": {$action->reason}"));
             }
 
-            return $this->send($action->method, $action->target, "{$action->name} on {$data->uri}", $data->payload, $action->inputSchema, $action->encodingType, $action->queryParameters);
+            return $this->send($action->method, $action->target, "{$action->name} on {$data->uri}", $data->payload, $action->inputSchema, $action->encodingType, $action->queryParameters, $action->queryStyles);
         }
 
         $method = strtoupper($data->method);
@@ -73,25 +75,26 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
         }
 
         if ('GET' === $method) {
-            return $this->read($data->uri, $data->payload, $described->inputSchema);
+            return $this->read($data->uri, $data->payload, $described->inputSchema, $described->queryStyles);
         }
 
-        return $this->send($method, $data->uri, "{$method} {$data->uri}", $data->payload, $described->inputSchema, $described->encodingType, $described->queryParameters);
+        return $this->send($method, $data->uri, "{$method} {$data->uri}", $data->payload, $described->inputSchema, $described->encodingType, $described->queryParameters, $described->queryStyles);
     }
 
     /**
      * A GET answers like read_api_resource: the links and actions of what it returns are needed to go on.
      *
-     * @param array<string, mixed> $payload
-     * @param array<string, mixed> $inputSchema
+     * @param array<string, mixed>               $payload
+     * @param array<string, mixed>               $inputSchema
+     * @param array<string, QueryParameterStyle> $queryStyles
      */
-    private function read(string $uri, array $payload, array $inputSchema): CallToolResult
+    private function read(string $uri, array $payload, array $inputSchema, array $queryStyles): CallToolResult
     {
         if (null !== $rejected = $this->rejected("GET {$uri}", $payload, $inputSchema)) {
             return $rejected;
         }
 
-        $target = [] === $payload ? $uri : $uri.(str_contains($uri, '?') ? '&' : '?').http_build_query($payload, encoding_type: \PHP_QUERY_RFC3986);
+        $target = QueryString::append($uri, QueryString::build($payload, $queryStyles));
 
         try {
             $described = $this->describer->describe($target)->toArray();
@@ -119,11 +122,12 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
     }
 
     /**
-     * @param array<string, mixed> $payload
-     * @param array<string, mixed> $inputSchema
-     * @param list<string>         $queryParameters
+     * @param array<string, mixed>               $payload
+     * @param array<string, mixed>               $inputSchema
+     * @param list<string>                       $queryParameters members of the payload sent in the query string, the others being the body
+     * @param array<string, QueryParameterStyle> $queryStyles
      */
-    private function send(string $method, string $target, string $label, array $payload, array $inputSchema, ?string $encodingType = null, array $queryParameters = []): CallToolResult
+    private function send(string $method, string $target, string $label, array $payload, array $inputSchema, ?string $encodingType = null, array $queryParameters = [], array $queryStyles = []): CallToolResult
     {
         if (null !== $rejected = $this->rejected($label, $payload, $inputSchema)) {
             return $rejected;
@@ -132,7 +136,8 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
         $this->logger->info('Invoking Hydra operation', ['uri' => $target, 'method' => $method]);
 
         try {
-            $response = $this->hydraClient->request($method, $target, $this->requestOptions($method, $payload, $encodingType, $queryParameters));
+            $query = 'GET' === $method ? $payload : array_intersect_key($payload, array_flip($queryParameters));
+            $response = $this->hydraClient->request($method, QueryString::append($target, QueryString::build($query, $queryStyles)), $this->bodyOptions($method, array_diff_key($payload, $query), $encodingType, [] !== $queryParameters));
             $status = $response->getStatusCode();
             $body = $response->getContent(false);
         } catch (\Throwable $e) {
@@ -147,27 +152,18 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
     }
 
     /**
-     * @param array<string, mixed> $payload
-     * @param list<string>         $queryParameters members of the payload sent in the query string, the others being the body
+     * @param array<string, mixed> $body
      *
      * @return array<string, mixed>
      */
-    private function requestOptions(string $method, array $payload, ?string $encodingType = null, array $queryParameters = []): array
+    private function bodyOptions(string $method, array $body, ?string $encodingType, bool $takesQueryParameters): array
     {
-        if ('GET' === $method) {
-            return ['query' => $payload];
-        }
-
-        $query = array_intersect_key($payload, array_flip($queryParameters));
-        $body = array_diff_key($payload, $query);
-        $options = [] === $query ? [] : ['query' => $query];
-
         // An operation taking query parameters may have no body at all: none is sent when nothing is left for it.
-        if ('DELETE' === $method || ([] === $body && [] !== $queryParameters)) {
-            return $options;
+        if (\in_array($method, ['GET', 'DELETE'], true) || ([] === $body && $takesQueryParameters)) {
+            return [];
         }
 
-        return $options + ['json' => $body, 'headers' => ['Content-Type' => $encodingType ?? ('PATCH' === $method ? 'application/merge-patch+json' : 'application/ld+json')]];
+        return ['json' => $body, 'headers' => ['Content-Type' => $encodingType ?? ('PATCH' === $method ? 'application/merge-patch+json' : 'application/ld+json')]];
     }
 
     private static function error(string $message): CallToolResult
