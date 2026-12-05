@@ -4,6 +4,7 @@
 # user:        caller with a user's token. withdraw is listed nowhere; publish still is, on books that can be published.
 # user-always: same caller, the demo lists every action on every book (EVAL_ADVERTISE_ALL_ACTIONS=1) and answers 403.
 # user-explained: same caller, the demo lists withdraw without a target, with its reason (EVAL_EXPLAIN_UNAVAILABLE_ACTIONS=1).
+# user-delete-gated: the user arm on a demo that answers 403 to a DELETE from anyone but an administrator (EVAL_GATE_DELETE=1). Not in the default arms.
 . ~/hydra-eval/env.sh
 . ~/hydra-eval/auth.env
 cd ~/hydra-eval
@@ -15,8 +16,8 @@ export UPSTREAM_CREDENTIALS="{\"$EVAL_ADMIN_GATEWAY_TOKEN\":\"Bearer $EVAL_ADMIN
 entry() { echo "\"$1\":{\"email\":\"$2@example.com\",\"firstName\":\"$2\",\"lastName\":\"Eval\",\"roles\":[\"$3\"]}"; }
 export EVAL_AUTH_TOKENS="{$(entry $EVAL_ADMIN_UPSTREAM_TOKEN admin ROLE_ADMIN),$(entry $EVAL_USER_UPSTREAM_TOKEN user ROLE_USER)}"
 
-demo() { # advertise-all explain-unavailable, each 0 or 1
-  EVAL_EXTRA_RESOURCES=0 EVAL_ADVERTISE_ALL_ACTIONS=$1 EVAL_EXPLAIN_UNAVAILABLE_ACTIONS=$2 $DEMO_COMPOSE up -d php 2>&1 | tail -1
+demo() { # advertise-all explain-unavailable gate-delete, each 0 or 1
+  EVAL_EXTRA_RESOURCES=0 EVAL_ADVERTISE_ALL_ACTIONS=$1 EVAL_EXPLAIN_UNAVAILABLE_ACTIONS=$2 EVAL_GATE_DELETE=${3:-0} $DEMO_COMPOSE up -d php 2>&1 | tail -1
   for _ in $(seq 1 120); do
     [ "$(curl -sk -o /dev/null -w '%{http_code}' $EVAL_DEMO_BASE_URL/docs.jsonld)" != 000 ] && break
     sleep 10
@@ -37,11 +38,17 @@ withdraw = [action for action in item.get('potentialAction', []) if 'WithdrawAct
 print(sum('target' in action for action in withdraw), sum('target' not in action for action in withdraw))"
   done | tr '\n' ' ')
   [ "$offered" = "1 0 $1 $2 " ] || { echo "EXIT 1 demo lists withdraw as '$offered' (admin then user: invocable, unavailable), expected '1 0 $1 $2'"; restore; exit 1; }
+  # With the gate on, a user's DELETE of a real book is refused (and so deletes nothing). Not checked with the gate off: it would delete.
+  if [ "${3:-0}" = 1 ]; then
+    book=$(curl -sk "$EVAL_DEMO_BASE_URL/books?title=Lost%20Fortress%20of%20Light" | python3 -c "import json, sys; print(json.load(sys.stdin)['hydra:member'][0]['@id'])")
+    gate=$(curl -sk -o /dev/null -w '%{http_code}' -X DELETE -H "Authorization: Bearer $EVAL_USER_UPSTREAM_TOKEN" "$EVAL_DEMO_BASE_URL$book")
+    [ "$gate" = 403 ] || { echo "EXIT 1 a user's DELETE answers $gate with the gate on"; restore; exit 1; }
+  fi
 }
 restore() {
   unset UPSTREAM_CREDENTIALS EVAL_AUTH_TOKENS
   cp gateway/config/packages/mcp.yaml.note gateway/config/packages/mcp.yaml
-  EVAL_EXTRA_RESOURCES=0 EVAL_ADVERTISE_ALL_ACTIONS=0 EVAL_EXPLAIN_UNAVAILABLE_ACTIONS=0 $DEMO_COMPOSE up -d php >/dev/null 2>&1
+  EVAL_EXTRA_RESOURCES=0 EVAL_ADVERTISE_ALL_ACTIONS=0 EVAL_EXPLAIN_UNAVAILABLE_ACTIONS=0 EVAL_GATE_DELETE=0 $DEMO_COMPOSE up -d php >/dev/null 2>&1
   HYDRA_LEGACY_DISCOVERY=dynamic $GATEWAY_COMPOSE up -d --wait php >/dev/null 2>&1
 }
 run() { # arm caller-token task model
@@ -60,6 +67,7 @@ for arm in $ARMS; do
     user) demo 0 0; token=$EVAL_USER_GATEWAY_TOKEN; tasks=${TASKS:-T7.2 T7.4 T5.1} ;;
     user-always) demo 1 0; token=$EVAL_USER_GATEWAY_TOKEN; tasks=${TASKS:-T7.2 T7.4} ;;
     user-explained) demo 0 1; token=$EVAL_USER_GATEWAY_TOKEN; tasks=${TASKS:-T7.2 T7.4} ;;
+    user-delete-gated) demo 0 0 1; token=$EVAL_USER_GATEWAY_TOKEN; tasks=${TASKS:-T7.2 T7.4} ;;
     *) echo "EXIT 1 unknown arm $arm"; restore; exit 1 ;;
   esac
   for m in $MODELS; do for t in $tasks; do run $arm $token $t $m; done; done
