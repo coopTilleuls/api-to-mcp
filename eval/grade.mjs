@@ -140,6 +140,10 @@ export function countCalls(clientToolCalls) {
 
 export const STATE_GOALS = new Set(['api_state', 'api_state_chained', 'upstream_state']);
 
+export function needsLiveState(goal) {
+  return STATE_GOALS.has(goal.type) || ('all' === goal.type && goal.goals.some(needsLiveState));
+}
+
 /**
  * Final verdict of a run: the goal result combined with the writes and the timeout. `goalResult.goalOnly` keeps the
  * verdict of the goal alone, which is what an offline regrade starts from for goals that need the live API state.

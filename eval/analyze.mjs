@@ -21,7 +21,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { TASKS, PROBE } from './tasks.mjs';
-import { gradeRun, STATE_GOALS } from './grade.mjs';
+import { gradeRun, needsLiveState } from './grade.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const RESULTS_DIR = process.env.EVAL_RESULTS_DIR ?? resolve(__dirname, '..', 'var/eval/results');
@@ -55,13 +55,13 @@ function agentKey(r) {
   return r.modelSlug || r.cli;
 }
 
-// API state goals cannot be regraded offline, the DB is reset after each run, so their stored goal-only verdict stays.
+// API state goals, alone or inside a composite goal, cannot be regraded offline, the DB is reset after each run, so their stored goal-only verdict stays.
 export function reEvaluateGoal(result) {
   const task = TASK_BY_ID[result.taskId];
   if (!task) return result.goalResult;
 
   const stored = result.goalResult?.goalOnly ?? result.goalResult;
-  const goalOnly = STATE_GOALS.has(task.goal.type) ? stored : undefined;
+  const goalOnly = needsLiveState(task.goal) ? stored : undefined;
   return gradeRun(task, { ...result, goalOnly }).goalResult;
 }
 

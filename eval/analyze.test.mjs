@@ -144,3 +144,12 @@ test('an api_state result keeps its stored goal-only verdict through a regrade',
   assert.equal(once.pass, true);
   assert.equal(reEvaluateGoal({ ...stored, goalResult: once }).pass, true);
 });
+
+test('a composite goal holding an api_state goal keeps its stored goal-only verdict through a regrade', () => {
+  const stored = { taskId: 'T3.2', exitCode: 0, timedOut: false, response: 'The Airlords of Han by Philip Francis Nowlan is already in the API.', clientToolCalls: [], goalResult: { pass: true, detail: 'all goals met' } };
+  const once = reEvaluateGoal(stored);
+
+  assert.deepEqual({ pass: once.pass, detail: once.detail }, { pass: true, detail: 'all goals met' });
+  assert.equal(reEvaluateGoal({ ...stored, goalResult: once }).pass, true);
+  assert.equal(reEvaluateGoal({ ...stored, goalResult: { pass: false, detail: 'expected hydra:totalItems=1, got 2' } }).detail, 'expected hydra:totalItems=1, got 2');
+});

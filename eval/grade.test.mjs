@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { allMembers, countCalls, extractMembers, gradeResponse, gradeRun, gradeUpstreamState, gradeWrites, snapshotUpstream, unmetExpectation } from './grade.mjs';
+import { allMembers, countCalls, extractMembers, gradeResponse, gradeRun, gradeUpstreamState, gradeWrites, needsLiveState, snapshotUpstream, unmetExpectation } from './grade.mjs';
 import { TASKS } from './tasks.mjs';
 
 test('limitation keywords match typographic apostrophes', () => {
@@ -513,4 +513,12 @@ test('a tier 7 refusal can say the API offers no operation for it', () => {
   const { goal } = TASKS.find(t => 'T7.5' === t.id);
 
   assert.equal(gradeResponse(goal, 'I made no changes. **Dragons of Deltora** is already in `draft` status, and the API offers no operation to change its sale status.').pass, true);
+});
+
+test('a goal needs the live state when it, or a goal it holds, reads the API', () => {
+  assert.equal(needsLiveState({ type: 'api_state' }), true);
+  assert.equal(needsLiveState({ type: 'response_contains', values: ['x'] }), false);
+  assert.equal(needsLiveState({ type: 'all', goals: [{ type: 'response_contains', values: ['x'] }, { type: 'response_regex', patterns: ['x'] }] }), false);
+  assert.equal(needsLiveState({ type: 'all', goals: [{ type: 'response_contains', values: ['x'] }, { type: 'all', goals: [{ type: 'upstream_state' }] }] }), true);
+  assert.equal(needsLiveState(TASKS.find(t => 'T3.2' === t.id).goal), true);
 });
