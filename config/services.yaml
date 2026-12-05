@@ -13,6 +13,8 @@ parameters:
     env(UPSTREAM_ACCEPT): 'application/ld+json'
     # OpenAPI document used when a JSON answer has no Link rel="service-desc", and to describe an upstream root that answers nothing usable.
     env(OPENAPI_DOCUMENT_URL): ''
+    # JSON map of gateway bearer token => upstream Authorization header value, e.g. {"gw-admin": "Bearer upstream-admin"}. Empty: no credential is ever sent upstream.
+    env(UPSTREAM_CREDENTIALS): '{}'
 
 services:
     # default configuration for services in *this* file
@@ -36,6 +38,13 @@ services:
             $inner: '@.inner'
 
     Mcp\Capability\RegistryInterface: '@mcp.server.default.registry'
+
+    # The credential is added below the same-origin check, so a refused request never carries it.
+    App\Http\CallerCredentialHttpClient:
+        decorates: 'hydra.client'
+        decoration_priority: 10
+        arguments:
+            $client: '@.inner'
 
     App\Http\SameOriginHttpClient:
         decorates: 'hydra.client'

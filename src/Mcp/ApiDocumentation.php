@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mcp;
 
 use App\JsonLd\Expander;
+use App\Http\UpstreamCredentials;
 use App\JsonLd\JsonLdDocument;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -14,11 +15,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
- * Expanded docs.jsonld, cached application-wide by URL.
- *
- * The URL alone keys the cache because the gateway calls upstream with one static identity
- * (hydra.client). Forwarding per-user credentials would make the documentation vary by
- * credential, and the key would then have to include it.
+ * Expanded docs.jsonld, cached by URL and by the upstream credential of the caller, so a document
+ * fetched with one credential is never served to another.
  */
 final readonly class ApiDocumentation
 {
@@ -30,6 +28,7 @@ final readonly class ApiDocumentation
         private Expander $expander,
         private CacheInterface $cache,
         private LoggerInterface $logger,
+        private UpstreamCredentials $credentials,
         private int $ttl = 300,
     ) {
     }
@@ -42,7 +41,7 @@ final readonly class ApiDocumentation
         }
 
         try {
-            $expanded = $this->cache->get('hydra_docs.'.hash('xxh128', $url), function (ItemInterface $item) use ($url): string {
+            $expanded = $this->cache->get('hydra_docs.'.hash('xxh128', $url).$this->credentials->cacheScope(), function (ItemInterface $item) use ($url): string {
                 $item->expiresAfter($this->ttl);
                 $compact = json_decode($this->hydraClient->request('GET', $url)->getContent(), false, 512, \JSON_THROW_ON_ERROR);
 

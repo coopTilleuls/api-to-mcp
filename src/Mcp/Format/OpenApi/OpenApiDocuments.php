@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Format\OpenApi;
 
+use App\Http\UpstreamCredentials;
 use App\Mcp\Format\LinkHeader;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -15,7 +16,7 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * OpenAPI documents, found through the response's RFC 8631 service-desc link or OPENAPI_DOCUMENT_URL, and
- * cached application-wide by URL like ApiDocumentation: the gateway calls upstream with one static identity.
+ * cached by URL and by the upstream credential of the caller like ApiDocumentation.
  */
 final readonly class OpenApiDocuments
 {
@@ -26,6 +27,7 @@ final readonly class OpenApiDocuments
         private HttpClientInterface $client,
         private CacheInterface $cache,
         private LoggerInterface $logger,
+        private UpstreamCredentials $credentials,
         #[Autowire(env: 'OPENAPI_DOCUMENT_URL')]
         private string $configuredUrl = '',
         private int $ttl = 300,
@@ -47,7 +49,7 @@ final readonly class OpenApiDocuments
     private function load(string $url): ?OpenApiDocument
     {
         try {
-            $json = $this->cache->get('openapi_doc.'.hash('xxh128', $url), function (ItemInterface $item) use ($url): string {
+            $json = $this->cache->get('openapi_doc.'.hash('xxh128', $url).$this->credentials->cacheScope(), function (ItemInterface $item) use ($url): string {
                 $item->expiresAfter($this->ttl);
                 $content = $this->client->request('GET', $url, ['headers' => ['Accept' => self::ACCEPT]])->getContent();
                 $document = str_starts_with(ltrim($content), '{')

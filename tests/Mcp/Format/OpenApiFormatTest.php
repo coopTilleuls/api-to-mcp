@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Mcp\Format;
 
+use App\Http\UpstreamCredentials;
 use App\Mcp\DescribedResource;
 use App\Mcp\Format\OpenApi\OpenApiDocuments;
 use App\Mcp\Format\OpenApiFormat;
@@ -15,6 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -184,7 +186,7 @@ class OpenApiFormatTest extends TestCase
             return new MockResponse(json_encode(self::document()), ['response_headers' => ['content-type' => 'application/json']]);
         }, 'https://localhost');
 
-        return new OpenApiFormat(new OpenApiDocuments($client, new ArrayAdapter(), new NullLogger(), $configuredUrl));
+        return new OpenApiFormat(new OpenApiDocuments($client, new ArrayAdapter(), new NullLogger(), new UpstreamCredentials([], new RequestStack()), $configuredUrl));
     }
 
     /**

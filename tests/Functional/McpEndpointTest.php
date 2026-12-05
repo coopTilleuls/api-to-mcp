@@ -31,7 +31,7 @@ class McpEndpointTest extends WebTestCase
 
     protected function tearDown(): void
     {
-        unset($_SERVER['OPENAPI_DOCUMENT_URL']);
+        unset($_SERVER['OPENAPI_DOCUMENT_URL'], $_SERVER['UPSTREAM_CREDENTIALS']);
         parent::tearDown();
     }
 
@@ -253,7 +253,7 @@ class McpEndpointTest extends WebTestCase
         return implode("\n", $texts);
     }
 
-    private function statelessRpc(int $id, string $method, array $params = [], array $capabilities = []): array
+    private function statelessRpc(int $id, string $method, array $params = [], array $capabilities = [], ?string $authorization = null): array
     {
         $params['_meta'] = [
             'io.modelcontextprotocol/protocolVersion' => '2026-07-28',
@@ -270,6 +270,9 @@ class McpEndpointTest extends WebTestCase
         if (isset($params['name'])) {
             $headers['HTTP_MCP_NAME'] = $params['name'];
         }
+        if (null !== $authorization) {
+            $headers['HTTP_AUTHORIZATION'] = $authorization;
+        }
 
         $this->browser->request('POST', '/mcp', [], [], $headers, json_encode([
             'jsonrpc' => '2.0',
@@ -279,6 +282,9 @@ class McpEndpointTest extends WebTestCase
         ]));
 
         $response = $this->browser->getResponse();
+        if (401 === $response->getStatusCode()) {
+            return ['unauthorized' => json_decode($response->getContent(), true)];
+        }
         $this->assertNull($response->headers->get('Mcp-Session-Id'), 'A 2026-07-28 answer must not mint a session');
 
         $body = $response->getContent();
@@ -822,6 +828,23 @@ class McpEndpointTest extends WebTestCase
         $this->assertSame([['DELETE', 'https://localhost/orders/2/cancel']], self::writes($calls));
     }
 
+    public function testHalOptionsProbesCarryTheCallerUpstreamCredential(): void
+    {
+        $_SERVER['UPSTREAM_CREDENTIALS'] = json_encode(['gw-admin' => 'Bearer upstream-admin']);
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client.scoping', $this->halStateDependentLinksUpstream($calls));
+
+        $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/orders/2']], authorization: 'Bearer gw-admin');
+
+        $this->assertSame(['cancel', 'complete'], array_column($read['result']['structuredContent']['actions'] ?? [], 'action'), json_encode($read));
+        $probes = array_filter($calls, static fn (array $call): bool => 'OPTIONS' === $call[0]);
+        $this->assertNotSame([], $probes);
+        foreach ($calls as [$method, $url, $options]) {
+            $this->assertContains('Authorization: Bearer upstream-admin', $options['headers'], "{$method} {$url}");
+        }
+    }
+
     public function testStatelessHalLinkTheStateDoesNotOfferIsRefusedWithoutUpstreamWrite(): void
     {
         $this->browser->disableReboot();
@@ -833,6 +856,147 @@ class McpEndpointTest extends WebTestCase
         $this->assertTrue($refused['result']['isError'] ?? false, json_encode($refused));
         $this->assertSame('cancel is not an action /orders/1 offers right now. Available actions: none.', $this->extractText($refused));
         $this->assertSame([], self::writes($calls));
+    }
+
+    /**
+     * @param list<array{string, string, ?string}> $calls
+     */
+    private function upstreamRecordingCredentials(array &$calls): MockHttpClient
+    {
+        return new MockHttpClient(static function (string $method, string $url, array $options) use (&$calls): MockResponse {
+            $authorization = null;
+            foreach ($options['headers'] as $line) {
+                if (str_starts_with(strtolower($line), 'authorization: ')) {
+                    $authorization = substr($line, \strlen('authorization: '));
+                }
+            }
+            $calls[] = [$method, $url, $authorization];
+
+            return match ($url) {
+                'https://localhost/books/1' => new MockResponse(json_encode([
+                    '@context' => [
+                        '@vocab' => 'https://localhost/credential-docs.jsonld#',
+                        'potentialAction' => ['@id' => 'https://schema.org/potentialAction', '@context' => ['@vocab' => 'https://schema.org/']],
+                    ],
+                    '@id' => '/books/1',
+                    '@type' => 'Book',
+                    'status' => 'draft',
+                    'potentialAction' => [[
+                        '@type' => 'PublishAction',
+                        'target' => ['@type' => 'EntryPoint', 'urlTemplate' => '/books/1/publication', 'httpMethod' => 'POST'],
+                    ]],
+                ]), ['response_headers' => ['link' => ['<https://localhost/credential-docs.jsonld>; rel="http://www.w3.org/ns/hydra/core#apiDocumentation"']]]),
+                'https://localhost/books/1/publication' => new MockResponse('{"status":"published"}'),
+                'https://localhost/credential-docs.jsonld' => new MockResponse(json_encode([
+                    '@context' => ['@vocab' => 'http://www.w3.org/ns/hydra/core#'],
+                    '@id' => '/credential-docs.jsonld',
+                    '@type' => 'ApiDocumentation',
+                    'supportedClass' => [[
+                        '@id' => '#Book',
+                        '@type' => 'Class',
+                        'title' => 'Book',
+                        'supportedOperation' => [['@type' => 'Operation', 'method' => 'GET', 'title' => 'getBook']],
+                    ]],
+                ])),
+                default => new MockResponse('', ['http_code' => 404]),
+            };
+        }, 'https://localhost');
+    }
+
+    /**
+     * @param list<array{string, string, ?string}> $calls
+     */
+    private function gatewayWithCredentials(array &$calls): void
+    {
+        $_SERVER['UPSTREAM_CREDENTIALS'] = json_encode(['gw-admin' => 'Bearer upstream-admin', 'gw-reader' => 'Bearer upstream-reader']);
+        $this->browser->disableReboot();
+        static::getContainer()->set('hydra.client.scoping', $this->upstreamRecordingCredentials($calls));
+    }
+
+    public function testStatelessReadSendsTheUpstreamCredentialMappedToTheGatewayToken(): void
+    {
+        $calls = [];
+        $this->gatewayWithCredentials($calls);
+
+        $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books/1']], authorization: 'Bearer gw-admin');
+
+        $this->assertArrayHasKey('result', $read, json_encode($read));
+        $this->assertContains(['GET', 'https://localhost/books/1', 'Bearer upstream-admin'], $calls);
+        $this->assertContains(['GET', 'https://localhost/credential-docs.jsonld', 'Bearer upstream-admin'], $calls);
+        $this->assertSame(['Bearer upstream-admin'], array_values(array_unique(array_column($calls, 2))));
+    }
+
+    public function testStatelessInvocationSendsTheUpstreamCredentialOnTheDescribeAndOnTheWrite(): void
+    {
+        $calls = [];
+        $this->gatewayWithCredentials($calls);
+
+        $published = $this->statelessRpc(1, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/books/1', 'action' => 'publish', 'payload' => new \stdClass()]], authorization: 'Bearer gw-reader');
+
+        $this->assertFalse($published['result']['isError'] ?? false, json_encode($published));
+        $this->assertContains(['GET', 'https://localhost/books/1', 'Bearer upstream-reader'], $calls);
+        $this->assertContains(['POST', 'https://localhost/books/1/publication', 'Bearer upstream-reader'], $calls);
+        $this->assertSame(['Bearer upstream-reader'], array_values(array_unique(array_column($calls, 2))));
+    }
+
+    public function testUnknownGatewayTokenIsRefusedBeforeAnyUpstreamCall(): void
+    {
+        $calls = [];
+        $this->gatewayWithCredentials($calls);
+
+        $response = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books/1']], authorization: 'Bearer gw-other');
+
+        $this->assertArrayHasKey('unauthorized', $response);
+        $this->assertSame(401, $this->browser->getResponse()->getStatusCode());
+        $this->assertSame('Bearer', $this->browser->getResponse()->headers->get('WWW-Authenticate'));
+        $this->assertSame([], $calls);
+    }
+
+    public function testNonBearerAuthorizationIsRefusedWhenCredentialsAreConfigured(): void
+    {
+        $calls = [];
+        $this->gatewayWithCredentials($calls);
+
+        $response = $this->statelessRpc(1, 'tools/list', authorization: 'Basic Zm9vOmJhcg==');
+
+        $this->assertArrayHasKey('unauthorized', $response);
+        $this->assertSame([], $calls);
+    }
+
+    public function testAnonymousCallerSendsNoUpstreamAuthorization(): void
+    {
+        $calls = [];
+        $this->gatewayWithCredentials($calls);
+
+        $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books/1']]);
+
+        $this->assertArrayHasKey('result', $read, json_encode($read));
+        $this->assertNotSame([], $calls);
+        $this->assertSame([null], array_values(array_unique(array_column($calls, 2))));
+    }
+
+    public function testApiDocumentationIsNotSharedBetweenCallers(): void
+    {
+        $calls = [];
+        $this->gatewayWithCredentials($calls);
+        foreach (['Bearer gw-admin', 'Bearer gw-reader', 'Bearer gw-admin'] as $id => $authorization) {
+            $this->statelessRpc($id + 1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books/1']], authorization: $authorization);
+        }
+
+        $docsFetches = array_column(array_filter($calls, static fn (array $call): bool => 'https://localhost/credential-docs.jsonld' === $call[1]), 2);
+        $this->assertSame(['Bearer upstream-admin', 'Bearer upstream-reader'], $docsFetches);
+    }
+
+    public function testStatelessRequestsKeepWorkingWithoutAnyCredentialConfigured(): void
+    {
+        $calls = [];
+        $this->browser->disableReboot();
+        static::getContainer()->set('hydra.client.scoping', $this->upstreamRecordingCredentials($calls));
+
+        $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books/1']], authorization: 'Bearer anything');
+
+        $this->assertArrayHasKey('result', $read, json_encode($read));
+        $this->assertSame([null], array_values(array_unique(array_column($calls, 2))));
     }
 
     public function testStatelessHalFormsReadSendsNoProbe(): void
