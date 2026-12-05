@@ -74,8 +74,8 @@ diff --color -ruN orig/src/Hal/Serializer/EntrypointNormalizer.php tree/src/Hal/
  }
 diff --color -ruN orig/src/Hal/Serializer/HalFormsTemplatesNormalizer.php tree/src/Hal/Serializer/HalFormsTemplatesNormalizer.php
 --- orig/src/Hal/Serializer/HalFormsTemplatesNormalizer.php	1970-01-01 01:00:00.000000000 +0100
-+++ tree/src/Hal/Serializer/HalFormsTemplatesNormalizer.php	2026-12-05 11:46:38.195722538 +0100
-@@ -0,0 +1,233 @@
++++ tree/src/Hal/Serializer/HalFormsTemplatesNormalizer.php	2026-12-05 21:06:09.367070725 +0100
+@@ -0,0 +1,237 @@
 +<?php
 +
 +/*
@@ -154,6 +154,10 @@ diff --color -ruN orig/src/Hal/Serializer/HalFormsTemplatesNormalizer.php tree/s
 +        $selfPath = $this->getPath($normalizedData['_links']['self']['href'] ?? null);
 +        $templates = [];
 +        foreach ($this->resolver->resolve($operation, $resourceClass, $isCollection, $isCollection ? null : $data, $context) as $resolved) {
++            if (!$resolved->granted) {
++                continue;
++            }
++
 +            $key = $this->getKey($resolved);
 +            if (isset($templates[$key])) {
 +                $key = $resolved->operation->getName();
@@ -387,7 +391,7 @@ diff --color -ruN orig/src/Hal/Serializer/ObjectNormalizer.php tree/src/Hal/Seri
      /**
 diff --color -ruN orig/src/JsonLd/Serializer/PotentialActionNormalizer.php tree/src/JsonLd/Serializer/PotentialActionNormalizer.php
 --- orig/src/JsonLd/Serializer/PotentialActionNormalizer.php	2026-12-05 10:05:12.607336328 +0100
-+++ tree/src/JsonLd/Serializer/PotentialActionNormalizer.php	2026-12-05 10:05:01.775491206 +0100
++++ tree/src/JsonLd/Serializer/PotentialActionNormalizer.php	2026-12-05 21:06:09.598795329 +0100
 @@ -21,8 +21,11 @@
  use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
  use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
@@ -436,7 +440,7 @@ diff --color -ruN orig/src/JsonLd/Serializer/PotentialActionNormalizer.php tree/
      }
  
      public function normalize(mixed $data, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
-@@ -77,22 +83,10 @@
+@@ -77,22 +83,16 @@
          $isCollection = $operation instanceof CollectionOperationInterface;
          $item = $isCollection ? null : $data;
          $actions = [];
@@ -445,25 +449,29 @@ diff --color -ruN orig/src/JsonLd/Serializer/PotentialActionNormalizer.php tree/
 -                if (!$actionOperation instanceof HttpOperation || !$potentialAction = $actionOperation->getPotentialAction()) {
 -                    continue;
 -                }
--
++        foreach ($this->resolver->resolve($operation, $resourceClass, $isCollection, $item, $context) as $resolved) {
++            if (!$resolved->granted) {
++                $actions[] = $this->getDeniedAction($resolved->operation, $resolved->potentialAction);
+ 
 -                if (!$this->isEligible($actionOperation, $operation, $resourceClass, $isCollection) || !$this->isGranted($actionOperation, $item, $context)) {
 -                    continue;
 -                }
--
++                continue;
++            }
+ 
 -                $uriVariables = $isCollection ? ($context['uri_variables'] ?? []) : $this->identifiersExtractor->getIdentifiersFromItem($item, $actionOperation);
 -                $inputClass = $this->getInputClass($actionOperation);
 -                $target = $this->getTarget($actionOperation, $uriVariables, null !== $inputClass);
 -                foreach ($this->getActions($actionOperation, $potentialAction, $target, $inputClass, $resourceClass) as $action) {
 -                    $actions[] = $action;
 -                }
-+        foreach ($this->resolver->resolve($operation, $resourceClass, $isCollection, $item, $context) as $resolved) {
 +            $target = $this->getTarget($resolved->operation, $resolved->url, null !== $resolved->inputClass);
 +            foreach ($this->getActions($resolved->operation, $resolved->potentialAction, $target, $resolved->inputClass, $resourceClass) as $action) {
 +                $actions[] = $action;
              }
          }
  
-@@ -108,6 +102,20 @@
+@@ -108,6 +108,20 @@
          return $this->decorated->supportsNormalization($data, $format, $context);
      }
  
@@ -484,7 +492,7 @@ diff --color -ruN orig/src/JsonLd/Serializer/PotentialActionNormalizer.php tree/
      public function getSupportedTypes(?string $format): array
      {
          return $this->decorated->getSupportedTypes($format);
-@@ -134,51 +142,8 @@
+@@ -134,51 +148,8 @@
          }
      }
  
@@ -537,7 +545,37 @@ diff --color -ruN orig/src/JsonLd/Serializer/PotentialActionNormalizer.php tree/
          $target = ['@type' => 'EntryPoint', 'urlTemplate' => $url, 'httpMethod' => $operation->getMethod()];
          if ($hasInput && $encodingType = $this->getMimeTypes($operation->getInputFormats())) {
              $target['encodingType'] = $encodingType;
-@@ -247,11 +212,8 @@
+@@ -211,6 +182,7 @@
+         }
+ 
+         $extra = \is_array($potentialAction) ? $potentialAction : [];
++        unset($extra['whenDenied']);
+         $type = \is_string($potentialAction) ? $potentialAction : ($extra['@type'] ?? self::DEFAULT_TYPES[$operation->getMethod()] ?? 'Action');
+         $action = ['@type' => $type, 'target' => $target] + $extra;
+ 
+@@ -243,15 +215,30 @@
+     }
+ 
+     /**
++     * @param array<string, mixed> $potentialAction
++     *
++     * @return array<string, mixed>
++     */
++    private function getDeniedAction(HttpOperation $operation, array $potentialAction): array
++    {
++        $extra = $potentialAction;
++        unset($extra['whenDenied'], $extra['description']);
++        $action = ['@type' => $extra['@type'] ?? self::DEFAULT_TYPES[$operation->getMethod()] ?? 'Action'] + $extra;
++
++        if (null !== $message = $operation->getSecurityMessage()) {
++            $action['description'] = $message;
++        }
++
++        return $action;
++    }
++
++    /**
+      * @return array<string, string>
       */
      private function getInputAnnotations(string $class, HttpOperation $operation): array
      {
@@ -550,7 +588,7 @@ diff --color -ruN orig/src/JsonLd/Serializer/PotentialActionNormalizer.php tree/
              if ($propertyMetadata->isRequired() && false !== $propertyMetadata->isWritable()) {
                  $annotations[($this->nameConverter?->normalize($property, $class, ItemNormalizer::FORMAT) ?? $property).'-input'] = 'required';
              }
-@@ -267,16 +229,7 @@
+@@ -267,16 +254,7 @@
       */
      private function getMimeTypes(?array $formats): string|array|null
      {
@@ -570,8 +608,8 @@ diff --color -ruN orig/src/JsonLd/Serializer/PotentialActionNormalizer.php tree/
              0 => null,
 diff --color -ruN orig/src/Serializer/PotentialActionResolver.php tree/src/Serializer/PotentialActionResolver.php
 --- orig/src/Serializer/PotentialActionResolver.php	1970-01-01 01:00:00.000000000 +0100
-+++ tree/src/Serializer/PotentialActionResolver.php	2026-12-05 10:05:01.767650559 +0100
-@@ -0,0 +1,141 @@
++++ tree/src/Serializer/PotentialActionResolver.php	2026-12-05 21:06:09.444480844 +0100
+@@ -0,0 +1,146 @@
 +<?php
 +
 +/*
@@ -623,13 +661,18 @@ diff --color -ruN orig/src/Serializer/PotentialActionResolver.php tree/src/Seria
 +                    continue;
 +                }
 +
-+                if (!$this->isEligible($actionOperation, $operation, $resourceClass, $isCollection) || !$this->isGranted($actionOperation, $item, $context)) {
++                if (!$this->isEligible($actionOperation, $operation, $resourceClass, $isCollection)) {
++                    continue;
++                }
++
++                $granted = $this->isGranted($actionOperation, $item, $context);
++                if (!$granted && !(\is_array($potentialAction) && 'explain' === ($potentialAction['whenDenied'] ?? null))) {
 +                    continue;
 +                }
 +
 +                $uriVariables = $isCollection ? ($context['uri_variables'] ?? []) : $this->identifiersExtractor->getIdentifiersFromItem($item, $actionOperation);
 +                $url = $this->urlGenerator->generate($actionOperation->getRouteName() ?? $actionOperation->getName(), $uriVariables, $actionOperation->getUrlGenerationStrategy() ?? UrlGeneratorInterface::ABS_PATH);
-+                $resolved[] = new ResolvedPotentialAction($actionOperation, $potentialAction, $this->getInputClass($actionOperation), $url);
++                $resolved[] = new ResolvedPotentialAction($actionOperation, $potentialAction, $this->getInputClass($actionOperation), $url, $granted);
 +            }
 +        }
 +
@@ -715,8 +758,8 @@ diff --color -ruN orig/src/Serializer/PotentialActionResolver.php tree/src/Seria
 +}
 diff --color -ruN orig/src/Serializer/ResolvedPotentialAction.php tree/src/Serializer/ResolvedPotentialAction.php
 --- orig/src/Serializer/ResolvedPotentialAction.php	1970-01-01 01:00:00.000000000 +0100
-+++ tree/src/Serializer/ResolvedPotentialAction.php	2026-12-05 10:05:01.771661147 +0100
-@@ -0,0 +1,33 @@
++++ tree/src/Serializer/ResolvedPotentialAction.php	2026-12-05 21:06:09.520821380 +0100
+@@ -0,0 +1,34 @@
 +<?php
 +
 +/*
@@ -747,6 +790,7 @@ diff --color -ruN orig/src/Serializer/ResolvedPotentialAction.php tree/src/Seria
 +        public bool|string|array $potentialAction,
 +        public ?string $inputClass,
 +        public string $url,
++        public bool $granted = true,
 +    ) {
 +    }
 +}
