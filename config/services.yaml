@@ -14,6 +14,7 @@ parameters:
     # OpenAPI document used when a JSON answer has no Link rel="service-desc", and to describe an upstream root that answers nothing usable.
     env(OPENAPI_DOCUMENT_URL): ''
     # JSON map of gateway bearer token => upstream Authorization header value, e.g. {"gw-admin": "Bearer upstream-admin"}. Empty: no credential is ever sent upstream.
+    # Keep the Symfony profiler off when this is set: its http_client collector would store the upstream Authorization header in var/cache/<env>/profiler.
     env(UPSTREAM_CREDENTIALS): '{}'
 
 services:
