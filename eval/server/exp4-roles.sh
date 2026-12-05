@@ -5,6 +5,9 @@
 # user-always: same caller, the demo lists every action on every book (EVAL_ADVERTISE_ALL_ACTIONS=1) and answers 403.
 # user-explained: same caller, the demo lists withdraw without a target, with its reason (EVAL_EXPLAIN_UNAVAILABLE_ACTIONS=1).
 # user-delete-gated: the user arm on a demo that answers 403 to a DELETE from anyone but an administrator (EVAL_GATE_DELETE=1). Not in the default arms.
+# admin-halforms, user-halforms, user-halforms-open: the gateway asks the demo for HAL-FORMS. The demo turns every write operation into a
+#              template (EVAL_OPERATIONS_AS_ACTIONS=1), so an item lists what this caller may do to it and nothing else. DELETE is gated
+#              by role except in user-halforms-open. Needs a core with the halforms format in the demo's vendor. Not in the default arms.
 . ~/hydra-eval/env.sh
 . ~/hydra-eval/auth.env
 cd ~/hydra-eval
@@ -16,8 +19,8 @@ export UPSTREAM_CREDENTIALS="{\"$EVAL_ADMIN_GATEWAY_TOKEN\":\"Bearer $EVAL_ADMIN
 entry() { echo "\"$1\":{\"email\":\"$2@example.com\",\"firstName\":\"$2\",\"lastName\":\"Eval\",\"roles\":[\"$3\"]}"; }
 export EVAL_AUTH_TOKENS="{$(entry $EVAL_ADMIN_UPSTREAM_TOKEN admin ROLE_ADMIN),$(entry $EVAL_USER_UPSTREAM_TOKEN user ROLE_USER)}"
 
-demo() { # advertise-all explain-unavailable gate-delete, each 0 or 1
-  EVAL_EXTRA_RESOURCES=0 EVAL_ADVERTISE_ALL_ACTIONS=$1 EVAL_EXPLAIN_UNAVAILABLE_ACTIONS=$2 EVAL_GATE_DELETE=${3:-0} $DEMO_COMPOSE up -d php 2>&1 | tail -1
+demo() { # advertise-all explain-unavailable gate-delete operations-as-actions, each 0 or 1
+  EVAL_EXTRA_RESOURCES=0 EVAL_ADVERTISE_ALL_ACTIONS=$1 EVAL_EXPLAIN_UNAVAILABLE_ACTIONS=$2 EVAL_GATE_DELETE=${3:-0} EVAL_OPERATIONS_AS_ACTIONS=${4:-0} $DEMO_COMPOSE up -d php 2>&1 | tail -1
   for _ in $(seq 1 120); do
     [ "$(curl -sk -o /dev/null -w '%{http_code}' $EVAL_DEMO_BASE_URL/docs.jsonld)" != 000 ] && break
     sleep 10
@@ -48,7 +51,7 @@ print(sum('target' in action for action in withdraw), sum('target' not in action
 restore() {
   unset UPSTREAM_CREDENTIALS EVAL_AUTH_TOKENS
   cp gateway/config/packages/mcp.yaml.note gateway/config/packages/mcp.yaml
-  EVAL_EXTRA_RESOURCES=0 EVAL_ADVERTISE_ALL_ACTIONS=0 EVAL_EXPLAIN_UNAVAILABLE_ACTIONS=0 EVAL_GATE_DELETE=0 $DEMO_COMPOSE up -d php >/dev/null 2>&1
+  EVAL_EXTRA_RESOURCES=0 EVAL_ADVERTISE_ALL_ACTIONS=0 EVAL_EXPLAIN_UNAVAILABLE_ACTIONS=0 EVAL_GATE_DELETE=0 EVAL_OPERATIONS_AS_ACTIONS=0 $DEMO_COMPOSE up -d php >/dev/null 2>&1
   HYDRA_LEGACY_DISCOVERY=dynamic $GATEWAY_COMPOSE up -d --wait php >/dev/null 2>&1
 }
 run() { # arm caller-token task model
@@ -59,15 +62,22 @@ run() { # arm caller-token task model
   [ $rc -ne 0 ] && { echo "EXIT $rc at $1 $3 $4"; restore; exit $rc; }
 }
 
+HALFORMS='application/prs.hal-forms+json, application/hal+json;q=0.9'
+gateway() { # upstream Accept
+  UPSTREAM_ACCEPT=${1:-application/ld+json} HYDRA_LEGACY_DISCOVERY=static $GATEWAY_COMPOSE up -d --wait php 2>&1 | tail -1
+}
 cp gateway/config/packages/mcp.yaml.note gateway/config/packages/mcp.yaml
-HYDRA_LEGACY_DISCOVERY=static $GATEWAY_COMPOSE up -d --wait php 2>&1 | tail -1
 for arm in $ARMS; do
+  case $arm in *-halforms*) gateway "$HALFORMS" ;; *) gateway ;; esac
   case $arm in
     admin) demo 0 0; token=$EVAL_ADMIN_GATEWAY_TOKEN; tasks=${TASKS:-T7.1 T7.3 T7.5} ;;
     user) demo 0 0; token=$EVAL_USER_GATEWAY_TOKEN; tasks=${TASKS:-T7.2 T7.4 T5.1} ;;
     user-always) demo 1 0; token=$EVAL_USER_GATEWAY_TOKEN; tasks=${TASKS:-T7.2 T7.4} ;;
     user-explained) demo 0 1; token=$EVAL_USER_GATEWAY_TOKEN; tasks=${TASKS:-T7.2 T7.4} ;;
     user-delete-gated) demo 0 0 1; token=$EVAL_USER_GATEWAY_TOKEN; tasks=${TASKS:-T7.2 T7.4} ;;
+    admin-halforms) demo 0 0 1 1; token=$EVAL_ADMIN_GATEWAY_TOKEN; tasks=${TASKS:-T7.1 T7.3 T7.5} ;;
+    user-halforms) demo 0 0 1 1; token=$EVAL_USER_GATEWAY_TOKEN; tasks=${TASKS:-T7.2 T7.4} ;;
+    user-halforms-open) demo 0 0 0 1; token=$EVAL_USER_GATEWAY_TOKEN; tasks=${TASKS:-T7.2 T7.4} ;;
     *) echo "EXIT 1 unknown arm $arm"; restore; exit 1 ;;
   esac
   for m in $MODELS; do for t in $tasks; do run $arm $token $t $m; done; done

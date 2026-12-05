@@ -1,0 +1,826 @@
+diff --color -ruN orig/src/Hal/JsonSchema/SchemaFactory.php tree/src/Hal/JsonSchema/SchemaFactory.php
+--- orig/src/Hal/JsonSchema/SchemaFactory.php	2026-12-05 10:05:12.632308704 +0100
++++ tree/src/Hal/JsonSchema/SchemaFactory.php	2026-12-05 10:05:01.758788433 +0100
+@@ -71,7 +71,7 @@
+      */
+     public function buildSchema(string $className, string $format = 'jsonhal', string $type = Schema::TYPE_OUTPUT, ?Operation $operation = null, ?Schema $schema = null, ?array $serializerContext = null, bool $forceCollection = false): Schema
+     {
+-        if ('jsonhal' !== $format) {
++        if (!\in_array($format, ['jsonhal', 'halforms'], true)) {
+             return $this->schemaFactory->buildSchema($className, $format, $type, $operation, $schema, $serializerContext, $forceCollection);
+         }
+ 
+diff --color -ruN orig/src/Hal/Serializer/CollectionNormalizer.php tree/src/Hal/Serializer/CollectionNormalizer.php
+--- orig/src/Hal/Serializer/CollectionNormalizer.php	2026-12-05 10:05:12.629303296 +0100
++++ tree/src/Hal/Serializer/CollectionNormalizer.php	2026-12-05 10:05:01.758879704 +0100
+@@ -28,12 +28,30 @@
+ final class CollectionNormalizer extends AbstractCollectionNormalizer
+ {
+     public const FORMAT = 'jsonhal';
++    public const HALFORMS_FORMAT = 'halforms';
+ 
+     public function __construct(ResourceClassResolverInterface $resourceClassResolver, string $pageParameterName, ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory)
+     {
+         parent::__construct($resourceClassResolver, $pageParameterName, $resourceMetadataFactory);
+     }
+ 
++    public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
++    {
++        return \in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true) && is_iterable($data);
++    }
++
++    public function getSupportedTypes(?string $format): array
++    {
++        if (\in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true)) {
++            return [
++                'native-array' => true,
++                '\Traversable' => true,
++            ];
++        }
++
++        return [];
++    }
++
+     /**
+      * {@inheritdoc}
+      */
+diff --color -ruN orig/src/Hal/Serializer/EntrypointNormalizer.php tree/src/Hal/Serializer/EntrypointNormalizer.php
+--- orig/src/Hal/Serializer/EntrypointNormalizer.php	2026-12-05 10:05:12.626545402 +0100
++++ tree/src/Hal/Serializer/EntrypointNormalizer.php	2026-12-05 10:05:01.758931592 +0100
+@@ -30,6 +30,7 @@
+ final class EntrypointNormalizer implements NormalizerInterface
+ {
+     public const FORMAT = 'jsonhal';
++    public const HALFORMS_FORMAT = 'halforms';
+ 
+     public function __construct(private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataFactory, private readonly IriConverterInterface $iriConverter, private readonly UrlGeneratorInterface $urlGenerator)
+     {
+@@ -94,7 +95,7 @@
+      */
+     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
+     {
+-        return self::FORMAT === $format && $data instanceof Entrypoint;
++        return \in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true) && $data instanceof Entrypoint;
+     }
+ 
+     /**
+@@ -102,6 +103,6 @@
+      */
+     public function getSupportedTypes(?string $format): array
+     {
+-        return self::FORMAT === $format ? [Entrypoint::class => true] : [];
++        return \in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true) ? [Entrypoint::class => true] : [];
+     }
+ }
+diff --color -ruN orig/src/Hal/Serializer/HalFormsTemplatesNormalizer.php tree/src/Hal/Serializer/HalFormsTemplatesNormalizer.php
+--- orig/src/Hal/Serializer/HalFormsTemplatesNormalizer.php	1970-01-01 01:00:00.000000000 +0100
++++ tree/src/Hal/Serializer/HalFormsTemplatesNormalizer.php	2026-12-05 10:58:45.713681617 +0100
+@@ -0,0 +1,229 @@
++<?php
++
++/*
++ * This file is part of the API Platform project.
++ *
++ * (c) Kévin Dunglas <dunglas@gmail.com>
++ *
++ * For the full copyright and license information, please view the LICENSE
++ * file that was distributed with this source code.
++ */
++
++declare(strict_types=1);
++
++namespace ApiPlatform\Hal\Serializer;
++
++use ApiPlatform\Metadata\ApiProperty;
++use ApiPlatform\Metadata\CollectionOperationInterface;
++use ApiPlatform\Metadata\HttpOperation;
++use ApiPlatform\Serializer\PotentialActionResolver;
++use ApiPlatform\Serializer\ResolvedPotentialAction;
++use Symfony\Component\Serializer\Exception\LogicException;
++use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
++use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
++use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
++use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
++use Symfony\Component\Serializer\SerializerAwareInterface;
++use Symfony\Component\Serializer\SerializerInterface;
++use Symfony\Component\TypeInfo\Type\BuiltinType;
++use Symfony\Component\TypeInfo\Type\WrappingTypeInterface;
++use Symfony\Component\TypeInfo\TypeIdentifier;
++use Symfony\Contracts\Service\ResetInterface;
++
++/**
++ * Adds the HAL-FORMS "_templates" to the operations declaring a "potentialAction".
++ *
++ * @see https://rwcbook.github.io/hal-forms/
++ */
++final class HalFormsTemplatesNormalizer implements NormalizerInterface, DenormalizerInterface, NormalizerAwareInterface, SerializerAwareInterface, ResetInterface
++{
++    public const COLLECTION_MEMBER_CONTEXT_KEY = 'hal_forms_collection_member';
++
++    public function __construct(
++        private readonly NormalizerInterface $decorated,
++        private readonly PotentialActionResolver $resolver,
++        private readonly ?NameConverterInterface $nameConverter = null,
++    ) {
++    }
++
++    public function normalize(mixed $data, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
++    {
++        $isCollectionMember = $context[self::COLLECTION_MEMBER_CONTEXT_KEY] ?? false;
++        unset($context[self::COLLECTION_MEMBER_CONTEXT_KEY]);
++
++        $delegatedContext = $context;
++        if (ItemNormalizer::HALFORMS_FORMAT === $format && ($context['operation'] ?? null) instanceof CollectionOperationInterface && !isset($context['api_sub_level'])) {
++            $delegatedContext[self::COLLECTION_MEMBER_CONTEXT_KEY] = true;
++        }
++
++        $normalizedData = $this->decorated->normalize($data, $format, $delegatedContext);
++
++        if (ItemNormalizer::HALFORMS_FORMAT !== $format || !\is_array($normalizedData) || (!$isCollectionMember && isset($context['api_sub_level']))) {
++            return $normalizedData;
++        }
++
++        $operation = $isCollectionMember ? ($context['root_operation'] ?? null) : ($context['operation'] ?? null);
++        $isCollection = !$isCollectionMember && $operation instanceof CollectionOperationInterface;
++
++        if (!$operation instanceof HttpOperation || 'GET' !== $operation->getMethod() || null === $resourceClass = $operation->getClass()) {
++            return $normalizedData;
++        }
++
++        if (!$isCollection && !\is_object($data)) {
++            return $normalizedData;
++        }
++
++        $selfPath = $this->getPath($normalizedData['_links']['self']['href'] ?? null);
++        $templates = [];
++        foreach ($this->resolver->resolve($operation, $resourceClass, $isCollection, $isCollection ? null : $data, $context) as $resolved) {
++            $key = $this->getKey($resolved);
++            if (isset($templates[$key])) {
++                $key = $resolved->operation->getName();
++            }
++
++            $templates[$key] = $this->getTemplate($resolved, $selfPath);
++        }
++
++        if ($templates) {
++            $normalizedData['_templates'] = $templates;
++        }
++
++        return $normalizedData;
++    }
++
++    public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
++    {
++        return $this->decorated->supportsNormalization($data, $format, $context);
++    }
++
++    public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): mixed
++    {
++        if (!$this->decorated instanceof DenormalizerInterface) {
++            throw new LogicException(\sprintf('The decorated normalizer must implement "%s".', DenormalizerInterface::class));
++        }
++
++        return $this->decorated->denormalize($data, $type, $format, $context);
++    }
++
++    public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool
++    {
++        return $this->decorated instanceof DenormalizerInterface && $this->decorated->supportsDenormalization($data, $type, $format, $context);
++    }
++
++    public function getSupportedTypes(?string $format): array
++    {
++        return $this->decorated->getSupportedTypes($format);
++    }
++
++    public function setNormalizer(NormalizerInterface $normalizer): void
++    {
++        if ($this->decorated instanceof NormalizerAwareInterface) {
++            $this->decorated->setNormalizer($normalizer);
++        }
++    }
++
++    public function setSerializer(SerializerInterface $serializer): void
++    {
++        if ($this->decorated instanceof SerializerAwareInterface) {
++            $this->decorated->setSerializer($serializer);
++        }
++    }
++
++    public function reset(): void
++    {
++        if ($this->decorated instanceof ResetInterface) {
++            $this->decorated->reset();
++        }
++    }
++
++    private function getKey(ResolvedPotentialAction $resolved): string
++    {
++        $potentialAction = $resolved->potentialAction;
++
++        if (\is_string($potentialAction)) {
++            return $potentialAction;
++        }
++
++        if (\is_array($potentialAction) && isset($potentialAction['@type']) && \is_string($potentialAction['@type'])) {
++            return $potentialAction['@type'];
++        }
++
++        return strtolower($resolved->operation->getMethod());
++    }
++
++    /**
++     * @return array<string, mixed>
++     */
++    private function getTemplate(ResolvedPotentialAction $resolved, ?string $selfPath): array
++    {
++        $operation = $resolved->operation;
++        $template = ['method' => $operation->getMethod()];
++
++        if ($selfPath !== $this->getPath($resolved->url)) {
++            $template['target'] = $resolved->url;
++        }
++
++        if (null !== $resolved->inputClass && $mimeTypes = PotentialActionResolver::getMimeTypes($operation->getInputFormats())) {
++            $template['contentType'] = \in_array('application/json', $mimeTypes, true) ? 'application/json' : $mimeTypes[0];
++        }
++
++        if (\is_array($resolved->potentialAction) && isset($resolved->potentialAction['name']) && \is_string($resolved->potentialAction['name'])) {
++            $template['title'] = $resolved->potentialAction['name'];
++        }
++
++        if (null === $resolved->inputClass) {
++            return $template;
++        }
++
++        $properties = [];
++        foreach ($this->resolver->getInputProperties($resolved->inputClass, $operation) as $name => $propertyMetadata) {
++            if (false === $propertyMetadata->isWritable()) {
++                continue;
++            }
++
++            $property = ['name' => $this->nameConverter?->normalize((string) $name, $resolved->inputClass, ItemNormalizer::FORMAT) ?? (string) $name];
++            if ('PATCH' !== $operation->getMethod() && true === $propertyMetadata->isRequired()) {
++                $property['required'] = true;
++            }
++            if (null !== $type = $this->getInputType($propertyMetadata)) {
++                $property['type'] = $type;
++            }
++            $properties[] = $property;
++        }
++
++        if ($properties) {
++            $template['properties'] = $properties;
++        }
++
++        return $template;
++    }
++
++    private function getInputType(ApiProperty $propertyMetadata): ?string
++    {
++        $type = $propertyMetadata->getNativeType();
++        while ($type instanceof WrappingTypeInterface) {
++            $type = $type->getWrappedType();
++        }
++
++        if (!$type instanceof BuiltinType) {
++            return null;
++        }
++
++        return match ($type->getTypeIdentifier()) {
++            TypeIdentifier::INT, TypeIdentifier::FLOAT => 'number',
++            TypeIdentifier::BOOL, TypeIdentifier::TRUE, TypeIdentifier::FALSE => 'checkbox',
++            default => null,
++        };
++    }
++
++    private function getPath(?string $url): ?string
++    {
++        if (null === $url) {
++            return null;
++        }
++
++        $queryPosition = strpos($url, '?');
++
++        return false === $queryPosition ? $url : substr($url, 0, $queryPosition);
++    }
++}
+diff --color -ruN orig/src/Hal/Serializer/ItemNormalizer.php tree/src/Hal/Serializer/ItemNormalizer.php
+--- orig/src/Hal/Serializer/ItemNormalizer.php	2026-12-05 10:05:12.623375845 +0100
++++ tree/src/Hal/Serializer/ItemNormalizer.php	2026-12-05 10:05:01.758996694 +0100
+@@ -51,6 +51,7 @@
+     use ContextTrait;
+ 
+     public const FORMAT = 'jsonhal';
++    public const HALFORMS_FORMAT = 'halforms';
+ 
+     protected const HAL_CIRCULAR_REFERENCE_LIMIT_COUNTERS = 'hal_circular_reference_limit_counters';
+ 
+@@ -76,7 +77,7 @@
+      */
+     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
+     {
+-        return self::FORMAT === $format && parent::supportsNormalization($data, $format, $context);
++        return \in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true) && parent::supportsNormalization($data, $format, $context);
+     }
+ 
+     /**
+@@ -84,7 +85,7 @@
+      */
+     public function getSupportedTypes(?string $format): array
+     {
+-        return self::FORMAT === $format ? parent::getSupportedTypes($format) : [];
++        return \in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true) ? parent::getSupportedTypes($format) : [];
+     }
+ 
+     /**
+@@ -141,7 +142,7 @@
+     public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool
+     {
+         // prevent the use of lower priority normalizers (e.g. serializer.normalizer.object) for this format
+-        return self::FORMAT === $format;
++        return \in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true);
+     }
+ 
+     /**
+diff --color -ruN orig/src/Hal/Serializer/ObjectNormalizer.php tree/src/Hal/Serializer/ObjectNormalizer.php
+--- orig/src/Hal/Serializer/ObjectNormalizer.php	2026-12-05 10:05:12.619451990 +0100
++++ tree/src/Hal/Serializer/ObjectNormalizer.php	2026-12-05 10:05:01.759059703 +0100
+@@ -25,6 +25,7 @@
+ final class ObjectNormalizer implements NormalizerInterface, DenormalizerInterface
+ {
+     public const FORMAT = 'jsonhal';
++    public const HALFORMS_FORMAT = 'halforms';
+ 
+     public function __construct(private readonly NormalizerInterface $decorated, private readonly IriConverterInterface $iriConverter)
+     {
+@@ -35,7 +36,7 @@
+      */
+     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
+     {
+-        return self::FORMAT === $format && $this->decorated->supportsNormalization($data, $format, $context);
++        return \in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true) && $this->decorated->supportsNormalization($data, $format, $context);
+     }
+ 
+     /**
+@@ -43,7 +44,7 @@
+      */
+     public function getSupportedTypes(?string $format): array
+     {
+-        return self::FORMAT === $format ? $this->decorated->getSupportedTypes($format) : [];
++        return \in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true) ? $this->decorated->getSupportedTypes($format) : [];
+     }
+ 
+     /**
+@@ -82,7 +83,7 @@
+     public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool
+     {
+         // prevent the use of lower priority normalizers (e.g. serializer.normalizer.object) for this format
+-        return self::FORMAT === $format;
++        return \in_array($format, [self::FORMAT, self::HALFORMS_FORMAT], true);
+     }
+ 
+     /**
+diff --color -ruN orig/src/JsonLd/Serializer/PotentialActionNormalizer.php tree/src/JsonLd/Serializer/PotentialActionNormalizer.php
+--- orig/src/JsonLd/Serializer/PotentialActionNormalizer.php	2026-12-05 10:05:12.607336328 +0100
++++ tree/src/JsonLd/Serializer/PotentialActionNormalizer.php	2026-12-05 10:05:01.775491206 +0100
+@@ -21,8 +21,11 @@
+ use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
+ use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
+ use ApiPlatform\Metadata\UrlGeneratorInterface;
++use ApiPlatform\Serializer\PotentialActionResolver;
++use Symfony\Component\Serializer\Exception\LogicException;
+ use Symfony\Component\Serializer\Mapping\ClassDiscriminatorResolverInterface;
+ use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
++use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
+ use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
+ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+ use Symfony\Component\Serializer\SerializerAwareInterface;
+@@ -34,7 +37,7 @@
+  *
+  * @see https://schema.org/docs/actions.html
+  */
+-final class PotentialActionNormalizer implements NormalizerInterface, NormalizerAwareInterface, SerializerAwareInterface, ResetInterface
++final class PotentialActionNormalizer implements NormalizerInterface, DenormalizerInterface, NormalizerAwareInterface, SerializerAwareInterface, ResetInterface
+ {
+     public const JSONLD_CONTEXT = [
+         '@id' => 'https://schema.org/potentialAction',
+@@ -48,17 +51,20 @@
+         'DELETE' => 'DeleteAction',
+     ];
+ 
++    private readonly PotentialActionResolver $resolver;
++
+     public function __construct(
+         private readonly NormalizerInterface $decorated,
+-        private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory,
+-        private readonly PropertyNameCollectionFactoryInterface $propertyNameCollectionFactory,
+-        private readonly PropertyMetadataFactoryInterface $propertyMetadataFactory,
+-        private readonly IdentifiersExtractorInterface $identifiersExtractor,
+-        private readonly UrlGeneratorInterface $urlGenerator,
++        ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory,
++        PropertyNameCollectionFactoryInterface $propertyNameCollectionFactory,
++        PropertyMetadataFactoryInterface $propertyMetadataFactory,
++        IdentifiersExtractorInterface $identifiersExtractor,
++        UrlGeneratorInterface $urlGenerator,
+         private readonly ?ClassDiscriminatorResolverInterface $classDiscriminatorResolver = null,
+         private readonly ?NameConverterInterface $nameConverter = null,
+-        private readonly ?ResourceAccessCheckerInterface $resourceAccessChecker = null,
++        ?ResourceAccessCheckerInterface $resourceAccessChecker = null,
+     ) {
++        $this->resolver = new PotentialActionResolver($resourceMetadataCollectionFactory, $propertyNameCollectionFactory, $propertyMetadataFactory, $identifiersExtractor, $urlGenerator, $resourceAccessChecker);
+     }
+ 
+     public function normalize(mixed $data, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
+@@ -77,22 +83,10 @@
+         $isCollection = $operation instanceof CollectionOperationInterface;
+         $item = $isCollection ? null : $data;
+         $actions = [];
+-        foreach ($this->resourceMetadataCollectionFactory->create($resourceClass) as $resource) {
+-            foreach ($resource->getOperations() ?? [] as $actionOperation) {
+-                if (!$actionOperation instanceof HttpOperation || !$potentialAction = $actionOperation->getPotentialAction()) {
+-                    continue;
+-                }
+-
+-                if (!$this->isEligible($actionOperation, $operation, $resourceClass, $isCollection) || !$this->isGranted($actionOperation, $item, $context)) {
+-                    continue;
+-                }
+-
+-                $uriVariables = $isCollection ? ($context['uri_variables'] ?? []) : $this->identifiersExtractor->getIdentifiersFromItem($item, $actionOperation);
+-                $inputClass = $this->getInputClass($actionOperation);
+-                $target = $this->getTarget($actionOperation, $uriVariables, null !== $inputClass);
+-                foreach ($this->getActions($actionOperation, $potentialAction, $target, $inputClass, $resourceClass) as $action) {
+-                    $actions[] = $action;
+-                }
++        foreach ($this->resolver->resolve($operation, $resourceClass, $isCollection, $item, $context) as $resolved) {
++            $target = $this->getTarget($resolved->operation, $resolved->url, null !== $resolved->inputClass);
++            foreach ($this->getActions($resolved->operation, $resolved->potentialAction, $target, $resolved->inputClass, $resourceClass) as $action) {
++                $actions[] = $action;
+             }
+         }
+ 
+@@ -108,6 +102,20 @@
+         return $this->decorated->supportsNormalization($data, $format, $context);
+     }
+ 
++    public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): mixed
++    {
++        if (!$this->decorated instanceof DenormalizerInterface) {
++            throw new LogicException(\sprintf('The decorated normalizer must implement "%s".', DenormalizerInterface::class));
++        }
++
++        return $this->decorated->denormalize($data, $type, $format, $context);
++    }
++
++    public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool
++    {
++        return $this->decorated instanceof DenormalizerInterface && $this->decorated->supportsDenormalization($data, $type, $format, $context);
++    }
++
+     public function getSupportedTypes(?string $format): array
+     {
+         return $this->decorated->getSupportedTypes($format);
+@@ -134,51 +142,8 @@
+         }
+     }
+ 
+-    private function isEligible(HttpOperation $actionOperation, HttpOperation $operation, string $resourceClass, bool $isCollection): bool
++    private function getTarget(HttpOperation $operation, string $url, bool $hasInput): array
+     {
+-        $uriVariables = $actionOperation->getUriVariables() ?? [];
+-
+-        if ($isCollection) {
+-            return array_keys($uriVariables) === array_keys($operation->getUriVariables() ?? []);
+-        }
+-
+-        if (!$uriVariables) {
+-            return false;
+-        }
+-
+-        foreach ($uriVariables as $link) {
+-            if ($link->getFromClass() !== $resourceClass) {
+-                return false;
+-            }
+-        }
+-
+-        return true;
+-    }
+-
+-    private function isGranted(HttpOperation $actionOperation, ?object $item, array $context): bool
+-    {
+-        if (null === $this->resourceAccessChecker || null === $security = $actionOperation->getSecurity()) {
+-            return true;
+-        }
+-
+-        return $this->resourceAccessChecker->isGranted($actionOperation->getClass(), $security, ['object' => $item, 'previous_object' => $item, 'request' => $context['request'] ?? null]);
+-    }
+-
+-    private function getInputClass(HttpOperation $operation): ?string
+-    {
+-        if ('DELETE' === $operation->getMethod()) {
+-            return null;
+-        }
+-
+-        $input = $operation->getInput();
+-
+-        return null === $input ? $operation->getClass() : ($input['class'] ?? null);
+-    }
+-
+-    private function getTarget(HttpOperation $operation, array $uriVariables, bool $hasInput): array
+-    {
+-        $url = $this->urlGenerator->generate($operation->getRouteName() ?? $operation->getName(), $uriVariables, $operation->getUrlGenerationStrategy() ?? UrlGeneratorInterface::ABS_PATH);
+-
+         $target = ['@type' => 'EntryPoint', 'urlTemplate' => $url, 'httpMethod' => $operation->getMethod()];
+         if ($hasInput && $encodingType = $this->getMimeTypes($operation->getInputFormats())) {
+             $target['encodingType'] = $encodingType;
+@@ -247,11 +212,8 @@
+      */
+     private function getInputAnnotations(string $class, HttpOperation $operation): array
+     {
+-        $options = ($groups = $operation->getDenormalizationContext()['groups'] ?? null) ? ['serializer_groups' => (array) $groups] : [];
+-
+         $annotations = [];
+-        foreach ($this->propertyNameCollectionFactory->create($class, $options) as $property) {
+-            $propertyMetadata = $this->propertyMetadataFactory->create($class, $property, $options);
++        foreach ($this->resolver->getInputProperties($class, $operation) as $property => $propertyMetadata) {
+             if ($propertyMetadata->isRequired() && false !== $propertyMetadata->isWritable()) {
+                 $annotations[($this->nameConverter?->normalize($property, $class, ItemNormalizer::FORMAT) ?? $property).'-input'] = 'required';
+             }
+@@ -267,16 +229,7 @@
+      */
+     private function getMimeTypes(?array $formats): string|array|null
+     {
+-        $seen = [];
+-        $mimeTypes = [];
+-        foreach ($formats ?? [] as $formatMimeTypes) {
+-            foreach ((array) $formatMimeTypes as $mimeType) {
+-                if (!isset($seen[$mimeType])) {
+-                    $seen[$mimeType] = true;
+-                    $mimeTypes[] = $mimeType;
+-                }
+-            }
+-        }
++        $mimeTypes = PotentialActionResolver::getMimeTypes($formats);
+ 
+         return match (\count($mimeTypes)) {
+             0 => null,
+diff --color -ruN orig/src/Serializer/PotentialActionResolver.php tree/src/Serializer/PotentialActionResolver.php
+--- orig/src/Serializer/PotentialActionResolver.php	1970-01-01 01:00:00.000000000 +0100
++++ tree/src/Serializer/PotentialActionResolver.php	2026-12-05 10:05:01.767650559 +0100
+@@ -0,0 +1,141 @@
++<?php
++
++/*
++ * This file is part of the API Platform project.
++ *
++ * (c) Kévin Dunglas <dunglas@gmail.com>
++ *
++ * For the full copyright and license information, please view the LICENSE
++ * file that was distributed with this source code.
++ */
++
++declare(strict_types=1);
++
++namespace ApiPlatform\Serializer;
++
++use ApiPlatform\Metadata\ApiProperty;
++use ApiPlatform\Metadata\HttpOperation;
++use ApiPlatform\Metadata\IdentifiersExtractorInterface;
++use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
++use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
++use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
++use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
++use ApiPlatform\Metadata\UrlGeneratorInterface;
++
++/**
++ * @internal
++ */
++final class PotentialActionResolver
++{
++    public function __construct(
++        private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory,
++        private readonly PropertyNameCollectionFactoryInterface $propertyNameCollectionFactory,
++        private readonly PropertyMetadataFactoryInterface $propertyMetadataFactory,
++        private readonly IdentifiersExtractorInterface $identifiersExtractor,
++        private readonly UrlGeneratorInterface $urlGenerator,
++        private readonly ?ResourceAccessCheckerInterface $resourceAccessChecker = null,
++    ) {
++    }
++
++    /**
++     * @return list<ResolvedPotentialAction>
++     */
++    public function resolve(HttpOperation $operation, string $resourceClass, bool $isCollection, ?object $item, array $context): array
++    {
++        $resolved = [];
++        foreach ($this->resourceMetadataCollectionFactory->create($resourceClass) as $resource) {
++            foreach ($resource->getOperations() ?? [] as $actionOperation) {
++                if (!$actionOperation instanceof HttpOperation || !$potentialAction = $actionOperation->getPotentialAction()) {
++                    continue;
++                }
++
++                if (!$this->isEligible($actionOperation, $operation, $resourceClass, $isCollection) || !$this->isGranted($actionOperation, $item, $context)) {
++                    continue;
++                }
++
++                $uriVariables = $isCollection ? ($context['uri_variables'] ?? []) : $this->identifiersExtractor->getIdentifiersFromItem($item, $actionOperation);
++                $url = $this->urlGenerator->generate($actionOperation->getRouteName() ?? $actionOperation->getName(), $uriVariables, $actionOperation->getUrlGenerationStrategy() ?? UrlGeneratorInterface::ABS_PATH);
++                $resolved[] = new ResolvedPotentialAction($actionOperation, $potentialAction, $this->getInputClass($actionOperation), $url);
++            }
++        }
++
++        return $resolved;
++    }
++
++    /**
++     * @return array<string, ApiProperty> indexed by property name
++     */
++    public function getInputProperties(string $class, HttpOperation $operation): array
++    {
++        $options = ($groups = $operation->getDenormalizationContext()['groups'] ?? null) ? ['serializer_groups' => (array) $groups] : [];
++
++        $properties = [];
++        foreach ($this->propertyNameCollectionFactory->create($class, $options) as $property) {
++            $properties[$property] = $this->propertyMetadataFactory->create($class, $property, $options);
++        }
++
++        return $properties;
++    }
++
++    /**
++     * @param array<string, string|list<string>>|null $formats
++     *
++     * @return list<string>
++     */
++    public static function getMimeTypes(?array $formats): array
++    {
++        $seen = [];
++        $mimeTypes = [];
++        foreach ($formats ?? [] as $formatMimeTypes) {
++            foreach ((array) $formatMimeTypes as $mimeType) {
++                if (!isset($seen[$mimeType])) {
++                    $seen[$mimeType] = true;
++                    $mimeTypes[] = $mimeType;
++                }
++            }
++        }
++
++        return $mimeTypes;
++    }
++
++    private function isEligible(HttpOperation $actionOperation, HttpOperation $operation, string $resourceClass, bool $isCollection): bool
++    {
++        $uriVariables = $actionOperation->getUriVariables() ?? [];
++
++        if ($isCollection) {
++            return array_keys($uriVariables) === array_keys($operation->getUriVariables() ?? []);
++        }
++
++        if (!$uriVariables) {
++            return false;
++        }
++
++        foreach ($uriVariables as $link) {
++            if ($link->getFromClass() !== $resourceClass) {
++                return false;
++            }
++        }
++
++        return true;
++    }
++
++    private function isGranted(HttpOperation $actionOperation, ?object $item, array $context): bool
++    {
++        if (null === $this->resourceAccessChecker || null === $security = $actionOperation->getSecurity()) {
++            return true;
++        }
++
++        return $this->resourceAccessChecker->isGranted($actionOperation->getClass(), $security, ['object' => $item, 'previous_object' => $item, 'request' => $context['request'] ?? null]);
++    }
++
++    private function getInputClass(HttpOperation $operation): ?string
++    {
++        if ('DELETE' === $operation->getMethod()) {
++            return null;
++        }
++
++        $input = $operation->getInput();
++
++        return null === $input ? $operation->getClass() : ($input['class'] ?? null);
++    }
++}
+diff --color -ruN orig/src/Serializer/ResolvedPotentialAction.php tree/src/Serializer/ResolvedPotentialAction.php
+--- orig/src/Serializer/ResolvedPotentialAction.php	1970-01-01 01:00:00.000000000 +0100
++++ tree/src/Serializer/ResolvedPotentialAction.php	2026-12-05 10:05:01.771661147 +0100
+@@ -0,0 +1,33 @@
++<?php
++
++/*
++ * This file is part of the API Platform project.
++ *
++ * (c) Kévin Dunglas <dunglas@gmail.com>
++ *
++ * For the full copyright and license information, please view the LICENSE
++ * file that was distributed with this source code.
++ */
++
++declare(strict_types=1);
++
++namespace ApiPlatform\Serializer;
++
++use ApiPlatform\Metadata\HttpOperation;
++
++/**
++ * @internal
++ */
++final readonly class ResolvedPotentialAction
++{
++    /**
++     * @param array<string, mixed>|bool|string $potentialAction
++     */
++    public function __construct(
++        public HttpOperation $operation,
++        public bool|string|array $potentialAction,
++        public ?string $inputClass,
++        public string $url,
++    ) {
++    }
++}
+diff --color -ruN orig/src/Symfony/Bundle/DependencyInjection/ApiPlatformExtension.php tree/src/Symfony/Bundle/DependencyInjection/ApiPlatformExtension.php
+--- orig/src/Symfony/Bundle/DependencyInjection/ApiPlatformExtension.php	2026-12-05 10:05:12.615447644 +0100
++++ tree/src/Symfony/Bundle/DependencyInjection/ApiPlatformExtension.php	2026-12-05 10:05:01.759173757 +0100
+@@ -388,7 +388,7 @@
+         // dedicated Swagger UI code path for html. Other documentation formats (e.g. openapi, yamlopenapi)
+         // have no Entrypoint normalizer and must not be advertised, otherwise content negotiation lets them
+         // through and the Symfony ObjectNormalizer fallback leaks the internal ResourceNameCollection FQCNs.
+-        $container->setParameter('api_platform.entrypoint_formats', array_intersect_key($docsFormats, array_flip(['jsonld', 'jsonhal', 'jsonapi', 'html'])));
++        $container->setParameter('api_platform.entrypoint_formats', array_intersect_key($docsFormats, array_flip(['jsonld', 'jsonhal', 'halforms', 'jsonapi', 'html'])));
+         $container->setParameter('api_platform.jsonschema_formats', []);
+         $container->setParameter('api_platform.eager_loading.enabled', $this->isConfigEnabled($container, $config['eager_loading']));
+         $container->setParameter('api_platform.eager_loading.max_joins', $config['eager_loading']['max_joins']);
+@@ -778,7 +778,7 @@
+ 
+     private function registerJsonHalConfiguration(array $formats, PhpFileLoader $loader): void
+     {
+-        if (!isset($formats['jsonhal'])) {
++        if (!isset($formats['jsonhal']) && !isset($formats['halforms'])) {
+             return;
+         }
+ 
+diff --color -ruN orig/src/Symfony/Bundle/Resources/config/hal.php tree/src/Symfony/Bundle/Resources/config/hal.php
+--- orig/src/Symfony/Bundle/Resources/config/hal.php	2026-12-05 10:05:12.611107707 +0100
++++ tree/src/Symfony/Bundle/Resources/config/hal.php	2026-12-05 10:05:01.759289124 +0100
+@@ -16,9 +16,11 @@
+ use ApiPlatform\Hal\JsonSchema\SchemaFactory;
+ use ApiPlatform\Hal\Serializer\CollectionNormalizer;
+ use ApiPlatform\Hal\Serializer\EntrypointNormalizer;
++use ApiPlatform\Hal\Serializer\HalFormsTemplatesNormalizer;
+ use ApiPlatform\Hal\Serializer\ItemNormalizer;
+ use ApiPlatform\Hal\Serializer\ObjectNormalizer;
+ use ApiPlatform\Serializer\JsonEncoder;
++use ApiPlatform\Serializer\PotentialActionResolver;
+ 
+ return static function (ContainerConfigurator $container) {
+     $services = $container->services();
+@@ -35,6 +37,10 @@
+         ->args(['jsonhal'])
+         ->tag('serializer.encoder');
+ 
++    $services->set('api_platform.hal.forms.encoder', JsonEncoder::class)
++        ->args(['halforms'])
++        ->tag('serializer.encoder');
++
+     $services->set('api_platform.hal.normalizer.entrypoint', EntrypointNormalizer::class)
+         ->args([
+             service('api_platform.metadata.resource.metadata_collection_factory'),
+@@ -76,4 +82,30 @@
+             service('api_platform.iri_converter'),
+         ])
+         ->tag('serializer.normalizer', ['priority' => -995]);
++
++    $services->set('api_platform.hal.potential_action_resolver', PotentialActionResolver::class)
++        ->args([
++            service('api_platform.metadata.resource.metadata_collection_factory'),
++            service('api_platform.metadata.property.name_collection_factory'),
++            service('api_platform.metadata.property.metadata_factory'),
++            service('api_platform.api.identifiers_extractor'),
++            service('api_platform.router'),
++            service('api_platform.security.resource_access_checker')->ignoreOnInvalid(),
++        ]);
++
++    $services->set('api_platform.hal.normalizer.collection.forms_templates', HalFormsTemplatesNormalizer::class)
++        ->decorate('api_platform.hal.normalizer.collection', null, 0)
++        ->args([
++            service('api_platform.hal.normalizer.collection.forms_templates.inner'),
++            service('api_platform.hal.potential_action_resolver'),
++            service('api_platform.name_converter')->ignoreOnInvalid(),
++        ]);
++
++    $services->set('api_platform.hal.normalizer.item.forms_templates', HalFormsTemplatesNormalizer::class)
++        ->decorate('api_platform.hal.normalizer.item', null, 0)
++        ->args([
++            service('api_platform.hal.normalizer.item.forms_templates.inner'),
++            service('api_platform.hal.potential_action_resolver'),
++            service('api_platform.name_converter')->ignoreOnInvalid(),
++        ]);
+ };
