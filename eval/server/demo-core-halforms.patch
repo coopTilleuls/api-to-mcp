@@ -74,8 +74,8 @@ diff --color -ruN orig/src/Hal/Serializer/EntrypointNormalizer.php tree/src/Hal/
  }
 diff --color -ruN orig/src/Hal/Serializer/HalFormsTemplatesNormalizer.php tree/src/Hal/Serializer/HalFormsTemplatesNormalizer.php
 --- orig/src/Hal/Serializer/HalFormsTemplatesNormalizer.php	1970-01-01 01:00:00.000000000 +0100
-+++ tree/src/Hal/Serializer/HalFormsTemplatesNormalizer.php	2026-12-05 10:58:45.713681617 +0100
-@@ -0,0 +1,229 @@
++++ tree/src/Hal/Serializer/HalFormsTemplatesNormalizer.php	2026-12-05 11:46:38.195722538 +0100
+@@ -0,0 +1,233 @@
 +<?php
 +
 +/*
@@ -245,8 +245,12 @@ diff --color -ruN orig/src/Hal/Serializer/HalFormsTemplatesNormalizer.php tree/s
 +            $template['contentType'] = \in_array('application/json', $mimeTypes, true) ? 'application/json' : $mimeTypes[0];
 +        }
 +
-+        if (\is_array($resolved->potentialAction) && isset($resolved->potentialAction['name']) && \is_string($resolved->potentialAction['name'])) {
-+            $template['title'] = $resolved->potentialAction['name'];
++        if (\is_array($resolved->potentialAction)) {
++            if (isset($resolved->potentialAction['name']) && \is_string($resolved->potentialAction['name'])) {
++                $template['title'] = $resolved->potentialAction['name'];
++            } elseif (isset($resolved->potentialAction['description']) && \is_string($resolved->potentialAction['description'])) {
++                $template['title'] = $resolved->potentialAction['description'];
++            }
 +        }
 +
 +        if (null === $resolved->inputClass) {
