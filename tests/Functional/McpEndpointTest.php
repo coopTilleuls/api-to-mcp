@@ -752,6 +752,32 @@ class McpEndpointTest extends WebTestCase
         $this->assertStringContainsString('nothing was sent upstream', $this->extractText($rejected));
     }
 
+    public function testStatelessOpenApiArrayQueryParametersFollowTheirDeclaredStyle(): void
+    {
+        $this->browser->disableReboot();
+        $_SERVER['OPENAPI_DOCUMENT_URL'] = 'https://localhost/openapi.json';
+        $calls = [];
+        static::getContainer()->set('hydra.client', new MockHttpClient(static function (string $method, string $url) use (&$calls): MockResponse {
+            $calls[] = [$method, $url];
+
+            return match (true) {
+                'https://localhost/openapi.json' === $url => CapturedResponse::mock('OpenApiQueryArrayStyles/document'),
+                'DELETE' === $method => new MockResponse('', ['http_code' => 204]),
+                default => CapturedResponse::mock('OpenApiQueryArrayStyles/tracks'),
+            };
+        }, 'https://localhost'));
+
+        $listed = $this->statelessRpc(1, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/tracks', 'method' => 'GET', 'payload' => [
+            'genre' => ['jazz', 'hard bop'], 'id' => [1, 2], 'tag' => ['live', 'trio'], 'mood' => ['calm', 'late'], 'limit' => 10,
+        ]]]);
+        $this->assertFalse($listed['result']['isError'] ?? false, json_encode($listed));
+        $this->assertContains(['GET', 'https://localhost/tracks?genre=jazz&genre=hard%20bop&id=1,2&tag=live%20trio&mood=calm%7Clate&limit=10'], $calls);
+
+        $deleted = $this->statelessRpc(2, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/tracks', 'method' => 'DELETE', 'payload' => ['id' => [1, 2]]]]);
+        $this->assertFalse($deleted['result']['isError'] ?? false, json_encode($deleted));
+        $this->assertContains(['DELETE', 'https://localhost/tracks?id=1,2'], $calls);
+    }
+
     public function testStatelessOpenApiPlainTextLabelledAsJsonComesThrough(): void
     {
         $this->browser->disableReboot();
@@ -1759,6 +1785,7 @@ class McpEndpointTest extends WebTestCase
     {
         $calls = [];
         static::getContainer()->set('hydra.client', $this->bookReviewsUpstream($calls));
+        $this->browser->disableReboot();
 
         $tools = $this->statelessRpc(1, 'tools/list', [], self::GROUPS);
         $this->assertSame(['read_api_resource'], array_column($tools['result']['tools'] ?? [], 'name'), json_encode($tools));
@@ -1871,11 +1898,13 @@ class McpEndpointTest extends WebTestCase
         $this->browser->disableReboot();
 
         $sid = $this->initializeSession();
+        $calls = [];
         $read = $this->jsonRpc($sid, 1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books']]);
 
         $this->assertArrayNotHasKey('error', $read, json_encode($read));
         $this->assertSame([], array_filter($this->lastSseMessages, static fn (array $message): bool => 'notifications/tools/list_changed' === ($message['method'] ?? null)));
         $this->assertSame([], array_filter($calls, static fn (array $call): bool => str_contains($call[1], 'docs.jsonld')), 'No docs fetch for a plain read');
+        $this->assertNotContains('https://localhost/', array_column($calls, 1), 'No entrypoint fetch to route a registered tool');
     }
 
     public function testFlatModeInitializeHasNoInstructions(): void
@@ -1909,6 +1938,16 @@ class McpEndpointTest extends WebTestCase
 
         $this->assertStringContainsString('invoke_api_operation', $instructions);
         $this->assertStringNotContainsString('appear automatically', $instructions);
+    }
+
+    public function testStaticToolDefinitionsNameNoUpstreamFormat(): void
+    {
+        $tools = array_column($this->statelessRpc(1, 'tools/list')['result']['tools'] ?? [], null, 'name');
+
+        $this->assertSame(['invoke_api_operation', 'read_api_resource'], array_keys($tools));
+        foreach ($tools as $name => $tool) {
+            $this->assertDoesNotMatchRegularExpression('/hydra|json-?ld|@id/i', json_encode($tool), "{$name} serves HAL and OpenAPI upstreams too");
+        }
     }
 
     private function initializeInstructions(): string

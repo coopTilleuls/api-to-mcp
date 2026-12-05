@@ -7,6 +7,7 @@ namespace App\Mcp\Groups;
 use App\Mcp\AffordanceInvoker;
 use App\Mcp\DiscoveryMode;
 use App\Mcp\DiscoveryModeResolver;
+use Mcp\Capability\RegistryInterface;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
@@ -26,6 +27,7 @@ final readonly class GroupToolRequestHandler implements RequestHandlerInterface
         private ToolGroups $groups,
         private AffordanceInvoker $invoker,
         private DiscoveryModeResolver $modeResolver,
+        private RegistryInterface $registry,
         private LoggerInterface $logger,
     ) {
     }
@@ -34,6 +36,8 @@ final readonly class GroupToolRequestHandler implements RequestHandlerInterface
     {
         return $request instanceof CallToolRequest
             && \in_array($this->modeResolver->current(), [DiscoveryMode::Groups, DiscoveryMode::Flat], true)
+            // finding a scoped tool reads the entrypoint and the API documentation: a registered tool needs neither
+            && !$this->registry->hasTool($request->name)
             && null !== $this->groups->find($request->name);
     }
 

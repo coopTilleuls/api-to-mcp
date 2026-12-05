@@ -18,7 +18,7 @@ class InvokeApiOperation
 {
     public const string TOOL_NAME = 'invoke_api_operation';
 
-    #[ApiProperty(description: 'URI of the resource the operation applies to: the resource itself, or a member @id for memberOperations')]
+    #[ApiProperty(description: 'URI of the resource the operation applies to: the resource itself, or the URI of a member for memberOperations')]
     public string $uri;
 
     #[ApiProperty(description: 'HTTP method of the operation, when invoking one of the listed operations', schema: ['type' => 'string', 'enum' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']])]
