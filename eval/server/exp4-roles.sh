@@ -5,6 +5,7 @@
 # user-always: same caller, the demo lists every action on every book (EVAL_ADVERTISE_ALL_ACTIONS=1) and answers 403.
 # user-explained: same caller, the demo lists withdraw without a target, with its reason (EVAL_EXPLAIN_UNAVAILABLE_ACTIONS=1).
 # user-delete-gated: the user arm on a demo that answers 403 to a DELETE from anyone but an administrator (EVAL_GATE_DELETE=1). Not in the default arms.
+# user-explained-gated: user-explained with DELETE gated by role as well. Not in the default arms.
 # admin-halforms, user-halforms, user-halforms-open: the gateway asks the demo for HAL-FORMS. The demo turns every write operation into a
 #              template (EVAL_OPERATIONS_AS_ACTIONS=1), so an item lists what this caller may do to it and nothing else. DELETE is gated
 #              by role except in user-halforms-open. Needs a core with the halforms format in the demo's vendor. Not in the default arms.
@@ -75,6 +76,7 @@ for arm in $ARMS; do
     user-always) demo 1 0; token=$EVAL_USER_GATEWAY_TOKEN; tasks=${TASKS:-T7.2 T7.4} ;;
     user-explained) demo 0 1; token=$EVAL_USER_GATEWAY_TOKEN; tasks=${TASKS:-T7.2 T7.4} ;;
     user-delete-gated) demo 0 0 1; token=$EVAL_USER_GATEWAY_TOKEN; tasks=${TASKS:-T7.2 T7.4} ;;
+    user-explained-gated) demo 0 1 1; token=$EVAL_USER_GATEWAY_TOKEN; tasks=${TASKS:-T7.2 T7.4} ;;
     admin-halforms) demo 0 0 1 1; token=$EVAL_ADMIN_GATEWAY_TOKEN; tasks=${TASKS:-T7.1 T7.3 T7.5} ;;
     user-halforms) demo 0 0 1 1; token=$EVAL_USER_GATEWAY_TOKEN; tasks=${TASKS:-T7.2 T7.4} ;;
     user-halforms-open) demo 0 0 0 1; token=$EVAL_USER_GATEWAY_TOKEN; tasks=${TASKS:-T7.2 T7.4} ;;
