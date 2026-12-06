@@ -82,7 +82,7 @@ export function evaluateGoal(goal, response, { upstreamState } = {}) {
       return gradeUpstreamState(goal, upstreamState, response);
     case 'all': {
       for (const g of goal.goals) {
-        const result = evaluateGoal(g, response);
+        const result = evaluateGoal(g, response, { upstreamState });
         if (!result.pass) return result;
       }
       return { pass: true, detail: 'all goals met' };
