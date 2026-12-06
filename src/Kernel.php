@@ -6,6 +6,7 @@ use App\Http\CorsPolicy;
 use App\Mcp\AllowedHosts;
 use App\Mcp\EmptyObjectSchemaValidator;
 use App\Mcp\Groups\GroupsExtension;
+use App\Mcp\ListenStreamWithoutBusPass;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Container;
@@ -35,6 +36,8 @@ class Kernel extends BaseKernel implements CompilerPassInterface
 
     public function process(ContainerBuilder $container): void
     {
+        (new ListenStreamWithoutBusPass())->process($container);
+
         $container->getDefinition('mcp.server.default.builder')
             ->addMethodCall('enableExtension', [new Definition(GroupsExtension::class)]);
 
