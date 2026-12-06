@@ -1,0 +1,122 @@
+{
+    "ThreadDebugStates": [
+        {
+            "Index": 0,
+            "Name": "Regular PHP Thread",
+            "State": "ready",
+            "IsWaiting": true,
+            "IsBusy": false,
+            "WaitingSinceMilliseconds": 48612,
+            "CurrentURI": "",
+            "CurrentMethod": "",
+            "RequestStartedAt": 0,
+            "RequestCount": 0,
+            "MemoryUsage": 0
+        },
+        {
+            "Index": 1,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": false,
+            "IsBusy": true,
+            "WaitingSinceMilliseconds": 0,
+            "CurrentURI": "/_mercure-stream/lifecycle",
+            "CurrentMethod": "POST",
+            "RequestStartedAt": 1796566658947,
+            "RequestCount": 108,
+            "MemoryUsage": 2112976
+        },
+        {
+            "Index": 2,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": false,
+            "IsBusy": true,
+            "WaitingSinceMilliseconds": 0,
+            "CurrentURI": "/_mercure-stream/lifecycle",
+            "CurrentMethod": "POST",
+            "RequestStartedAt": 1796566658997,
+            "RequestCount": 99,
+            "MemoryUsage": 2159064
+        },
+        {
+            "Index": 3,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": false,
+            "IsBusy": true,
+            "WaitingSinceMilliseconds": 0,
+            "CurrentURI": "/_mercure-stream/lifecycle",
+            "CurrentMethod": "POST",
+            "RequestStartedAt": 1796566658881,
+            "RequestCount": 143,
+            "MemoryUsage": 1927424
+        },
+        {
+            "Index": 4,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": false,
+            "IsBusy": true,
+            "WaitingSinceMilliseconds": 0,
+            "CurrentURI": "/_mercure-stream/lifecycle",
+            "CurrentMethod": "POST",
+            "RequestStartedAt": 1796566658790,
+            "RequestCount": 129,
+            "MemoryUsage": 2130336
+        },
+        {
+            "Index": 5,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": false,
+            "IsBusy": true,
+            "WaitingSinceMilliseconds": 0,
+            "CurrentURI": "/_mercure-stream/lifecycle",
+            "CurrentMethod": "POST",
+            "RequestStartedAt": 1796566658640,
+            "RequestCount": 486,
+            "MemoryUsage": 1976800
+        },
+        {
+            "Index": 6,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": false,
+            "IsBusy": true,
+            "WaitingSinceMilliseconds": 0,
+            "CurrentURI": "/_mercure-stream/lifecycle",
+            "CurrentMethod": "POST",
+            "RequestStartedAt": 1796566659031,
+            "RequestCount": 115,
+            "MemoryUsage": 1949080
+        },
+        {
+            "Index": 7,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": false,
+            "IsBusy": true,
+            "WaitingSinceMilliseconds": 0,
+            "CurrentURI": "/_mercure-stream/lifecycle",
+            "CurrentMethod": "POST",
+            "RequestStartedAt": 1796566658457,
+            "RequestCount": 205,
+            "MemoryUsage": 2055440
+        },
+        {
+            "Index": 8,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": false,
+            "IsBusy": true,
+            "WaitingSinceMilliseconds": 0,
+            "CurrentURI": "/_mercure-stream/lifecycle",
+            "CurrentMethod": "POST",
+            "RequestStartedAt": 1796566658719,
+            "RequestCount": 117,
+            "MemoryUsage": 1955368
+        }
+    ],
+    "ReservedThreadCount": 0
+}

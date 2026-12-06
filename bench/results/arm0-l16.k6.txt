@@ -1,0 +1,1098 @@
+ Container gwbench-php-1 Running 
+ Container gwbench-k6-run-371abf2c6a54 Creating 
+ Container gwbench-k6-run-371abf2c6a54 Created 
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /bench/listen.js
+        output: -
+
+     scenarios: (100.00%) 2 scenarios, 266 max VUs, 2m0s max duration (incl. graceful stop):
+              * calls: 50.00 iterations/s for 1m30s (maxVUs: 50-250, exec: call, gracefulStop: 30s)
+              * listeners: 16 looping VUs for 1m30s (exec: listen, gracefulStop: 5s)
+
+
+running (0m01.0s), 064/066 VUs, 1 complete and 0 interrupted iterations
+calls       [   1% ] 048/050 VUs  0m01.0s/1m30s  50.00 iters/s
+listeners   [   1% ] 16 VUs       0m01.0s/1m30s 
+
+running (0m02.0s), 090/090 VUs, 1 complete and 0 interrupted iterations
+calls       [   2% ] 074/074 VUs  0m02.0s/1m30s  50.00 iters/s
+listeners   [   2% ] 16 VUs       0m02.0s/1m30s 
+
+running (0m03.0s), 115/115 VUs, 1 complete and 0 interrupted iterations
+calls       [   3% ] 099/099 VUs  0m03.0s/1m30s  50.00 iters/s
+listeners   [   3% ] 16 VUs       0m03.0s/1m30s 
+
+running (0m04.0s), 140/140 VUs, 1 complete and 0 interrupted iterations
+calls       [   4% ] 124/124 VUs  0m04.0s/1m30s  50.00 iters/s
+listeners   [   4% ] 16 VUs       0m04.0s/1m30s 
+
+running (0m05.0s), 165/165 VUs, 1 complete and 0 interrupted iterations
+calls       [   6% ] 149/149 VUs  0m05.0s/1m30s  50.00 iters/s
+listeners   [   6% ] 16 VUs       0m05.0s/1m30s 
+
+running (0m06.0s), 190/190 VUs, 1 complete and 0 interrupted iterations
+calls       [   7% ] 174/174 VUs  0m06.0s/1m30s  50.00 iters/s
+listeners   [   7% ] 16 VUs       0m06.0s/1m30s 
+
+running (0m07.0s), 215/215 VUs, 1 complete and 0 interrupted iterations
+calls       [   8% ] 199/199 VUs  0m07.0s/1m30s  50.00 iters/s
+listeners   [   8% ] 16 VUs       0m07.0s/1m30s 
+
+running (0m08.0s), 240/240 VUs, 1 complete and 0 interrupted iterations
+calls       [   9% ] 224/224 VUs  0m08.0s/1m30s  50.00 iters/s
+listeners   [   9% ] 16 VUs       0m08.0s/1m30s 
+
+running (0m09.0s), 265/265 VUs, 1 complete and 0 interrupted iterations
+calls       [  10% ] 249/249 VUs  0m09.0s/1m30s  50.00 iters/s
+listeners   [  10% ] 16 VUs       0m09.0s/1m30s 
+time="2026-12-06T14:06:08Z" level=warning msg="Insufficient VUs, reached 250 active VUs and cannot initialize more" executor=constant-arrival-rate scenario=calls
+
+running (0m10.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  11% ] 250/250 VUs  0m10.0s/1m30s  50.00 iters/s
+listeners   [  11% ] 16 VUs       0m10.0s/1m30s 
+
+running (0m11.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  12% ] 250/250 VUs  0m11.0s/1m30s  50.00 iters/s
+listeners   [  12% ] 16 VUs       0m11.0s/1m30s 
+
+running (0m12.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  13% ] 250/250 VUs  0m12.0s/1m30s  50.00 iters/s
+listeners   [  13% ] 16 VUs       0m12.0s/1m30s 
+
+running (0m13.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  14% ] 250/250 VUs  0m13.0s/1m30s  50.00 iters/s
+listeners   [  14% ] 16 VUs       0m13.0s/1m30s 
+
+running (0m14.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  16% ] 250/250 VUs  0m14.0s/1m30s  50.00 iters/s
+listeners   [  16% ] 16 VUs       0m14.0s/1m30s 
+
+running (0m15.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  17% ] 250/250 VUs  0m15.0s/1m30s  50.00 iters/s
+listeners   [  17% ] 16 VUs       0m15.0s/1m30s 
+
+running (0m16.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  18% ] 250/250 VUs  0m16.0s/1m30s  50.00 iters/s
+listeners   [  18% ] 16 VUs       0m16.0s/1m30s 
+
+running (0m17.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  19% ] 250/250 VUs  0m17.0s/1m30s  50.00 iters/s
+listeners   [  19% ] 16 VUs       0m17.0s/1m30s 
+
+running (0m18.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  20% ] 250/250 VUs  0m18.0s/1m30s  50.00 iters/s
+listeners   [  20% ] 16 VUs       0m18.0s/1m30s 
+
+running (0m19.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  21% ] 250/250 VUs  0m19.0s/1m30s  50.00 iters/s
+listeners   [  21% ] 16 VUs       0m19.0s/1m30s 
+
+running (0m20.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  22% ] 250/250 VUs  0m20.0s/1m30s  50.00 iters/s
+listeners   [  22% ] 16 VUs       0m20.0s/1m30s 
+
+running (0m21.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  23% ] 250/250 VUs  0m21.0s/1m30s  50.00 iters/s
+listeners   [  23% ] 16 VUs       0m21.0s/1m30s 
+
+running (0m22.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  24% ] 250/250 VUs  0m22.0s/1m30s  50.00 iters/s
+listeners   [  24% ] 16 VUs       0m22.0s/1m30s 
+
+running (0m23.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  26% ] 250/250 VUs  0m23.0s/1m30s  50.00 iters/s
+listeners   [  26% ] 16 VUs       0m23.0s/1m30s 
+
+running (0m24.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  27% ] 250/250 VUs  0m24.0s/1m30s  50.00 iters/s
+listeners   [  27% ] 16 VUs       0m24.0s/1m30s 
+
+running (0m25.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  28% ] 250/250 VUs  0m25.0s/1m30s  50.00 iters/s
+listeners   [  28% ] 16 VUs       0m25.0s/1m30s 
+
+running (0m26.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  29% ] 250/250 VUs  0m26.0s/1m30s  50.00 iters/s
+listeners   [  29% ] 16 VUs       0m26.0s/1m30s 
+
+running (0m27.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  30% ] 250/250 VUs  0m27.0s/1m30s  50.00 iters/s
+listeners   [  30% ] 16 VUs       0m27.0s/1m30s 
+
+running (0m28.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  31% ] 250/250 VUs  0m28.0s/1m30s  50.00 iters/s
+listeners   [  31% ] 16 VUs       0m28.0s/1m30s 
+
+running (0m29.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  32% ] 250/250 VUs  0m29.0s/1m30s  50.00 iters/s
+listeners   [  32% ] 16 VUs       0m29.0s/1m30s 
+
+running (0m30.0s), 266/266 VUs, 1 complete and 0 interrupted iterations
+calls       [  33% ] 250/250 VUs  0m30.0s/1m30s  50.00 iters/s
+listeners   [  33% ] 16 VUs       0m30.0s/1m30s 
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (0m31.0s), 265/266 VUs, 57 complete and 0 interrupted iterations
+calls       [  34% ] 249/250 VUs  0m31.0s/1m30s  50.00 iters/s
+listeners   [  34% ] 16 VUs       0m31.0s/1m30s 
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (0m32.0s), 265/266 VUs, 83 complete and 0 interrupted iterations
+calls       [  36% ] 249/250 VUs  0m32.0s/1m30s  50.00 iters/s
+listeners   [  36% ] 16 VUs       0m32.0s/1m30s 
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (0m33.0s), 265/266 VUs, 108 complete and 0 interrupted iterations
+calls       [  37% ] 249/250 VUs  0m33.0s/1m30s  50.00 iters/s
+listeners   [  37% ] 16 VUs       0m33.0s/1m30s 
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (0m34.0s), 265/266 VUs, 133 complete and 0 interrupted iterations
+calls       [  38% ] 249/250 VUs  0m34.0s/1m30s  50.00 iters/s
+listeners   [  38% ] 16 VUs       0m34.0s/1m30s 
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (0m35.0s), 265/266 VUs, 158 complete and 0 interrupted iterations
+calls       [  39% ] 249/250 VUs  0m35.0s/1m30s  50.00 iters/s
+listeners   [  39% ] 16 VUs       0m35.0s/1m30s 
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (0m36.0s), 265/266 VUs, 183 complete and 0 interrupted iterations
+calls       [  40% ] 249/250 VUs  0m36.0s/1m30s  50.00 iters/s
+listeners   [  40% ] 16 VUs       0m36.0s/1m30s 
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:35Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (0m37.0s), 265/266 VUs, 208 complete and 0 interrupted iterations
+calls       [  41% ] 249/250 VUs  0m37.0s/1m30s  50.00 iters/s
+listeners   [  41% ] 16 VUs       0m37.0s/1m30s 
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:36Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (0m38.0s), 265/266 VUs, 233 complete and 0 interrupted iterations
+calls       [  42% ] 249/250 VUs  0m38.0s/1m30s  50.00 iters/s
+listeners   [  42% ] 16 VUs       0m38.0s/1m30s 
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:37Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:38Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:38Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:38Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:38Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:38Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:38Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (0m39.0s), 265/266 VUs, 258 complete and 0 interrupted iterations
+calls       [  43% ] 249/250 VUs  0m39.0s/1m30s  50.00 iters/s
+listeners   [  43% ] 16 VUs       0m39.0s/1m30s 
+time="2026-12-06T14:06:38Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (0m40.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  44% ] 250/250 VUs  0m40.0s/1m30s  50.00 iters/s
+listeners   [  44% ] 16 VUs       0m40.0s/1m30s 
+
+running (0m41.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  46% ] 250/250 VUs  0m41.0s/1m30s  50.00 iters/s
+listeners   [  46% ] 16 VUs       0m41.0s/1m30s 
+
+running (0m42.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  47% ] 250/250 VUs  0m42.0s/1m30s  50.00 iters/s
+listeners   [  47% ] 16 VUs       0m42.0s/1m30s 
+
+running (0m43.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  48% ] 250/250 VUs  0m43.0s/1m30s  50.00 iters/s
+listeners   [  48% ] 16 VUs       0m43.0s/1m30s 
+
+running (0m44.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  49% ] 250/250 VUs  0m44.0s/1m30s  50.00 iters/s
+listeners   [  49% ] 16 VUs       0m44.0s/1m30s 
+
+running (0m45.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  50% ] 250/250 VUs  0m45.0s/1m30s  50.00 iters/s
+listeners   [  50% ] 16 VUs       0m45.0s/1m30s 
+
+running (0m46.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  51% ] 250/250 VUs  0m46.0s/1m30s  50.00 iters/s
+listeners   [  51% ] 16 VUs       0m46.0s/1m30s 
+
+running (0m47.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  52% ] 250/250 VUs  0m47.0s/1m30s  50.00 iters/s
+listeners   [  52% ] 16 VUs       0m47.0s/1m30s 
+
+running (0m48.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  53% ] 250/250 VUs  0m48.0s/1m30s  50.00 iters/s
+listeners   [  53% ] 16 VUs       0m48.0s/1m30s 
+
+running (0m49.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  54% ] 250/250 VUs  0m49.0s/1m30s  50.00 iters/s
+listeners   [  54% ] 16 VUs       0m49.0s/1m30s 
+
+running (0m50.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  56% ] 250/250 VUs  0m50.0s/1m30s  50.00 iters/s
+listeners   [  56% ] 16 VUs       0m50.0s/1m30s 
+
+running (0m51.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  57% ] 250/250 VUs  0m51.0s/1m30s  50.00 iters/s
+listeners   [  57% ] 16 VUs       0m51.0s/1m30s 
+
+running (0m52.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  58% ] 250/250 VUs  0m52.0s/1m30s  50.00 iters/s
+listeners   [  58% ] 16 VUs       0m52.0s/1m30s 
+
+running (0m53.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  59% ] 250/250 VUs  0m53.0s/1m30s  50.00 iters/s
+listeners   [  59% ] 16 VUs       0m53.0s/1m30s 
+
+running (0m54.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  60% ] 250/250 VUs  0m54.0s/1m30s  50.00 iters/s
+listeners   [  60% ] 16 VUs       0m54.0s/1m30s 
+
+running (0m55.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  61% ] 250/250 VUs  0m55.0s/1m30s  50.00 iters/s
+listeners   [  61% ] 16 VUs       0m55.0s/1m30s 
+
+running (0m56.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  62% ] 250/250 VUs  0m56.0s/1m30s  50.00 iters/s
+listeners   [  62% ] 16 VUs       0m56.0s/1m30s 
+
+running (0m57.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  63% ] 250/250 VUs  0m57.0s/1m30s  50.00 iters/s
+listeners   [  63% ] 16 VUs       0m57.0s/1m30s 
+
+running (0m58.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  64% ] 250/250 VUs  0m58.0s/1m30s  50.00 iters/s
+listeners   [  64% ] 16 VUs       0m58.0s/1m30s 
+
+running (0m59.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  66% ] 250/250 VUs  0m59.0s/1m30s  50.00 iters/s
+listeners   [  66% ] 16 VUs       0m59.0s/1m30s 
+
+running (1m00.0s), 266/266 VUs, 259 complete and 0 interrupted iterations
+calls       [  67% ] 250/250 VUs  1m00.0s/1m30s  50.00 iters/s
+listeners   [  67% ] 16 VUs       1m00.0s/1m30s 
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:06:59Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (1m01.0s), 265/266 VUs, 314 complete and 0 interrupted iterations
+calls       [  68% ] 249/250 VUs  1m01.0s/1m30s  50.00 iters/s
+listeners   [  68% ] 16 VUs       1m01.0s/1m30s 
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:00Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (1m02.0s), 266/266 VUs, 340 complete and 0 interrupted iterations
+calls       [  69% ] 250/250 VUs  1m02.0s/1m30s  50.00 iters/s
+listeners   [  69% ] 16 VUs       1m02.0s/1m30s 
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:01Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (1m03.0s), 266/266 VUs, 365 complete and 0 interrupted iterations
+calls       [  70% ] 250/250 VUs  1m03.0s/1m30s  50.00 iters/s
+listeners   [  70% ] 16 VUs       1m03.0s/1m30s 
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:02Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (1m04.0s), 266/266 VUs, 390 complete and 0 interrupted iterations
+calls       [  71% ] 250/250 VUs  1m04.0s/1m30s  50.00 iters/s
+listeners   [  71% ] 16 VUs       1m04.0s/1m30s 
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:03Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (1m05.0s), 266/266 VUs, 415 complete and 0 interrupted iterations
+calls       [  72% ] 250/250 VUs  1m05.0s/1m30s  50.00 iters/s
+listeners   [  72% ] 16 VUs       1m05.0s/1m30s 
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:04Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (1m06.0s), 266/266 VUs, 440 complete and 0 interrupted iterations
+calls       [  73% ] 250/250 VUs  1m06.0s/1m30s  50.00 iters/s
+listeners   [  73% ] 16 VUs       1m06.0s/1m30s 
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:05Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (1m07.0s), 266/266 VUs, 465 complete and 0 interrupted iterations
+calls       [  74% ] 250/250 VUs  1m07.0s/1m30s  50.00 iters/s
+listeners   [  74% ] 16 VUs       1m07.0s/1m30s 
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:06Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (1m08.0s), 266/266 VUs, 490 complete and 0 interrupted iterations
+calls       [  76% ] 250/250 VUs  1m08.0s/1m30s  50.00 iters/s
+listeners   [  76% ] 16 VUs       1m08.0s/1m30s 
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:07Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:08Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:08Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:08Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:08Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:08Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (1m09.0s), 266/266 VUs, 515 complete and 0 interrupted iterations
+calls       [  77% ] 250/250 VUs  1m09.0s/1m30s  50.00 iters/s
+listeners   [  77% ] 16 VUs       1m09.0s/1m30s 
+time="2026-12-06T14:07:08Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:08Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (1m10.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  78% ] 250/250 VUs  1m10.0s/1m30s  50.00 iters/s
+listeners   [  78% ] 16 VUs       1m10.0s/1m30s 
+
+running (1m11.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  79% ] 250/250 VUs  1m11.0s/1m30s  50.00 iters/s
+listeners   [  79% ] 16 VUs       1m11.0s/1m30s 
+
+running (1m12.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  80% ] 250/250 VUs  1m12.0s/1m30s  50.00 iters/s
+listeners   [  80% ] 16 VUs       1m12.0s/1m30s 
+
+running (1m13.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  81% ] 250/250 VUs  1m13.0s/1m30s  50.00 iters/s
+listeners   [  81% ] 16 VUs       1m13.0s/1m30s 
+
+running (1m14.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  82% ] 250/250 VUs  1m14.0s/1m30s  50.00 iters/s
+listeners   [  82% ] 16 VUs       1m14.0s/1m30s 
+
+running (1m15.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  83% ] 250/250 VUs  1m15.0s/1m30s  50.00 iters/s
+listeners   [  83% ] 16 VUs       1m15.0s/1m30s 
+
+running (1m16.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  84% ] 250/250 VUs  1m16.0s/1m30s  50.00 iters/s
+listeners   [  84% ] 16 VUs       1m16.0s/1m30s 
+
+running (1m17.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  86% ] 250/250 VUs  1m17.0s/1m30s  50.00 iters/s
+listeners   [  86% ] 16 VUs       1m17.0s/1m30s 
+
+running (1m18.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  87% ] 250/250 VUs  1m18.0s/1m30s  50.00 iters/s
+listeners   [  87% ] 16 VUs       1m18.0s/1m30s 
+
+running (1m19.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  88% ] 250/250 VUs  1m19.0s/1m30s  50.00 iters/s
+listeners   [  88% ] 16 VUs       1m19.0s/1m30s 
+
+running (1m20.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  89% ] 250/250 VUs  1m20.0s/1m30s  50.00 iters/s
+listeners   [  89% ] 16 VUs       1m20.0s/1m30s 
+
+running (1m21.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  90% ] 250/250 VUs  1m21.0s/1m30s  50.00 iters/s
+listeners   [  90% ] 16 VUs       1m21.0s/1m30s 
+
+running (1m22.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  91% ] 250/250 VUs  1m22.0s/1m30s  50.00 iters/s
+listeners   [  91% ] 16 VUs       1m22.0s/1m30s 
+
+running (1m23.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  92% ] 250/250 VUs  1m23.0s/1m30s  50.00 iters/s
+listeners   [  92% ] 16 VUs       1m23.0s/1m30s 
+
+running (1m24.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  93% ] 250/250 VUs  1m24.0s/1m30s  50.00 iters/s
+listeners   [  93% ] 16 VUs       1m24.0s/1m30s 
+
+running (1m25.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  94% ] 250/250 VUs  1m25.0s/1m30s  50.00 iters/s
+listeners   [  94% ] 16 VUs       1m25.0s/1m30s 
+
+running (1m26.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  96% ] 250/250 VUs  1m26.0s/1m30s  50.00 iters/s
+listeners   [  96% ] 16 VUs       1m26.0s/1m30s 
+
+running (1m27.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  97% ] 250/250 VUs  1m27.0s/1m30s  50.00 iters/s
+listeners   [  97% ] 16 VUs       1m27.0s/1m30s 
+
+running (1m28.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  98% ] 250/250 VUs  1m28.0s/1m30s  50.00 iters/s
+listeners   [  98% ] 16 VUs       1m28.0s/1m30s 
+
+running (1m29.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [  99% ] 250/250 VUs  1m29.0s/1m30s  50.00 iters/s
+listeners   [  99% ] 16 VUs       1m29.0s/1m30s 
+
+running (1m30.0s), 266/266 VUs, 517 complete and 0 interrupted iterations
+calls       [ 100% ] 250/250 VUs  1m30.0s/1m30s  50.00 iters/s
+listeners   [ 100% ] 16 VUs       1m30.0s/1m30s 
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:29Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (1m31.0s), 212/266 VUs, 571 complete and 0 interrupted iterations
+calls     ↓ [ 100% ] 250/250 VUs  1m30s  50.00 iters/s
+listeners ↓ [ 100% ] 16 VUs       1m30s 
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:30Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (1m32.0s), 185/266 VUs, 598 complete and 0 interrupted iterations
+calls     ↓ [ 100% ] 250/250 VUs  1m30s  50.00 iters/s
+listeners ↓ [ 100% ] 16 VUs       1m30s 
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:31Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (1m33.0s), 160/266 VUs, 623 complete and 0 interrupted iterations
+calls     ↓ [ 100% ] 250/250 VUs  1m30s  50.00 iters/s
+listeners ↓ [ 100% ] 16 VUs       1m30s 
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:32Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (1m34.0s), 135/266 VUs, 648 complete and 0 interrupted iterations
+calls     ↓ [ 100% ] 250/250 VUs  1m30s  50.00 iters/s
+listeners ↓ [ 100% ] 16 VUs       1m30s 
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:33Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+running (1m35.0s), 110/266 VUs, 673 complete and 0 interrupted iterations
+calls     ↓ [ 100% ] 250/250 VUs  1m30s  50.00 iters/s
+listeners ↓ [ 100% ] 16 VUs       1m30s 
+time="2026-12-06T14:07:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:07:34Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 751    7.869244/s
+    checks_succeeded...: 12.51% 94 out of 751
+    checks_failed......: 87.48% 657 out of 751
+
+    ✗ tools/list 200
+      ↳  12% — ✓ 94 / ✗ 657
+
+    CUSTOM
+    listen_opened..................: 24     0.25148/s
+    listen_stream_seconds..........: avg=50.08618 min=30.005354 med=60.013545 max=60.293076 p(90)=60.185592 p(95)=60.18807
+    listen_ttfb_ms.................: avg=20.16s   min=283.45ms  med=30.01s    max=30.3s     p(90)=30.18s    p(95)=30.18s  
+
+    HTTP
+    http_req_duration..............: avg=30.36s   min=285.78ms  med=30s       max=1m0s      p(90)=30s       p(95)=30s     
+      { expected_response:true }...: avg=32.41s   min=285.78ms  med=28.65s    max=1m0s      p(90)=1m0s      p(95)=1m0s    
+      { scenario:calls }...........: avg=29.73s   min=285.78ms  med=30s       max=30s       p(90)=30s       p(95)=30s     
+      { scenario:listeners }.......: avg=50.08s   min=30s       med=1m0s      max=1m0s      p(90)=1m0s      p(95)=1m0s    
+    http_req_failed................: 84.77% 657 out of 775
+    http_reqs......................: 775    8.120724/s
+
+    EXECUTION
+    dropped_iterations.............: 3750   39.293827/s
+    iteration_duration.............: avg=30.36s   min=289.61ms  med=30s       max=1m0s      p(90)=30s       p(95)=30s     
+    iterations.....................: 775    8.120724/s
+    vus............................: 110    min=64         max=266
+    vus_max........................: 266    min=66         max=266
+
+    NETWORK
+    data_received..................: 308 kB 3.2 kB/s
+    data_sent......................: 377 kB 3.9 kB/s
+
+
+
+
+running (1m35.4s), 000/266 VUs, 775 complete and 8 interrupted iterations
+calls     ✓ [ 100% ] 000/250 VUs  1m30s  50.00 iters/s
+listeners ✓ [ 100% ] 16 VUs       1m30s 

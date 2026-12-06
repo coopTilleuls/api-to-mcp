@@ -1,0 +1,122 @@
+{
+    "ThreadDebugStates": [
+        {
+            "Index": 0,
+            "Name": "Regular PHP Thread",
+            "State": "ready",
+            "IsWaiting": true,
+            "IsBusy": false,
+            "WaitingSinceMilliseconds": 48489,
+            "CurrentURI": "",
+            "CurrentMethod": "",
+            "RequestStartedAt": 0,
+            "RequestCount": 0,
+            "MemoryUsage": 0
+        },
+        {
+            "Index": 1,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": false,
+            "IsBusy": true,
+            "WaitingSinceMilliseconds": 0,
+            "CurrentURI": "/mcp",
+            "CurrentMethod": "POST",
+            "RequestStartedAt": 1796566072095,
+            "RequestCount": 0,
+            "MemoryUsage": 497488
+        },
+        {
+            "Index": 2,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": false,
+            "IsBusy": true,
+            "WaitingSinceMilliseconds": 0,
+            "CurrentURI": "/mcp",
+            "CurrentMethod": "POST",
+            "RequestStartedAt": 1796566072120,
+            "RequestCount": 0,
+            "MemoryUsage": 497488
+        },
+        {
+            "Index": 3,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": false,
+            "IsBusy": true,
+            "WaitingSinceMilliseconds": 0,
+            "CurrentURI": "/mcp",
+            "CurrentMethod": "POST",
+            "RequestStartedAt": 1796566072095,
+            "RequestCount": 0,
+            "MemoryUsage": 497488
+        },
+        {
+            "Index": 4,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": false,
+            "IsBusy": true,
+            "WaitingSinceMilliseconds": 0,
+            "CurrentURI": "/mcp",
+            "CurrentMethod": "POST",
+            "RequestStartedAt": 1796566072095,
+            "RequestCount": 0,
+            "MemoryUsage": 497488
+        },
+        {
+            "Index": 5,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": false,
+            "IsBusy": true,
+            "WaitingSinceMilliseconds": 0,
+            "CurrentURI": "/mcp",
+            "CurrentMethod": "POST",
+            "RequestStartedAt": 1796566072096,
+            "RequestCount": 0,
+            "MemoryUsage": 497488
+        },
+        {
+            "Index": 6,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": false,
+            "IsBusy": true,
+            "WaitingSinceMilliseconds": 0,
+            "CurrentURI": "/mcp",
+            "CurrentMethod": "POST",
+            "RequestStartedAt": 1796566072120,
+            "RequestCount": 0,
+            "MemoryUsage": 497488
+        },
+        {
+            "Index": 7,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": false,
+            "IsBusy": true,
+            "WaitingSinceMilliseconds": 0,
+            "CurrentURI": "/mcp",
+            "CurrentMethod": "POST",
+            "RequestStartedAt": 1796566072120,
+            "RequestCount": 0,
+            "MemoryUsage": 497488
+        },
+        {
+            "Index": 8,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": false,
+            "IsBusy": true,
+            "WaitingSinceMilliseconds": 0,
+            "CurrentURI": "/mcp",
+            "CurrentMethod": "POST",
+            "RequestStartedAt": 1796566072095,
+            "RequestCount": 0,
+            "MemoryUsage": 497488
+        }
+    ],
+    "ReservedThreadCount": 0
+}

@@ -1,0 +1,61 @@
+== arm0-l4 2026-12-06T14:02:06Z
+ Network gwbench_default Creating 
+ Network gwbench_default Creating 
+ Network gwbench_default Created 
+ Network gwbench_default Created 
+ Container gwbench-php-1 Creating 
+ Container gwbench-php-1 Created 
+ Container gwbench-php-1 Starting 
+ Container gwbench-php-1 Started 
+== arm0-l8 2026-12-06T14:03:59Z
+ Container gwbench-php-1 Recreate 
+ Container gwbench-php-1 Recreated 
+ Container gwbench-php-1 Starting 
+ Container gwbench-php-1 Started 
+== arm0-l16 2026-12-06T14:05:45Z
+ Container gwbench-php-1 Recreate 
+ Container gwbench-php-1 Recreated 
+ Container gwbench-php-1 Starting 
+ Container gwbench-php-1 Started 
+== arm0-l64 2026-12-06T14:07:38Z
+ Container gwbench-php-1 Recreate 
+ Container gwbench-php-1 Recreated 
+ Container gwbench-php-1 Starting 
+ Container gwbench-php-1 Started 
+== arm1-l4 2026-12-06T14:09:31Z
+ Container gwbench-php-1 Recreate 
+ Container gwbench-php-1 Recreated 
+ Container gwbench-php-1 Starting 
+ Container gwbench-php-1 Started 
+== arm1-l8 2026-12-06T14:11:17Z
+ Container gwbench-php-1 Recreate 
+ Container gwbench-php-1 Recreated 
+ Container gwbench-php-1 Starting 
+ Container gwbench-php-1 Started 
+== arm1-l16 2026-12-06T14:13:09Z
+ Container gwbench-php-1 Recreate 
+ Container gwbench-php-1 Recreated 
+ Container gwbench-php-1 Starting 
+ Container gwbench-php-1 Started 
+== arm1-l64 2026-12-06T14:14:57Z
+ Container gwbench-php-1 Recreate 
+ Container gwbench-php-1 Recreated 
+ Container gwbench-php-1 Starting 
+ Container gwbench-php-1 Started 
+== arm1-l256 2026-12-06T14:16:50Z
+ Container gwbench-php-1 Recreate 
+ Container gwbench-php-1 Recreated 
+ Container gwbench-php-1 Starting 
+ Container gwbench-php-1 Started 
+== arm1-l1000 2026-12-06T14:18:44Z
+ Container gwbench-php-1 Recreate 
+ Container gwbench-php-1 Recreated 
+ Container gwbench-php-1 Starting 
+ Container gwbench-php-1 Started 
+ Container gwbench-php-1 Stopping 
+ Container gwbench-php-1 Stopped 
+ Container gwbench-php-1 Removing 
+ Container gwbench-php-1 Removed 
+ Network gwbench_default Removing 
+ Network gwbench_default Removed 
+== done 2026-12-06T14:21:06Z

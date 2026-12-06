@@ -1,0 +1,425 @@
+ Container gwbench-php-1 Running 
+ Container gwbench-k6-run-ce4c5ebbaf8e Creating 
+ Container gwbench-k6-run-ce4c5ebbaf8e Created 
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /bench/listen.js
+        output: -
+
+     scenarios: (100.00%) 2 scenarios, 258 max VUs, 2m0s max duration (incl. graceful stop):
+              * calls: 50.00 iterations/s for 1m30s (maxVUs: 50-250, exec: call, gracefulStop: 30s)
+              * listeners: 8 looping VUs for 1m30s (exec: listen, gracefulStop: 5s)
+
+
+running (0m01.0s), 056/058 VUs, 1 complete and 0 interrupted iterations
+calls       [   1% ] 048/050 VUs  0m01.0s/1m30s  50.00 iters/s
+listeners   [   1% ] 8 VUs        0m01.0s/1m30s 
+
+running (0m02.0s), 082/082 VUs, 1 complete and 0 interrupted iterations
+calls       [   2% ] 074/074 VUs  0m02.0s/1m30s  50.00 iters/s
+listeners   [   2% ] 8 VUs        0m02.0s/1m30s 
+
+running (0m03.0s), 107/107 VUs, 1 complete and 0 interrupted iterations
+calls       [   3% ] 099/099 VUs  0m03.0s/1m30s  50.00 iters/s
+listeners   [   3% ] 8 VUs        0m03.0s/1m30s 
+
+running (0m04.0s), 132/132 VUs, 1 complete and 0 interrupted iterations
+calls       [   4% ] 124/124 VUs  0m04.0s/1m30s  50.00 iters/s
+listeners   [   4% ] 8 VUs        0m04.0s/1m30s 
+
+running (0m05.0s), 157/157 VUs, 1 complete and 0 interrupted iterations
+calls       [   6% ] 149/149 VUs  0m05.0s/1m30s  50.00 iters/s
+listeners   [   6% ] 8 VUs        0m05.0s/1m30s 
+
+running (0m06.0s), 182/182 VUs, 1 complete and 0 interrupted iterations
+calls       [   7% ] 174/174 VUs  0m06.0s/1m30s  50.00 iters/s
+listeners   [   7% ] 8 VUs        0m06.0s/1m30s 
+
+running (0m07.0s), 207/207 VUs, 1 complete and 0 interrupted iterations
+calls       [   8% ] 199/199 VUs  0m07.0s/1m30s  50.00 iters/s
+listeners   [   8% ] 8 VUs        0m07.0s/1m30s 
+
+running (0m08.0s), 232/232 VUs, 1 complete and 0 interrupted iterations
+calls       [   9% ] 224/224 VUs  0m08.0s/1m30s  50.00 iters/s
+listeners   [   9% ] 8 VUs        0m08.0s/1m30s 
+
+running (0m09.0s), 257/257 VUs, 1 complete and 0 interrupted iterations
+calls       [  10% ] 249/249 VUs  0m09.0s/1m30s  50.00 iters/s
+listeners   [  10% ] 8 VUs        0m09.0s/1m30s 
+time="2026-12-06T14:04:20Z" level=warning msg="Insufficient VUs, reached 250 active VUs and cannot initialize more" executor=constant-arrival-rate scenario=calls
+
+running (0m10.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  11% ] 250/250 VUs  0m10.0s/1m30s  50.00 iters/s
+listeners   [  11% ] 8 VUs        0m10.0s/1m30s 
+
+running (0m11.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  12% ] 250/250 VUs  0m11.0s/1m30s  50.00 iters/s
+listeners   [  12% ] 8 VUs        0m11.0s/1m30s 
+
+running (0m12.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  13% ] 250/250 VUs  0m12.0s/1m30s  50.00 iters/s
+listeners   [  13% ] 8 VUs        0m12.0s/1m30s 
+
+running (0m13.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  14% ] 250/250 VUs  0m13.0s/1m30s  50.00 iters/s
+listeners   [  14% ] 8 VUs        0m13.0s/1m30s 
+
+running (0m14.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  16% ] 250/250 VUs  0m14.0s/1m30s  50.00 iters/s
+listeners   [  16% ] 8 VUs        0m14.0s/1m30s 
+
+running (0m15.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  17% ] 250/250 VUs  0m15.0s/1m30s  50.00 iters/s
+listeners   [  17% ] 8 VUs        0m15.0s/1m30s 
+
+running (0m16.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  18% ] 250/250 VUs  0m16.0s/1m30s  50.00 iters/s
+listeners   [  18% ] 8 VUs        0m16.0s/1m30s 
+
+running (0m17.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  19% ] 250/250 VUs  0m17.0s/1m30s  50.00 iters/s
+listeners   [  19% ] 8 VUs        0m17.0s/1m30s 
+
+running (0m18.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  20% ] 250/250 VUs  0m18.0s/1m30s  50.00 iters/s
+listeners   [  20% ] 8 VUs        0m18.0s/1m30s 
+
+running (0m19.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  21% ] 250/250 VUs  0m19.0s/1m30s  50.00 iters/s
+listeners   [  21% ] 8 VUs        0m19.0s/1m30s 
+
+running (0m20.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  22% ] 250/250 VUs  0m20.0s/1m30s  50.00 iters/s
+listeners   [  22% ] 8 VUs        0m20.0s/1m30s 
+
+running (0m21.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  23% ] 250/250 VUs  0m21.0s/1m30s  50.00 iters/s
+listeners   [  23% ] 8 VUs        0m21.0s/1m30s 
+
+running (0m22.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  24% ] 250/250 VUs  0m22.0s/1m30s  50.00 iters/s
+listeners   [  24% ] 8 VUs        0m22.0s/1m30s 
+
+running (0m23.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  26% ] 250/250 VUs  0m23.0s/1m30s  50.00 iters/s
+listeners   [  26% ] 8 VUs        0m23.0s/1m30s 
+
+running (0m24.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  27% ] 250/250 VUs  0m24.0s/1m30s  50.00 iters/s
+listeners   [  27% ] 8 VUs        0m24.0s/1m30s 
+
+running (0m25.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  28% ] 250/250 VUs  0m25.0s/1m30s  50.00 iters/s
+listeners   [  28% ] 8 VUs        0m25.0s/1m30s 
+
+running (0m26.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  29% ] 250/250 VUs  0m26.0s/1m30s  50.00 iters/s
+listeners   [  29% ] 8 VUs        0m26.0s/1m30s 
+
+running (0m27.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  30% ] 250/250 VUs  0m27.0s/1m30s  50.00 iters/s
+listeners   [  30% ] 8 VUs        0m27.0s/1m30s 
+
+running (0m28.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  31% ] 250/250 VUs  0m28.0s/1m30s  50.00 iters/s
+listeners   [  31% ] 8 VUs        0m28.0s/1m30s 
+
+running (0m29.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  32% ] 250/250 VUs  0m29.0s/1m30s  50.00 iters/s
+listeners   [  32% ] 8 VUs        0m29.0s/1m30s 
+
+running (0m30.0s), 258/258 VUs, 1 complete and 0 interrupted iterations
+calls       [  33% ] 250/250 VUs  0m30.0s/1m30s  50.00 iters/s
+listeners   [  33% ] 8 VUs        0m30.0s/1m30s 
+
+running (0m31.0s), 042/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  34% ] 034/250 VUs  0m31.0s/1m30s  50.00 iters/s
+listeners   [  34% ] 8 VUs        0m31.0s/1m30s 
+
+running (0m32.0s), 092/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  36% ] 084/250 VUs  0m32.0s/1m30s  50.00 iters/s
+listeners   [  36% ] 8 VUs        0m32.0s/1m30s 
+
+running (0m33.0s), 142/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  37% ] 134/250 VUs  0m33.0s/1m30s  50.00 iters/s
+listeners   [  37% ] 8 VUs        0m33.0s/1m30s 
+
+running (0m34.0s), 192/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  38% ] 184/250 VUs  0m34.0s/1m30s  50.00 iters/s
+listeners   [  38% ] 8 VUs        0m34.0s/1m30s 
+
+running (0m35.0s), 242/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  39% ] 234/250 VUs  0m35.0s/1m30s  50.00 iters/s
+listeners   [  39% ] 8 VUs        0m35.0s/1m30s 
+
+running (0m36.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  40% ] 250/250 VUs  0m36.0s/1m30s  50.00 iters/s
+listeners   [  40% ] 8 VUs        0m36.0s/1m30s 
+
+running (0m37.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  41% ] 250/250 VUs  0m37.0s/1m30s  50.00 iters/s
+listeners   [  41% ] 8 VUs        0m37.0s/1m30s 
+
+running (0m38.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  42% ] 250/250 VUs  0m38.0s/1m30s  50.00 iters/s
+listeners   [  42% ] 8 VUs        0m38.0s/1m30s 
+
+running (0m39.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  43% ] 250/250 VUs  0m39.0s/1m30s  50.00 iters/s
+listeners   [  43% ] 8 VUs        0m39.0s/1m30s 
+
+running (0m40.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  44% ] 250/250 VUs  0m40.0s/1m30s  50.00 iters/s
+listeners   [  44% ] 8 VUs        0m40.0s/1m30s 
+
+running (0m41.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  46% ] 250/250 VUs  0m41.0s/1m30s  50.00 iters/s
+listeners   [  46% ] 8 VUs        0m41.0s/1m30s 
+
+running (0m42.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  47% ] 250/250 VUs  0m42.0s/1m30s  50.00 iters/s
+listeners   [  47% ] 8 VUs        0m42.0s/1m30s 
+
+running (0m43.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  48% ] 250/250 VUs  0m43.0s/1m30s  50.00 iters/s
+listeners   [  48% ] 8 VUs        0m43.0s/1m30s 
+
+running (0m44.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  49% ] 250/250 VUs  0m44.0s/1m30s  50.00 iters/s
+listeners   [  49% ] 8 VUs        0m44.0s/1m30s 
+
+running (0m45.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  50% ] 250/250 VUs  0m45.0s/1m30s  50.00 iters/s
+listeners   [  50% ] 8 VUs        0m45.0s/1m30s 
+
+running (0m46.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  51% ] 250/250 VUs  0m46.0s/1m30s  50.00 iters/s
+listeners   [  51% ] 8 VUs        0m46.0s/1m30s 
+
+running (0m47.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  52% ] 250/250 VUs  0m47.0s/1m30s  50.00 iters/s
+listeners   [  52% ] 8 VUs        0m47.0s/1m30s 
+
+running (0m48.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  53% ] 250/250 VUs  0m48.0s/1m30s  50.00 iters/s
+listeners   [  53% ] 8 VUs        0m48.0s/1m30s 
+
+running (0m49.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  54% ] 250/250 VUs  0m49.0s/1m30s  50.00 iters/s
+listeners   [  54% ] 8 VUs        0m49.0s/1m30s 
+
+running (0m50.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  56% ] 250/250 VUs  0m50.0s/1m30s  50.00 iters/s
+listeners   [  56% ] 8 VUs        0m50.0s/1m30s 
+
+running (0m51.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  57% ] 250/250 VUs  0m51.0s/1m30s  50.00 iters/s
+listeners   [  57% ] 8 VUs        0m51.0s/1m30s 
+
+running (0m52.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  58% ] 250/250 VUs  0m52.0s/1m30s  50.00 iters/s
+listeners   [  58% ] 8 VUs        0m52.0s/1m30s 
+
+running (0m53.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  59% ] 250/250 VUs  0m53.0s/1m30s  50.00 iters/s
+listeners   [  59% ] 8 VUs        0m53.0s/1m30s 
+
+running (0m54.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  60% ] 250/250 VUs  0m54.0s/1m30s  50.00 iters/s
+listeners   [  60% ] 8 VUs        0m54.0s/1m30s 
+
+running (0m55.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  61% ] 250/250 VUs  0m55.0s/1m30s  50.00 iters/s
+listeners   [  61% ] 8 VUs        0m55.0s/1m30s 
+
+running (0m56.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  62% ] 250/250 VUs  0m56.0s/1m30s  50.00 iters/s
+listeners   [  62% ] 8 VUs        0m56.0s/1m30s 
+
+running (0m57.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  63% ] 250/250 VUs  0m57.0s/1m30s  50.00 iters/s
+listeners   [  63% ] 8 VUs        0m57.0s/1m30s 
+
+running (0m58.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  64% ] 250/250 VUs  0m58.0s/1m30s  50.00 iters/s
+listeners   [  64% ] 8 VUs        0m58.0s/1m30s 
+
+running (0m59.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  66% ] 250/250 VUs  0m59.0s/1m30s  50.00 iters/s
+listeners   [  66% ] 8 VUs        0m59.0s/1m30s 
+
+running (1m00.0s), 258/258 VUs, 272 complete and 0 interrupted iterations
+calls       [  67% ] 250/250 VUs  1m00.0s/1m30s  50.00 iters/s
+listeners   [  67% ] 8 VUs        1m00.0s/1m30s 
+
+running (1m01.0s), 039/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  68% ] 031/250 VUs  1m01.0s/1m30s  50.00 iters/s
+listeners   [  68% ] 8 VUs        1m01.0s/1m30s 
+
+running (1m02.0s), 089/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  69% ] 081/250 VUs  1m02.0s/1m30s  50.00 iters/s
+listeners   [  69% ] 8 VUs        1m02.0s/1m30s 
+
+running (1m03.0s), 139/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  70% ] 131/250 VUs  1m03.0s/1m30s  50.00 iters/s
+listeners   [  70% ] 8 VUs        1m03.0s/1m30s 
+
+running (1m04.0s), 189/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  71% ] 181/250 VUs  1m04.0s/1m30s  50.00 iters/s
+listeners   [  71% ] 8 VUs        1m04.0s/1m30s 
+
+running (1m05.0s), 239/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  72% ] 231/250 VUs  1m05.0s/1m30s  50.00 iters/s
+listeners   [  72% ] 8 VUs        1m05.0s/1m30s 
+
+running (1m06.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  73% ] 250/250 VUs  1m06.0s/1m30s  50.00 iters/s
+listeners   [  73% ] 8 VUs        1m06.0s/1m30s 
+
+running (1m07.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  74% ] 250/250 VUs  1m07.0s/1m30s  50.00 iters/s
+listeners   [  74% ] 8 VUs        1m07.0s/1m30s 
+
+running (1m08.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  76% ] 250/250 VUs  1m08.0s/1m30s  50.00 iters/s
+listeners   [  76% ] 8 VUs        1m08.0s/1m30s 
+
+running (1m09.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  77% ] 250/250 VUs  1m09.0s/1m30s  50.00 iters/s
+listeners   [  77% ] 8 VUs        1m09.0s/1m30s 
+
+running (1m10.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  78% ] 250/250 VUs  1m10.0s/1m30s  50.00 iters/s
+listeners   [  78% ] 8 VUs        1m10.0s/1m30s 
+
+running (1m11.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  79% ] 250/250 VUs  1m11.0s/1m30s  50.00 iters/s
+listeners   [  79% ] 8 VUs        1m11.0s/1m30s 
+
+running (1m12.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  80% ] 250/250 VUs  1m12.0s/1m30s  50.00 iters/s
+listeners   [  80% ] 8 VUs        1m12.0s/1m30s 
+
+running (1m13.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  81% ] 250/250 VUs  1m13.0s/1m30s  50.00 iters/s
+listeners   [  81% ] 8 VUs        1m13.0s/1m30s 
+
+running (1m14.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  82% ] 250/250 VUs  1m14.0s/1m30s  50.00 iters/s
+listeners   [  82% ] 8 VUs        1m14.0s/1m30s 
+
+running (1m15.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  83% ] 250/250 VUs  1m15.0s/1m30s  50.00 iters/s
+listeners   [  83% ] 8 VUs        1m15.0s/1m30s 
+
+running (1m16.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  84% ] 250/250 VUs  1m16.0s/1m30s  50.00 iters/s
+listeners   [  84% ] 8 VUs        1m16.0s/1m30s 
+
+running (1m17.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  86% ] 250/250 VUs  1m17.0s/1m30s  50.00 iters/s
+listeners   [  86% ] 8 VUs        1m17.0s/1m30s 
+
+running (1m18.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  87% ] 250/250 VUs  1m18.0s/1m30s  50.00 iters/s
+listeners   [  87% ] 8 VUs        1m18.0s/1m30s 
+
+running (1m19.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  88% ] 250/250 VUs  1m19.0s/1m30s  50.00 iters/s
+listeners   [  88% ] 8 VUs        1m19.0s/1m30s 
+
+running (1m20.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  89% ] 250/250 VUs  1m20.0s/1m30s  50.00 iters/s
+listeners   [  89% ] 8 VUs        1m20.0s/1m30s 
+
+running (1m21.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  90% ] 250/250 VUs  1m21.0s/1m30s  50.00 iters/s
+listeners   [  90% ] 8 VUs        1m21.0s/1m30s 
+
+running (1m22.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  91% ] 250/250 VUs  1m22.0s/1m30s  50.00 iters/s
+listeners   [  91% ] 8 VUs        1m22.0s/1m30s 
+
+running (1m23.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  92% ] 250/250 VUs  1m23.0s/1m30s  50.00 iters/s
+listeners   [  92% ] 8 VUs        1m23.0s/1m30s 
+
+running (1m24.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  93% ] 250/250 VUs  1m24.0s/1m30s  50.00 iters/s
+listeners   [  93% ] 8 VUs        1m24.0s/1m30s 
+
+running (1m25.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  94% ] 250/250 VUs  1m25.0s/1m30s  50.00 iters/s
+listeners   [  94% ] 8 VUs        1m25.0s/1m30s 
+
+running (1m26.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  96% ] 250/250 VUs  1m26.0s/1m30s  50.00 iters/s
+listeners   [  96% ] 8 VUs        1m26.0s/1m30s 
+
+running (1m27.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  97% ] 250/250 VUs  1m27.0s/1m30s  50.00 iters/s
+listeners   [  97% ] 8 VUs        1m27.0s/1m30s 
+
+running (1m28.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  98% ] 250/250 VUs  1m28.0s/1m30s  50.00 iters/s
+listeners   [  98% ] 8 VUs        1m28.0s/1m30s 
+
+running (1m29.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [  99% ] 250/250 VUs  1m29.0s/1m30s  50.00 iters/s
+listeners   [  99% ] 8 VUs        1m29.0s/1m30s 
+
+running (1m30.0s), 258/258 VUs, 538 complete and 0 interrupted iterations
+calls       [ 100% ] 250/250 VUs  1m30.0s/1m30s  50.00 iters/s
+listeners   [ 100% ] 8 VUs        1m30.0s/1m30s 
+time="2026-12-06T14:05:41Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:05:41Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:05:42Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+time="2026-12-06T14:05:42Z" level=warning msg="Request Failed" error="Post \"http://php:80/mcp\": request timeout"
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 772    8.514227/s
+    checks_succeeded...: 99.48% 768 out of 772
+    checks_failed......: 0.51%  4 out of 772
+
+    ✗ tools/list 200
+      ↳  99% — ✓ 768 / ✗ 4
+
+    CUSTOM
+    listen_opened..................: 24     0.264691/s
+    listen_stream_seconds..........: avg=30.13443 min=30.010243 med=30.15445 max=30.287731 p(90)=30.229831 p(95)=30.23293
+    listen_ttfb_ms.................: avg=209ms    min=59.73ms   med=224.24ms max=284.86ms  p(90)=282.49ms  p(95)=282.76ms
+
+    HTTP
+    http_req_duration..............: avg=26.4s    min=74.88ms   med=27.3s    max=30.28s    p(90)=29.64s    p(95)=29.9s   
+      { expected_response:true }...: avg=26.38s   min=74.88ms   med=27.29s   max=30.28s    p(90)=29.61s    p(95)=29.87s  
+      { scenario:calls }...........: avg=26.29s   min=74.88ms   med=27.22s   max=30s       p(90)=29.5s     p(95)=29.75s  
+      { scenario:listeners }.......: avg=30.13s   min=30.01s    med=30.15s   max=30.28s    p(90)=30.22s    p(95)=30.23s  
+    http_req_failed................: 0.50%  4 out of 796
+    http_reqs......................: 796    8.778918/s
+
+    EXECUTION
+    dropped_iterations.............: 3729   41.126364/s
+    iteration_duration.............: avg=26.4s    min=75.35ms   med=27.31s   max=30.28s    p(90)=29.64s    p(95)=29.9s   
+    iterations.....................: 796    8.778918/s
+    vus............................: 258    min=39       max=258
+    vus_max........................: 258    min=58       max=258
+
+    NETWORK
+    data_received..................: 1.9 MB 21 kB/s
+    data_sent......................: 382 kB 4.2 kB/s
+
+
+
+
+running (1m30.7s), 000/258 VUs, 796 complete and 0 interrupted iterations
+calls     ✓ [ 100% ] 000/250 VUs  1m30s  50.00 iters/s
+listeners ✓ [ 100% ] 8 VUs        1m30s 
