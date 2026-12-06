@@ -1,118 +1,176 @@
-# Hydra MCP Bridge
+# Ovid
 
-A Hydra MCP bridge for agentic tool discovery. A dynamic
-[Model Context Protocol (MCP)](https://modelcontextprotocol.io) gateway that bridges
-Hydra/HATEOAS APIs with MCP clients. It exposes a single static tool
-(`read_api_resource`) and **discovers additional tools at runtime** by parsing Hydra
-hypermedia controls (JSON-LD), as the agent navigates the API.
+Ovid is an [MCP](https://modelcontextprotocol.io) gateway you put in front of one HTTP API: it turns what the API already says about itself
+(Hydra, HAL-FORMS, HAL, OpenAPI, JSON:API) into two MCP tools.
 
-This repository accompanies the paper and contains three parts:
+A generated MCP server gives an agent one tool per endpoint, written once from a specification and kept in sync by hand or by a build step.
+Ovid gives it two tools, whatever the size of the API. Each read returns the resource together with the operations and actions that resource
+offers at that moment and, when the API says so, the reason another one is not available. There is nothing to declare: the list comes from
+the API's own responses, so it changes when the API does.
 
-- **Paper** — *APIs We Built Are Meant for Computers: How Do We Expose Hypermedia APIs to LLMs?*
-- **Experiment** — a reproducible comparative evaluation (Hydra gateway vs. static OpenAPI baseline)
-- **Prototype** — a working gateway built on Symfony + API Platform + FrankenPHP
-
-## Paper
-
-> Antoine Bluchet, Kévin Dunglas. *APIs We Built Are Meant for Computers: How Do We
-> Expose Hypermedia APIs to LLMs?*
-
-**HAL:** https://hal.science/hal-05630480
-
-MCP separates application-controlled `Resources` (read-only context) from model-controlled
-`Tools` (callable actions). REST/HATEOAS APIs (Hydra, JSON:API, HAL, Solid) break this
-assumption: available actions are not static, they are discovered at runtime inside resource
-content. Neither static endpoint-to-tool mapping nor a generic API-call tool preserves
-hypermedia discovery. We propose a **Dynamic Gateway Architecture** that resolves this
-mismatch through three discovery phases. In a comparative evaluation against a static OpenAPI
-baseline (19 tasks, two models, *k*=3 runs), agents reach 100% completion on all 15
-positive-capability tasks while the gateway reduces tool-schema overhead from **77% to 2%**
-of input context.
-
-LaTeX sources and figures live in [`paper/`](paper/).
-
-## How it works — three-phase lazy discovery
-
-The gateway discovers tools lazily as the MCP client navigates the Hydra API:
-
-1. **Entrypoint** (`@type: Entrypoint`) — returns collection links as awareness, caches the
-   `docs.jsonld` URL. No tools registered.
-2. **Collection visit** (`@type` contains `hydra:Collection`) — resolves the managed class,
-   fetches `docs.jsonld` (cached), extracts `hydra:supportedClass` operations → registers
-   typed CRUD tools (`create_`, `read_`, `update_`, `replace_`, `delete_`) and `search_` tools.
-3. **Inline overrides** — `hydra:operation` nodes in any resource response override or add
-   tools, reflecting per-resource state.
-
-A single static tool whose description embeds navigational guidance bootstraps the whole
-process — no system prompt required.
-
-See [`AGENTS.md`](AGENTS.md) for the full architecture and component reference.
+It is unreleased, and how much an agent learns depends on the format your API speaks: see
+[Does it work with my API?](#does-it-work-with-my-api) and [Status and limits](#status-and-limits).
 
 ## Quick start
 
-```bash
-docker compose up -d          # FrankenPHP on https://localhost:8000
-docker compose exec php bash  # shell into the container
+You need Docker with Compose, and an API the container can reach. From a fresh clone it takes two commands:
+
+```console
+echo 'UPSTREAM_BASE_URL=https://api.example.com' > .env.local
+MCP_LEGACY_DISCOVERY_MODE=static docker compose up --wait
 ```
 
-The MCP endpoint is `POST /mcp` (HTTP transport) or stdio. Point it at an upstream Hydra API
-with `HYDRA_API_BASE_URL` (default: `https://localhost`).
+- `UPSTREAM_BASE_URL` is your API. `compose.yaml` does not pass it to the container, which is why it goes in `.env.local`: the development
+  stack mounts the repository and Symfony reads that file.
+- `MCP_LEGACY_DISCOVERY_MODE=static` serves the two tools to every client. `compose.yaml` defaults it to `dynamic`, a mode that only reads
+  Hydra (see [Status and limits](#status-and-limits)).
+- The first start builds the image and runs `composer install` in the container.
 
-No notification bus is configured, so the SDK (mcp/sdk 0.10 and later) acknowledges a `subscriptions/listen` request (2026-07-28)
-and completes it at once instead of holding a worker: a client may reconnect, nothing is ever published on these streams.
+The MCP endpoint is `POST /mcp`, served at `https://localhost/mcp` with a certificate your client will not trust. For plain HTTP, start with
+`SERVER_NAME=:80`: the endpoint is then `http://localhost/mcp`. `HTTP_PORT`, `HTTPS_PORT` and `HTTP3_PORT` move the published ports.
 
-## Tests
+Point an MCP client at that URL as a remote (HTTP) server. To check it without a client, this is the request the functional tests send:
 
-```bash
-bin/phpunit          # PHPUnit unit tests
-bash tests/e2e.sh    # E2E tests (full 3-phase discovery over HTTP)
+```console
+curl -k https://localhost/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2026-07-28' -H 'MCP-Method: tools/list' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1"}}}}'
 ```
+
+This is a development stack: `.env.dev` turns off the verification of the API's certificate, and no authentication is configured.
+For a deployment, build the `frankenphp_prod` target of the `Dockerfile` and give the container its settings as environment variables;
+[`examples/oauth-keycloak/compose.yaml`](examples/oauth-keycloak/compose.yaml) is a complete one.
+
+No API or identity provider at hand? [`examples/oauth-keycloak`](examples/oauth-keycloak/README.md) starts a small API, Keycloak and the
+gateway, and `check.sh` walks through the whole flow:
+
+```console
+cd examples/oauth-keycloak
+docker compose up -d --build --wait
+./check.sh
+```
+
+## Does it work with my API?
+
+| Your API answers | What an agent sees on each resource | |
+| --- | --- | --- |
+| Hydra (JSON-LD) | Operations of its class from the API documentation, replaced by the resource's own `hydra:operation` when it has any; `hydra:search` as the `GET` operation; schema.org `potentialAction` as named actions. An action listed without a target is shown as unavailable, with the API's reason. | ready |
+| HAL-FORMS | Links, and one action per template. A template absent from the answer is an action the resource does not offer; the format has no way to say why. | ready |
+| HAL | Links. HAL names no methods, so the gateway asks `OPTIONS` what the resource and its links allow. | works |
+| OpenAPI (plain JSON) | The operations of the matching path, its write sub-paths as actions, links built from sub-paths, collection members and OpenAPI links. | works, blind |
+| JSON:API | Links of the document. Operations come from an OpenAPI document next to it; without one, only the read. | works, blind |
+
+"Blind" means the list does not depend on the state of the resource or on who is asking: every operation of the path is always offered, and
+the agent finds out that one is refused by calling it.
+
+The format is negotiated: the gateway asks for every media type it reads, the ones that describe the current state first, and the
+`Content-Type` of the answer decides. Set `UPSTREAM_ACCEPT` to pin one. An OpenAPI document is found through a `Link: rel="service-desc"`
+header, or given with `OPENAPI_DOCUMENT_URL`.
+
+## The two tools
+
+```
+read_api_resource(uri)
+invoke_api_operation(uri, method | action, payload)
+```
+
+`read_api_resource` returns the resource and what can be done with it. This is the answer for a draft book on a Hydra API that lists a
+`publish` action without a target (from `tests/Functional/McpEndpointTest.php`, the body of the resource shortened):
+
+```json
+{
+    "resource": { "@id": "/books/42", "@type": "Book", "status": "draft" },
+    "operations": [
+        { "method": "GET", "uri": "/books/42", "title": "getBook", "description": "getBook", "inputSchema": { "type": "object", "properties": [] } }
+    ],
+    "actions": [
+        { "action": "publish", "available": false, "reason": "This book cannot be published." }
+    ]
+}
+```
+
+A collection also carries `memberOperations`, and a resource that points elsewhere carries `links` (`rel`, `uri`). An available action has a
+`description` and the JSON Schema of its payload (`inputSchema`).
+
+`invoke_api_operation` reads the resource again, then refuses, without sending anything else to the API:
+
+- a call with both `method` and `action`, or neither;
+- a method that is not one of the operations the resource lists;
+- an action the resource does not offer right now, with the reason when the API gave one;
+- a payload that does not match the `inputSchema` of the operation or action.
+
+Both tools only call `UPSTREAM_BASE_URL`: a URI on another scheme, host or port is refused before any request.
+
+## Authentication
+
+- `GATEWAY_AUTH=oauth`: the endpoint is an OAuth 2.1 resource server. It checks the caller's JWT and never forwards it. With
+  `UPSTREAM_AUTH=exchange` it trades it at the authorization server for a token of your API (RFC 8693) and calls the API with that one.
+- It was run against Keycloak only. Setup, variables and error cases: [`docs/oauth.md`](docs/oauth.md).
+- `GATEWAY_AUTH=static` maps gateway bearer tokens to upstream `Authorization` values (`UPSTREAM_CREDENTIALS`). It is for development and
+  tests. With neither, no credential is sent to the API.
+
+## Configuration
+
+Environment variables. Defaults are those of `.env` and `config/services.yaml`.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `UPSTREAM_BASE_URL` | `https://localhost` | The API. Requests to any other origin are refused. |
+| `UPSTREAM_ACCEPT` | empty (negotiate) | `Accept` header sent to the API, to pin a format: `application/ld+json`, `application/prs.hal-forms+json`, `application/json`, `application/vnd.api+json`. |
+| `OPENAPI_DOCUMENT_URL` | empty | OpenAPI document to use when the API's answers do not link one. |
+| `UPSTREAM_TLS_VERIFY` | `true` | `false` only for a local API with a self-signed certificate (`.env.dev` and `.env.test` set it). |
+| `MCP_LEGACY_DISCOVERY_MODE` | `dynamic` | What clients older than MCP 2026-07-28 get: `static` (the two tools), or `dynamic`, `groups`, `flat`. Newer clients always get `static`. |
+| `MCP_ALLOWED_HOSTS` | empty | Host names the endpoint may be reached under, comma separated, besides `localhost`, `127.0.0.1` and `[::1]`. Under any other host every request is answered 403, unless `OAUTH_RESOURCE` names that host. |
+| `MCP_CORS_ALLOW_ORIGIN` | empty (no CORS) | Origins a browser-based client may call from, comma separated and exact, or `*`. |
+| `GATEWAY_AUTH` | empty | `none`, `static` or `oauth`. Empty: `static` when `UPSTREAM_CREDENTIALS` holds something, else `none`. |
+| `UPSTREAM_CREDENTIALS` | `{}` | JSON map of gateway bearer token to upstream `Authorization` value, for `static`. |
+| `OAUTH_*`, `UPSTREAM_AUTH`, `UPSTREAM_AUDIENCE`, … | | See [`docs/oauth.md`](docs/oauth.md). |
+
+Every setting is documented in [`config/services.yaml`](config/services.yaml). A wrong combination of the authentication settings stops the
+application at boot, and so does a variable still set under a former name (`HYDRA_API_BASE_URL`, `HYDRA_LEGACY_DISCOVERY`).
+
+## Status and limits
+
+- Unreleased: no version has been tagged, and names may still change.
+- One API per deployment. There is no multi-tenant mode.
+- OAuth was run against Keycloak 26.8.2 and no other authorization server.
+- With OpenAPI and JSON:API the agent is told what exists, not what is allowed now (see "blind" above).
+- The two tools are the supported mode. `dynamic`, `groups` and `flat` are earlier designs kept for comparison, and they only read Hydra.
+- No notification bus is configured: a `subscriptions/listen` request (2026-07-28) is acknowledged and completed at once, nothing is ever
+  published on it.
+- Three requirements of `composer.json` are temporary pins for mcp/sdk 0.10:
+  - `api-platform/core` at `dev-feat/mcp-sdk-0.10 as 5.0.x-dev`, from `https://github.com/soyuka/core`, until
+    [api-platform/core#8959](https://github.com/api-platform/core/pull/8959) is merged and released; the `repositories` entry goes with it.
+  - `symfony/mcp-bundle` at `dev-main#868f7bc`, until a tag of the bundle requires `mcp/sdk ^0.10`.
+  - `mcp/sdk` at `^0.10` stays; the two pins above only exist to allow it.
 
 ## Development
 
-```bash
-vendor/bin/php-cs-fixer fix                                # coding standard (.php-cs-fixer.dist.php)
-bin/console cache:warmup --env=test                        # the container PHPStan reads
-vendor/bin/phpstan analyse                                 # level 6 on src/ and tests/ (phpstan.dist.neon)
-vendor/bin/phpunit tests/Mcp/QueryStringTest.php           # one test file
-vendor/bin/phpunit --exclude-group live                    # everything that needs no upstream API
-node --test "eval/**/*.test.mjs"                           # the eval harness
+PHP 8.4 or later and Composer; Node for the evaluation harness.
+
+```console
+composer install
+vendor/bin/php-cs-fixer fix                          # coding standard
+bin/console cache:warmup --env=test                  # the container PHPStan reads
+vendor/bin/phpstan analyse                           # level 6, src/ and tests/
+vendor/bin/phpunit tests/Mcp/QueryStringTest.php     # one test file
+vendor/bin/phpunit --exclude-group live              # everything that needs no API
+node --test "eval/**/*.test.mjs"                     # the evaluation harness's own tests
 ```
 
-The tests of the group `live` (12 tests of `tests/Functional/McpEndpointTest.php`) read and write a running
-[API Platform demo](https://github.com/api-platform/demo) at `https://localhost` (`.env.test`), with its fixtures loaded. The seeded fixtures
-are on the branch the workflow names (`DEMO_REPOSITORY`, `DEMO_REF`):
+The 12 tests of the group `live` (in `tests/Functional/McpEndpointTest.php`) read and write a running demo API at `https://localhost`: the
+`gateway-eval` branch of `soyuka/demo`, with its fixtures loaded. CI (`.github/workflows/ci.yml`) starts it and runs them on every push,
+along with the commands above and the Keycloak example.
 
-```bash
-# in the demo
-docker compose up --wait
-docker compose exec -T -e FIXTURES_SEED=42 -e FOUNDRY_FAKER_SEED=42 -e FIXTURES_BOOK_LIMIT=75 php bin/console doctrine:fixtures:load --no-interaction
-# in the gateway
-vendor/bin/phpunit --group live
-```
+`eval/` holds a harness that runs a fixed set of tasks through agent CLIs against the gateway and grades the resulting state of the API.
+See [`eval/README.md`](eval/README.md).
 
-Three requirements of `composer.json` are temporary pins for mcp/sdk 0.10, to be put back on tagged releases:
+[`AGENTS.md`](AGENTS.md) describes the architecture, component by component.
 
-- `api-platform/core` at `dev-feat/mcp-sdk-0.10 as 5.0.x-dev`, from the `https://github.com/soyuka/core` repository: until
-  [api-platform/core#8959](https://github.com/api-platform/core/pull/8959) is merged and released, then `^5.0.x` and the `repositories` entry goes away.
-- `symfony/mcp-bundle` at `dev-main#868f7bc`: until a tag of the bundle requires `mcp/sdk ^0.10`.
-- `mcp/sdk` at `^0.10`: stays, the two pins above only exist to allow it.
+## License and credits
 
-CI (`.github/workflows/ci.yml`) runs the first five commands on every push; the live tests only run when the workflow is started by hand.
+MIT, see [`LICENSE`](LICENSE).
 
-## Experiment
-
-The reproducible benchmark (19 tasks, 4 tiers, two models, *k*=3 runs, two conditions) lives
-in [`eval/`](eval/). See [`eval/README.md`](eval/README.md) for the runner and
-[`EVAL_PROTOCOL.md`](EVAL_PROTOCOL.md) for the protocol.
-
-```bash
-node eval/run.mjs --condition=A --tier=1 --runs=3   # Hydra gateway
-node eval/run.mjs --condition=B --tier=1 --runs=3   # OpenAPI baseline
-node eval/analyze.mjs                               # aggregate results
-```
-
-## Stack
-
-PHP 8.4 · Symfony 8.0 · API Platform 4.3 · `symfony/mcp-bundle` · FrankenPHP (Caddy) ·
-`sweetrdf/json-ld`. No database — a stateless gateway (session state is file-based).
+Ovid is published by Tilia.coop. It is built on [API Platform](https://api-platform.com) and the MCP PHP SDK (`mcp/sdk`), and started as a
+Hydra-only bridge: the paper about that first version is in [`paper/`](paper/).
