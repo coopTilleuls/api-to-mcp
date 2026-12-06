@@ -16,7 +16,7 @@ use App\Mcp\Groups\ToolGroups;
 use App\Mcp\HydraResponseParser;
 use App\Mcp\RestoringRegistryDecorator;
 use App\Mcp\StoredAffordance;
-use Mcp\Capability\Registry;
+use Mcp\Server\Capability\Registry;
 use Mcp\Server\Session\Session;
 use Mcp\Server\Session\SessionStoreInterface;
 use PHPUnit\Framework\TestCase;

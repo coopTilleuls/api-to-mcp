@@ -6,9 +6,7 @@ namespace App;
 
 use App\Http\CorsPolicy;
 use App\Mcp\AllowedHosts;
-use App\Mcp\EmptyObjectSchemaValidator;
 use App\Mcp\Groups\GroupsExtension;
-use App\Mcp\ListenStreamWithoutBusPass;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Container;
@@ -38,8 +36,6 @@ class Kernel extends BaseKernel implements CompilerPassInterface
 
     public function process(ContainerBuilder $container): void
     {
-        (new ListenStreamWithoutBusPass())->process($container);
-
         $container->getDefinition('mcp.server.default.builder')
             ->addMethodCall('enableExtension', [new Definition(GroupsExtension::class)])
         ;
@@ -52,10 +48,6 @@ class Kernel extends BaseKernel implements CompilerPassInterface
         // The transport refuses a foreign Origin (DNS rebinding protection) unless it is one a browser may call from.
         $container->getDefinition('mcp.server.default.middleware_factory')
             ->replaceArgument(1, (new Definition('array'))->setFactory([new Reference(CorsPolicy::class), 'origins']))
-        ;
-
-        $container->getDefinition('api_platform.mcp.handler')
-            ->setArgument('$schemaValidator', new Reference(EmptyObjectSchemaValidator::class))
         ;
     }
 }

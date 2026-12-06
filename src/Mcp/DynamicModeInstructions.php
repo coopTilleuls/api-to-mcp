@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Mcp;
 
-use Mcp\Event\ResponseEvent;
 use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Result\InitializeResult;
+use Mcp\Server\Event\ResponseEvent;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 

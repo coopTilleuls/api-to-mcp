@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Eval;
 
-use Mcp\Event\ErrorEvent;
-use Mcp\Event\RequestEvent;
-use Mcp\Event\ResponseEvent;
 use Mcp\Schema\Request\CallToolRequest;
 use Mcp\Schema\Request\InitializeRequest;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\Result\ListToolsResult;
+use Mcp\Server\Event\ErrorEvent;
+use Mcp\Server\Event\RequestEvent;
+use Mcp\Server\Event\ResponseEvent;
+use Mcp\Server\Session\SessionInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 /**
@@ -121,7 +122,7 @@ final class McpEvalLogger
         $this->write($sessionId, $entry);
     }
 
-    private function resolveClientName(string $sessionId, \Mcp\Server\Session\SessionInterface $session): string
+    private function resolveClientName(string $sessionId, SessionInterface $session): string
     {
         if (isset($this->clientNames[$sessionId])) {
             return $this->clientNames[$sessionId];

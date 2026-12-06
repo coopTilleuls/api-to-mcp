@@ -34,7 +34,7 @@ final class OAuthTokenExchangeTest extends WebTestCase
         'UPSTREAM_AUTH' => 'exchange', 'OAUTH_CLIENT_ID' => 'hydra-gateway', 'OAUTH_CLIENT_SECRET' => self::CLIENT_SECRET, 'UPSTREAM_AUDIENCE' => 'api-platform',
     ];
     private const array READ_BOOK = ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books/1']];
-    private const array PUBLISH_BOOK = ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/books/1', 'action' => 'publish', 'payload' => []]];
+    private const array PUBLISH_BOOK = ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/books/1', 'action' => 'publish']];
 
     private static JWK $key;
 

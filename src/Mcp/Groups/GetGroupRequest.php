@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Groups;
 
-use Mcp\Exception\InvalidArgumentException;
+use Mcp\Schema\Exception\InvalidArgumentException;
 use Mcp\Schema\JsonRpc\Request;
 
 final class GetGroupRequest extends Request

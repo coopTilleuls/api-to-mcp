@@ -47,11 +47,14 @@ class McpEndpointTest extends WebTestCase
      *
      * @return array<string, mixed>
      */
-    private function jsonRpc(?string $sessionId, int $id, string $method, array $params = []): array
+    private function jsonRpc(?string $sessionId, int $id, string $method, array $params = [], ?string $authorization = null): array
     {
         $headers = ['CONTENT_TYPE' => 'application/json'];
         if (null !== $sessionId) {
             $headers['HTTP_MCP_SESSION_ID'] = $sessionId;
+        }
+        if (null !== $authorization) {
+            $headers['HTTP_AUTHORIZATION'] = $authorization;
         }
 
         $this->browser->request('POST', '/mcp', [], [], $headers, json_encode([
@@ -146,9 +149,12 @@ class McpEndpointTest extends WebTestCase
      *
      * @param array<string, mixed> $capabilities
      */
-    private function initializeSession(array $capabilities = []): string
+    private function initializeSession(array $capabilities = [], ?string $authorization = null): string
     {
         $headers = ['CONTENT_TYPE' => 'application/json'];
+        if (null !== $authorization) {
+            $headers['HTTP_AUTHORIZATION'] = $authorization;
+        }
 
         $this->browser->request('POST', '/mcp', [], [], $headers, json_encode([
             'jsonrpc' => '2.0',
@@ -1216,6 +1222,27 @@ class McpEndpointTest extends WebTestCase
         $this->assertArrayHasKey('result', $read, json_encode($read));
         $this->assertNotSame([], $calls);
         $this->assertSame([null], array_values(array_unique(array_column($calls, 2))));
+    }
+
+    public function testLegacySessionOnlyServesTheGatewayTokenThatOpenedIt(): void
+    {
+        $calls = [];
+        $this->gatewayWithCredentials($calls);
+        $adminSession = $this->initializeSession(authorization: 'Bearer gw-admin');
+        $anonymousSession = $this->initializeSession();
+
+        $this->jsonRpc($adminSession, 1, 'tools/list', authorization: 'Bearer gw-reader');
+        $this->assertSame(404, $this->browser->getResponse()->getStatusCode(), 'Another gateway token must not reach the session');
+
+        $this->jsonRpc($adminSession, 2, 'tools/list');
+        $this->assertSame(404, $this->browser->getResponse()->getStatusCode(), 'A caller without a token must not reach the session of a token');
+
+        $this->jsonRpc($anonymousSession, 3, 'tools/list', authorization: 'Bearer gw-reader');
+        $this->assertSame(404, $this->browser->getResponse()->getStatusCode(), 'A token must not reach the session opened without one');
+
+        $listed = $this->jsonRpc($adminSession, 4, 'tools/list', authorization: 'Bearer gw-admin');
+        $this->assertSame(200, $this->browser->getResponse()->getStatusCode());
+        $this->assertArrayHasKey('result', $listed, json_encode($listed));
     }
 
     public function testApiDocumentationIsNotSharedBetweenCallers(): void

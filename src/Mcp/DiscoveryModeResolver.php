@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Mcp;
 
 use App\Mcp\Groups\GroupsExtension;
-use Mcp\Event\RequestEvent;
 use Mcp\Schema\JsonRpc\Request;
+use Mcp\Server\Event\RequestEvent;
 use Mcp\Server\Session\SessionInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http;
 
+use Mcp\Server\Transport\StreamableHttpTransport;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,6 +26,9 @@ final readonly class GatewayTokenListener
 
         $token = $this->credentials->callerToken();
         if (null !== $token && $this->credentials->knows($token)) {
+            // No firewall here, so no Symfony user: without this a legacy session would serve every gateway token.
+            $request->attributes->set(StreamableHttpTransport::PRINCIPAL_ATTRIBUTE, 'gateway-token:' . hash('sha256', $token));
+
             return;
         }
 

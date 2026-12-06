@@ -29,9 +29,4 @@ final class GroupsExtension implements ExtensionInterface
     {
         return [ListGroupsRequest::class, GetGroupRequest::class];
     }
-
-    public function getRequestHandlers(): iterable
-    {
-        return [];
-    }
 }

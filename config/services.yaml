@@ -84,7 +84,7 @@ services:
         arguments:
             $inner: '@.inner'
 
-    Mcp\Capability\RegistryInterface: '@mcp.server.default.registry'
+    Mcp\Server\Capability\RegistryInterface: '@mcp.server.default.registry'
 
     App\Auth\GatewayAuthConfig:
         public: true

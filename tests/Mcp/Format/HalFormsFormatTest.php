@@ -8,7 +8,7 @@ use App\Mcp\DescribedResource;
 use App\Mcp\Format\HalFormsFormat;
 use App\Mcp\ResourceAction;
 use App\Mcp\ResourceLink;
-use Mcp\Capability\Discovery\SchemaValidator;
+use Mcp\Server\Capability\Discovery\SchemaValidator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;

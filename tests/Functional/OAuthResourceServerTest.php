@@ -268,6 +268,23 @@ final class OAuthResourceServerTest extends WebTestCase
         $this->assertStringNotContainsString($token, print_r($caller, true) . var_export($caller->__debugInfo(), true));
     }
 
+    public function testALegacySessionOnlyServesTheSubjectThatOpenedIt(): void
+    {
+        $headers = ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json, text/event-stream'];
+        $initialize = ['jsonrpc' => '2.0', 'id' => 0, 'method' => 'initialize', 'params' => ['protocolVersion' => '2025-06-18', 'capabilities' => new \stdClass(), 'clientInfo' => ['name' => 'phpunit-test', 'version' => '1.0']]];
+        $this->browser->request('POST', '/mcp', [], [], $headers + ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->token(['jti' => 'a1'])], json_encode($initialize, \JSON_THROW_ON_ERROR));
+        $session = $this->browser->getResponse()->headers->get('Mcp-Session-Id');
+        $this->assertNotNull($session);
+
+        $statuses = [];
+        foreach ([$this->token(['sub' => 'bob']), $this->token(['jti' => 'a2'])] as $token) {
+            $this->browser->request('POST', '/mcp', [], [], $headers + ['HTTP_AUTHORIZATION' => 'Bearer ' . $token, 'HTTP_MCP_SESSION_ID' => $session], json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], \JSON_THROW_ON_ERROR));
+            $statuses[] = $this->browser->getResponse()->getStatusCode();
+        }
+
+        $this->assertSame([404, 200], $statuses);
+    }
+
     public function testApiDocumentationIsCachedPerSubjectNotPerToken(): void
     {
         $tokens = [$this->token(['jti' => 'a1']), $this->token(['sub' => 'bob']), $this->token(['jti' => 'a2', 'exp' => time() + 900])];
@@ -312,7 +329,7 @@ final class OAuthResourceServerTest extends WebTestCase
         $this->assertSame(['Origin'], $response->getVary());
         $this->assertSame('GET, POST, DELETE', $response->headers->get('Access-Control-Allow-Methods'));
         $this->assertSame('Accept, Authorization, Content-Type, Last-Event-ID, Mcp-Protocol-Version, Mcp-Session-Id, Mcp-Method, Mcp-Name, mcp-param-uri', $response->headers->get('Access-Control-Allow-Headers'));
-        $this->assertSame('Mcp-Session-Id, WWW-Authenticate', $response->headers->get('Access-Control-Expose-Headers'));
+        $this->assertSame('Mcp-Session-Id, WWW-Authenticate, Retry-After', $response->headers->get('Access-Control-Expose-Headers'));
         $this->assertSame('600', $response->headers->get('Access-Control-Max-Age'));
         $this->assertFalse($response->headers->has('Access-Control-Allow-Credentials'));
         $this->assertFalse($response->headers->has('WWW-Authenticate'));
@@ -365,7 +382,7 @@ final class OAuthResourceServerTest extends WebTestCase
         $this->assertSame(200, $this->browser->getResponse()->getStatusCode());
         $this->assertFalse($result['result']['isError'] ?? false);
         $this->assertGrantedTo('https://app.example.com');
-        $this->assertSame('Mcp-Session-Id, WWW-Authenticate', $this->browser->getResponse()->headers->get('Access-Control-Expose-Headers'));
+        $this->assertSame('Mcp-Session-Id, WWW-Authenticate, Retry-After', $this->browser->getResponse()->headers->get('Access-Control-Expose-Headers'));
 
         $this->identityProviderDown = true;
         self::getContainer()->get('cache.app')->clear();

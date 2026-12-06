@@ -11,7 +11,7 @@ use App\Mcp\Format\OpenApiFormat;
 use App\Mcp\OperationDescription;
 use App\Mcp\ResourceAction;
 use App\Mcp\ResourceLink;
-use Mcp\Capability\Discovery\SchemaValidator;
+use Mcp\Server\Capability\Discovery\SchemaValidator;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;

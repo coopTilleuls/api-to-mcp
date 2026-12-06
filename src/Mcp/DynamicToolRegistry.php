@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Mcp;
 
-use Mcp\Capability\RegistryInterface;
 use Mcp\Schema\Tool;
+use Mcp\Server\Capability\RegistryInterface;
 use Mcp\Server\Session\SessionInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;

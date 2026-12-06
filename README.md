@@ -58,8 +58,8 @@ docker compose exec php bash  # shell into the container
 The MCP endpoint is `POST /mcp` (HTTP transport) or stdio. Point it at an upstream Hydra API
 with `HYDRA_API_BASE_URL` (default: `https://localhost`).
 
-No notification bus is configured, so a `subscriptions/listen` request (2026-07-28) is acknowledged and completed at once
-instead of holding a worker for the stream lifetime: a client may reconnect, nothing is ever published on these streams.
+No notification bus is configured, so the SDK (mcp/sdk 0.10 and later) acknowledges a `subscriptions/listen` request (2026-07-28)
+and completes it at once instead of holding a worker: a client may reconnect, nothing is ever published on these streams.
 
 ## Tests
 
@@ -90,6 +90,13 @@ docker compose exec -T -e FIXTURES_SEED=42 -e FOUNDRY_FAKER_SEED=42 -e FIXTURES_
 # in the gateway
 vendor/bin/phpunit --group live
 ```
+
+Three requirements of `composer.json` are temporary pins for mcp/sdk 0.10, to be put back on tagged releases:
+
+- `api-platform/core` at `dev-feat/mcp-sdk-0.10 as 5.0.x-dev`, from the `https://github.com/soyuka/core` repository: until
+  [api-platform/core#8959](https://github.com/api-platform/core/pull/8959) is merged and released, then `^5.0.x` and the `repositories` entry goes away.
+- `symfony/mcp-bundle` at `dev-main#868f7bc`: until a tag of the bundle requires `mcp/sdk ^0.10`.
+- `mcp/sdk` at `^0.10`: stays, the two pins above only exist to allow it.
 
 CI (`.github/workflows/ci.yml`) runs the first five commands on every push; the live tests only run when the workflow is started by hand.
 
