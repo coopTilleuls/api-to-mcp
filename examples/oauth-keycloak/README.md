@@ -89,8 +89,75 @@ With real host names and TLS none of this is needed: give Keycloak its public UR
 Step 8 also expects a caller whose exchanged token is cached to be served while Keycloak is down. That cache is per FrankenPHP worker; the check passes
 because sequential requests land on the same worker.
 
-## Not covered
+## With a real MCP client
 
-A real MCP client doing the browser login (authorization code with PKCE) against `mcp-client` has not been run. Only this was checked with curl: the
-authorization endpoint shows the login page for `http://localhost:<port>/…` and `http://127.0.0.1:<port>/…` redirect URIs, refuses other hosts, and
-refuses a request without `code_challenge_method`.
+Run on 2026-12-06 against this stack, with the realm as imported. The browser was a real one; nothing was sent to a model.
+
+Both clients below use the pre-registered public client `mcp-client`. Give them the URL exactly as `OAUTH_RESOURCE` spells it
+(`http://localhost:28481/mcp`, not `127.0.0.1`): it is the `resource` of the metadata document whatever host the request came by.
+
+**MCP Inspector 2.18.0** (`@modelcontextprotocol/inspector`, TypeScript SDK client 2.4.0), CLI mode:
+
+```console
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://localhost:28481/mcp --client-id mcp-client --protocol-era modern --oauth-debug --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://localhost:28481/mcp --client-id mcp-client --protocol-era modern \
+  --method tools/call --tool-name read_api_resource --tool-arg uri=/books/1
+```
+
+The first command gets the 401, reads `/.well-known/oauth-protected-resource/mcp`, then the metadata of the realm
+(`/.well-known/oauth-authorization-server/realms/gateway-demo`), and opens the Keycloak login with `code_challenge_method=S256`,
+`redirect_uri=http://127.0.0.1:6276/oauth/callback` and `resource=http://localhost:28481/mcp`. After the login as `alice` it received the callback,
+got the token and listed the two tools. The second one reuses the stored token: `/books/1` with the `publish` action for `alice`, without it for `bob`.
+The Inspector spoke MCP 2026-07-28 (`--protocol-era modern`); with `--protocol-era legacy` and the same token it negotiated 2025-11-25 with a session
+and the call succeeded too.
+
+The web UI of the Inspector worked the same way, with the client id in a config file (`npx @modelcontextprotocol/inspector@2.18.0 --web --config inspector.json`):
+
+```json
+{"mcpServers": {"gateway-demo": {"type": "http", "url": "http://localhost:28481/mcp", "protocolEra": "modern", "oauth": {"clientId": "mcp-client"}}}}
+```
+
+It showed "Connected, MCP 2026-07-28" after the login as `bob`. Its requests to the gateway come from its Node backend, not from the page, so it
+needs no `MCP_CORS_ALLOW_ORIGIN`. Tools were not called from the web UI itself, only from the CLI with the token the web UI stored.
+
+**Claude Code 2.1.332**:
+
+```console
+claude mcp add --transport http --client-id mcp-client --callback-port 33418 gateway-demo http://localhost:28481/mcp
+claude mcp login gateway-demo --no-browser
+claude mcp list
+```
+
+`--no-browser` prints the authorization URL instead of opening it; the URL was then opened in a browser, which was sent back to
+`http://localhost:33418/callback`.
+
+`claude mcp list` says "Needs authentication" before the login and "Connected" after it; the gateway log shows `server/discover` and `tools/list`
+in MCP 2026-07-28 with the token. No prompt was sent, so no tool was called through Claude Code.
+
+### What does not work with this realm
+
+A client that registers itself is refused by Keycloak 26.8.2 as imported here:
+
+- Dynamic client registration (what the Inspector does without `--client-id`): 403 `insufficient_scope`,
+  "Policy 'Trusted Hosts' rejected request to client-registration service. Details: Host not trusted." Changed through the admin API on the running stack, not in
+  `realm.json`, it worked end to end with two changes. First the "Trusted Hosts" policy of anonymous registration: "Host Sending Client Registration
+  Request Must Match" off (the request reaches Keycloak from the address of the Docker bridge) and `localhost`, `127.0.0.1`, `github.com` as
+  trusted hosts (the redirect URI and the `client_uri` the Inspector declares). Then a client scope carrying the `hydra-gateway` audience mapper,
+  made a realm default: without it the registered client gets a token without the gateway audience, and the gateway answers 401 `invalid_token`.
+  Keycloak then asks the user for consent on each new client. This is not in `realm.json`: it lets anyone who reaches Keycloak register a client.
+- Client ID Metadata Documents: the metadata of the realm does not announce `client_id_metadata_document_supported`, and a URL as `client_id`
+  answers "Client not found". With `KC_FEATURES=cimd` (experimental in 26.8.2) the flag is announced; a client policy with the
+  `client-id-metadata-document` executor is still needed. Not tried further: Keycloak must fetch the document from an HTTPS URL.
+
+Keycloak ignores the `resource` parameter: the audience comes from the mapper of `mcp-client`, whatever `resource` says, another host included.
+With `KC_FEATURES=resource-indicators` (experimental) and the attribute `resource_url` on the `hydra-gateway` client, the token carries
+`aud: http://localhost:28481/mcp` and another `resource` is refused with `invalid_target`, but Keycloak then refuses the token exchange and the
+introspection of the gateway ("Client is not within the token audience"). The example keeps the feature off.
+
+A client that asks for `scope=offline_access` (the realm announces it in `scopes_supported`) gets the login, then
+`400 {"error":"not_allowed","error_description":"Offline tokens not allowed for the user or client"}` at the token endpoint: the two users do not
+have the `offline_access` role. Seen with curl; neither client above asked for it.
+
+Not run: the example clients of the TypeScript and Python SDKs (they only register dynamically or with a metadata document), an MCP client
+running in a page, and a tool call made by a model. For a page, only this was checked, with `MCP_CORS_ALLOW_ORIGIN=http://127.0.0.1:6274` added to
+the gateway for the time of the test: a `fetch` from a page of that origin could read the `WWW-Authenticate` of the 401, and got `tools/list` with a token.
