@@ -43,6 +43,7 @@ Everything below was run against Keycloak 26.8.2 with `examples/oauth-keycloak` 
 | `UPSTREAM_SCOPE` | no | Scopes asked for the exchanged token, space separated. Not tested here. |
 | `OAUTH_TOKEN_ENDPOINT` | no | Token endpoint, when it is not the one of the discovery document. Not tested here. |
 | `OAUTH_INTROSPECTION_ENDPOINT` | no | Introspection endpoint (RFC 7662), when it is not the `introspection_endpoint` of the discovery document. Only with `exchange`; `https` when the issuer is. Not tested against Keycloak, which was run with the discovered one. |
+| `MCP_ALLOWED_HOSTS` | no | Host names, comma separated, without scheme or port, the endpoint may be reached under, besides `localhost`, `127.0.0.1` and `[::1]`. The host of `OAUTH_RESOURCE` is always accepted, so it is only needed for another name (a second domain, an internal one). |
 | `HYDRA_API_BASE_URL` | yes | Your API. Not specific to OAuth. |
 
 `UPSTREAM_CREDENTIALS` must stay empty in `oauth` mode. Keep the Symfony profiler off: it would store the exchange request, which holds the
@@ -150,6 +151,12 @@ At boot, a contradictory configuration stops the application with a message that
 - `UPSTREAM_AUTH=exchange trades the token of an OAuth caller, and the gateway runs in "static" mode …`
 
 These four were produced with `bin/console` inside the container. How a FrankenPHP worker reports them over HTTP was not tested.
+
+## Host header
+
+The MCP transport answers `403 Forbidden: Invalid Host header.` to a request whose `Host` is not `localhost`, `127.0.0.1` or `[::1]` (DNS rebinding protection). In `oauth` mode the host of `OAUTH_RESOURCE` is accepted too, so a correctly configured deployment needs nothing more.
+`MCP_ALLOWED_HOSTS` adds other names, comma separated, host name only: an entry with a scheme, a port, a path or `*` stops the boot with a message. The protection cannot be turned off, and the local names stay accepted for health checks.
+The port of the request is ignored. Behind a proxy, the `Host` header it forwards must be the public one (or a listed one). Tested with the functional tests only.
 
 ## Browser-based clients
 

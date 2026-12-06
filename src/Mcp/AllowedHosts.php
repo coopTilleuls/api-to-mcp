@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Mcp;
+
+use App\Auth\AuthMode;
+use App\Auth\GatewayAuthConfig;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+
+/**
+ * The Host headers the MCP transport accepts (DNS rebinding protection): the loopback names, MCP_ALLOWED_HOSTS and, in oauth mode, the host of OAUTH_RESOURCE.
+ */
+final readonly class AllowedHosts
+{
+    private const array LOOPBACK = ['localhost', '127.0.0.1', '[::1]'];
+
+    /** @var list<string> */
+    private array $hosts;
+
+    public function __construct(
+        #[Autowire(env: 'MCP_ALLOWED_HOSTS')]
+        string $setting,
+        GatewayAuthConfig $auth,
+    ) {
+        $hosts = self::LOOPBACK;
+        foreach (explode(',', $setting) as $entry) {
+            if ('' === $entry = strtolower(trim($entry))) {
+                continue;
+            }
+            if (!preg_match('/^(?:[a-z0-9_]+(?:-+[a-z0-9_]+)*)(?:\.[a-z0-9_]+(?:-+[a-z0-9_]+)*)*$|^\[[0-9a-f:.]+\]$/', $entry)) {
+                throw new \InvalidArgumentException(\sprintf('MCP_ALLOWED_HOSTS lists host names only, without scheme, port or path (gateway.example.com); "%s" given.', $entry));
+            }
+            $hosts[] = $entry;
+        }
+        if (AuthMode::OAuth === $auth->mode) {
+            $hosts[] = $auth->resource()->host();
+        }
+
+        $this->hosts = array_values(array_unique($hosts));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function hosts(): array
+    {
+        return $this->hosts;
+    }
+}

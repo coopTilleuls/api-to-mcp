@@ -59,6 +59,9 @@ parameters:
     # Empty: no CORS answer, a cross-origin script cannot use the endpoint. Set: the preflight of a listed origin is answered without a token,
     # every answer to it carries Access-Control-Allow-Origin, and the transport accepts its Origin header. Access-Control-Allow-Credentials is never sent.
     env(MCP_CORS_ALLOW_ORIGIN): ''
+    # Host names, comma separated, without scheme or port (gateway.example.com), the MCP endpoint may be reached under, besides localhost, 127.0.0.1 and [::1].
+    # Without the public host name of the gateway here, every MCP request to it is refused with 403 "Invalid Host header". In oauth mode the host of OAUTH_RESOURCE is added.
+    env(MCP_ALLOWED_HOSTS): ''
 
 services:
     # default configuration for services in *this* file
@@ -116,6 +119,13 @@ services:
     app.oauth.token_introspection:
         class: App\Security\TokenIntrospectionClient
         factory: ['@App\Auth\UpstreamTokenExchangeFactory', 'createIntrospection']
+
+    app.allowed_hosts.boot_check:
+        class: App\Mcp\AllowedHosts
+        public: true
+        shared: false
+        arguments:
+            $auth: '@app.auth_config.boot_check'
 
     # Built and thrown away by the kernel at boot, so a wrong combination stops the application instead of the first request.
     app.auth_config.boot_check:

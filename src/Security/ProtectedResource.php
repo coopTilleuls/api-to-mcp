@@ -12,6 +12,7 @@ final readonly class ProtectedResource
     private const string WELL_KNOWN = '/.well-known/oauth-protected-resource';
 
     private string $origin;
+    private string $host;
     private string $path;
 
     public function __construct(public string $uri)
@@ -21,8 +22,14 @@ final readonly class ProtectedResource
             throw new \InvalidArgumentException(\sprintf('"%s" is not an absolute http(s) URI without a query or a fragment.', $uri));
         }
 
+        $this->host = strtolower($parts['host']);
         $this->origin = $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
         $this->path = rtrim($parts['path'] ?? '', '/');
+    }
+
+    public function host(): string
+    {
+        return $this->host;
     }
 
     public function metadataPath(): string

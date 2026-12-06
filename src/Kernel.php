@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Http\CorsPolicy;
+use App\Mcp\AllowedHosts;
 use App\Mcp\EmptyObjectSchemaValidator;
 use App\Mcp\Groups\GroupsExtension;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
@@ -27,6 +28,7 @@ class Kernel extends BaseKernel implements CompilerPassInterface
         }
 
         $this->container->get('app.auth_config.boot_check');
+        $this->container->get('app.allowed_hosts.boot_check');
         // The check must not freeze the variables it read: services resolve them when they are first built.
         $this->container->resetEnvCache();
     }
@@ -35,6 +37,10 @@ class Kernel extends BaseKernel implements CompilerPassInterface
     {
         $container->getDefinition('mcp.server.default.builder')
             ->addMethodCall('enableExtension', [new Definition(GroupsExtension::class)]);
+
+        // The transport refuses a foreign Host (DNS rebinding protection) unless it is localhost, MCP_ALLOWED_HOSTS or the host of OAUTH_RESOURCE.
+        $container->getDefinition('mcp.server.default.middleware_factory')
+            ->replaceArgument(0, (new Definition('array'))->setFactory([new Reference(AllowedHosts::class), 'hosts']));
 
         // The transport refuses a foreign Origin (DNS rebinding protection) unless it is one a browser may call from.
         $container->getDefinition('mcp.server.default.middleware_factory')

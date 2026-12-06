@@ -38,6 +38,7 @@ final class OAuthResourceServerTest extends WebTestCase
     private array $upstreamRequests = [];
     private bool $identityProviderDown = false;
     private ?string $origin = null;
+    private ?string $host = null;
 
     public static function setUpBeforeClass(): void
     {
@@ -131,6 +132,27 @@ final class OAuthResourceServerTest extends WebTestCase
 
         $this->assertSame(401, $this->browser->getResponse()->getStatusCode());
         $this->assertSame(self::CHALLENGE, $this->browser->getResponse()->headers->get('WWW-Authenticate'));
+    }
+
+    public function testTheHostOfTheResourceIsAcceptedWithoutAnyHostSetting(): void
+    {
+        $this->host = 'gw.example.com';
+
+        $this->rpc('tools/list', authorization: 'Bearer '.$this->token());
+        $this->assertSame(200, $this->browser->getResponse()->getStatusCode());
+
+        $this->host = 'localhost';
+        $this->rpc('tools/list', authorization: 'Bearer '.$this->token());
+        $this->assertSame(200, $this->browser->getResponse()->getStatusCode());
+    }
+
+    public function testAnotherHostIsStillRefusedInOAuthMode(): void
+    {
+        $this->host = 'evil.example.net';
+
+        $this->rpc('tools/list', authorization: 'Bearer '.$this->token());
+
+        $this->assertSame(403, $this->browser->getResponse()->getStatusCode());
     }
 
     public function testAValidTokenReachesTheTools(): void
@@ -499,6 +521,9 @@ final class OAuthResourceServerTest extends WebTestCase
         }
         if (null !== $this->origin) {
             $headers['HTTP_ORIGIN'] = $this->origin;
+        }
+        if (null !== $this->host) {
+            $headers['HTTP_HOST'] = $this->host;
         }
 
         $this->browser->request('POST', '/mcp', [], [], $headers, json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $params], \JSON_THROW_ON_ERROR));
