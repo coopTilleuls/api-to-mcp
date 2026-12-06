@@ -9,7 +9,8 @@ export IMAGES_PREFIX="${IMAGES_PREFIX:-$P-}"
 BASE="-p $P -f compose.yaml -f compose.prod.yaml -f bench/compose.bench.yaml"
 mkdir -p bench/results && chmod 777 bench/results
 
-while read -r name arm listeners resources changes change_rate call_rate; do
+# On descriptor 3: docker compose reads the standard input.
+while read -r name arm listeners resources changes change_rate call_rate <&3; do
     case "$name" in ''|'#'*) continue ;; esac
     F="$BASE"; delegation=0
     case "$arm" in
@@ -40,7 +41,7 @@ while read -r name arm listeners resources changes change_rate call_rate; do
     wait
     docker compose $F logs php 2>&1 | grep -c '"level":"error"' > "bench/results/$name.caddy-errors.txt"
     cat "bench/results/$name.json"
-done < "$1"
+done 3< "$1"
 
 docker compose $BASE down -v
 echo "== done $(date -u +%FT%TZ)"
