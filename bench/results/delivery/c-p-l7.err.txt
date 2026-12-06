@@ -1,0 +1,4 @@
+ Container gwdeliver-php-1 Running 
+ Container gwdeliver-loadgen-run-a1033f44132d Creating 
+ Container gwdeliver-loadgen-run-a1033f44132d Created 
+settled: 7 of 7 acknowledged

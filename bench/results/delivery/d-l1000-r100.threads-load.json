@@ -1,0 +1,122 @@
+{
+    "ThreadDebugStates": [
+        {
+            "Index": 0,
+            "Name": "Regular PHP Thread",
+            "State": "ready",
+            "IsWaiting": true,
+            "IsBusy": false,
+            "WaitingSinceMilliseconds": 23433,
+            "CurrentURI": "",
+            "CurrentMethod": "",
+            "RequestStartedAt": 0,
+            "RequestCount": 0,
+            "MemoryUsage": 0
+        },
+        {
+            "Index": 1,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": true,
+            "IsBusy": false,
+            "WaitingSinceMilliseconds": 96,
+            "CurrentURI": "",
+            "CurrentMethod": "",
+            "RequestStartedAt": 0,
+            "RequestCount": 731,
+            "MemoryUsage": 1549168
+        },
+        {
+            "Index": 2,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": true,
+            "IsBusy": false,
+            "WaitingSinceMilliseconds": 12733,
+            "CurrentURI": "",
+            "CurrentMethod": "",
+            "RequestStartedAt": 0,
+            "RequestCount": 741,
+            "MemoryUsage": 1524136
+        },
+        {
+            "Index": 3,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": true,
+            "IsBusy": false,
+            "WaitingSinceMilliseconds": 12742,
+            "CurrentURI": "",
+            "CurrentMethod": "",
+            "RequestStartedAt": 0,
+            "RequestCount": 215,
+            "MemoryUsage": 1850384
+        },
+        {
+            "Index": 4,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": true,
+            "IsBusy": false,
+            "WaitingSinceMilliseconds": 13100,
+            "CurrentURI": "",
+            "CurrentMethod": "",
+            "RequestStartedAt": 0,
+            "RequestCount": 80,
+            "MemoryUsage": 2108512
+        },
+        {
+            "Index": 5,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": true,
+            "IsBusy": false,
+            "WaitingSinceMilliseconds": 13693,
+            "CurrentURI": "",
+            "CurrentMethod": "",
+            "RequestStartedAt": 0,
+            "RequestCount": 80,
+            "MemoryUsage": 2183896
+        },
+        {
+            "Index": 6,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": true,
+            "IsBusy": false,
+            "WaitingSinceMilliseconds": 13694,
+            "CurrentURI": "",
+            "CurrentMethod": "",
+            "RequestStartedAt": 0,
+            "RequestCount": 61,
+            "MemoryUsage": 2034200
+        },
+        {
+            "Index": 7,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": true,
+            "IsBusy": false,
+            "WaitingSinceMilliseconds": 13690,
+            "CurrentURI": "",
+            "CurrentMethod": "",
+            "RequestStartedAt": 0,
+            "RequestCount": 55,
+            "MemoryUsage": 1984456
+        },
+        {
+            "Index": 8,
+            "Name": "Worker PHP Thread - /app/public/index.php",
+            "State": "ready",
+            "IsWaiting": true,
+            "IsBusy": false,
+            "WaitingSinceMilliseconds": 13693,
+            "CurrentURI": "",
+            "CurrentMethod": "",
+            "RequestStartedAt": 0,
+            "RequestCount": 75,
+            "MemoryUsage": 1874744
+        }
+    ],
+    "ReservedThreadCount": 0
+}

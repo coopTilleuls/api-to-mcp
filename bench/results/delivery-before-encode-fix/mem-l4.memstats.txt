@@ -1,0 +1,7 @@
+# Sys = 27453720
+# HeapSys = 19628032
+# HeapIdle = 1294336
+# HeapInuse = 18333696
+# HeapReleased = 1146880
+# GCSys = 3916032
+# NumGC = 8

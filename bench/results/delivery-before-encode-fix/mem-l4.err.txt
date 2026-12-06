@@ -1,0 +1,4 @@
+ Container gwdeliver-php-1 Running 
+ Container gwdeliver-loadgen-run-674cffec96e4 Creating 
+ Container gwdeliver-loadgen-run-674cffec96e4 Created 
+settled: 4 of 4 acknowledged

@@ -1,0 +1,10 @@
+d-burst-r1 delegated 1000 1 300 10 50
+d-burst-r100 delegated 1000 100 300 10 50
+c-d-l1 delegated 1 1 30 1 50
+c-d-l4 delegated 4 1 30 1 50
+c-d-l8 delegated 8 1 30 1 50
+c-d-l64 delegated 64 1 30 1 50
+c-p-l1 php-bus 1 1 30 1 50
+c-p-l4 php-bus 4 1 30 1 50
+c-p-l8 php-bus 8 1 30 1 50
+c-p-l64 php-bus 64 1 30 1 50

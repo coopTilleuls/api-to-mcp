@@ -1,0 +1,60 @@
+goroutine profile: total 31
+8 @ 0x4819aa 0x4818ed 0x1b60a90 0x1b61287 0x1b66c45 0x4225f5 0x4221cf 0x4b9185 0x4b92c1
+#	0x1b60a8f	github.com/dunglas/frankenphp.(*workerThread).waitForWorkerRequest+0x68f	/go/src/app/threadworker.go:223
+#	0x1b61286	github.com/dunglas/frankenphp.go_frankenphp_worker_handle_request_start+0x46	/go/src/app/threadworker.go:256
+#	0x1b66c44	_cgoexp_d6c393c456ba_go_frankenphp_worker_handle_request_start+0x24		/go/src/app/phpthread.go:394
+#	0x4225f4	runtime.cgocallbackg1+0x2f4							/usr/local/go/src/runtime/cgocall.go:474
+#	0x4221ce	runtime.cgocallbackg+0x12e							/usr/local/go/src/runtime/cgocall.go:362
+#	0x4b9184	runtime.cgocallback+0xc4							/usr/local/go/src/runtime/asm_amd64.s:1130
+
+2 @ 0x463d76 0x463cb7 0x4b07a5 0x509b47 0x50b005 0x50afef 0x615e88 0x615e80 0x7ebcc6 0x4b92c1
+#	0x4b07a4	internal/poll.runtime_pollWait+0x84		/usr/local/go/src/runtime/netpoll.go:351
+#	0x509b46	internal/poll.(*pollDesc).wait+0x26		/usr/local/go/src/internal/poll/fd_poll_runtime.go:84
+#	0x50b004	internal/poll.(*pollDesc).waitRead+0x2c4	/usr/local/go/src/internal/poll/fd_poll_runtime.go:89
+#	0x50afee	internal/poll.(*FD).Read+0x2ae			/usr/local/go/src/internal/poll/fd_unix.go:170
+#	0x615e87	net.(*netFD).Read+0x47				/usr/local/go/src/net/fd_posix.go:68
+#	0x615e7f	net.(*conn).Read+0x3f				/usr/local/go/src/net/net.go:196
+#	0x7ebcc5	net/http.(*connReader).backgroundRead+0x1c5	/usr/local/go/src/net/http/server.go:742
+
+2 @ 0x463d76 0x463cb7 0x4b07a5 0x509b47 0x50b005 0x50afef 0x615e88 0x615e80 0x7ec6e4 0x752883 0x7f3a0d 0x7f38eb 0x4b92c1
+#	0x4b07a4	internal/poll.runtime_pollWait+0x84		/usr/local/go/src/runtime/netpoll.go:351
+#	0x509b46	internal/poll.(*pollDesc).wait+0x26		/usr/local/go/src/internal/poll/fd_poll_runtime.go:84
+#	0x50b004	internal/poll.(*pollDesc).waitRead+0x2c4	/usr/local/go/src/internal/poll/fd_poll_runtime.go:89
+#	0x50afee	internal/poll.(*FD).Read+0x2ae			/usr/local/go/src/internal/poll/fd_unix.go:170
+#	0x615e87	net.(*netFD).Read+0x47				/usr/local/go/src/net/fd_posix.go:68
+#	0x615e7f	net.(*conn).Read+0x3f				/usr/local/go/src/net/net.go:196
+#	0x7ec6e3	net/http.(*connReader).Read+0x3e3		/usr/local/go/src/net/http/server.go:852
+#	0x752882	bufio.(*Reader).fill+0x102			/usr/local/go/src/bufio/bufio.go:113
+#	0x7f3a0c	bufio.(*Reader).Peek+0xe0c			/usr/local/go/src/bufio/bufio.go:152
+#	0x7f38ea	net/http.(*conn).serve+0xcea			/usr/local/go/src/net/http/server.go:2197
+
+2 @ 0x4819aa 0x4818ed 0x810ae6 0x4b92c1
+#	0x810ae5	net/http.(*persistConn).writeLoop+0xe5	/usr/local/go/src/net/http/transport.go:2833
+
+1 @ 0x424f45 0x424e81 0x424872 0x1b27d58 0x1b5baa8 0x1b669cf 0x4225f5 0x4221cf 0x4b9185 0x4b92c1
+#	0x1b27d57	github.com/dunglas/frankenphp/internal/state.(*ThreadState).WaitFor+0x157	/go/src/app/internal/state/state.go:166
+#	0x1b5baa7	github.com/dunglas/frankenphp.go_frankenphp_main_thread_is_ready+0x87		/go/src/app/phpmainthread.go:271
+#	0x1b669ce	_cgoexp_d6c393c456ba_go_frankenphp_main_thread_is_ready+0xe			/go/src/app/phpinfo.go:117
+#	0x4225f4	runtime.cgocallbackg1+0x2f4							/usr/local/go/src/runtime/cgocall.go:474
+#	0x4221ce	runtime.cgocallbackg+0x12e							/usr/local/go/src/runtime/cgocall.go:362
+#	0x4b9184	runtime.cgocallback+0xc4							/usr/local/go/src/runtime/asm_amd64.s:1130
+
+1 @ 0x424f45 0x424e81 0x424872 0xc19d2d 0x4b92c1
+#	0xc19d2c	github.com/caddyserver/caddy/v2.trapSignalsCrossPlatform.func1+0xec	/root/go/pkg/mod/github.com/caddyserver/caddy/v2@v2.11.9/sigtrap.go:43
+
+1 @ 0x424f45 0x424e81 0x424892 0xc191e5 0x4b92c1
+#	0xc191e4	github.com/caddyserver/caddy/v2.trapSignalsPosix.func1+0xe4	/root/go/pkg/mod/github.com/caddyserver/caddy/v2@v2.11.9/sigtrap_posix.go:40
+
+1 @ 0x42bd29 0x4b3e58 0xbee473 0x4b92c1
+#	0x4b3e57	os/signal.signal_recv+0x97	/usr/local/go/src/runtime/sigqueue.go:152
+#	0xbee472	os/signal.loop+0x12		/usr/local/go/src/os/signal/signal_unix.go:23
+
+1 @ 0x45ff51 0x4b031d 0x862411 0x8620e5 0x85f049 0x87a334 0x87ad7c 0x7f57e9 0xc157cf 0x7f57e9 0x7f73cf 0xbf42da 0xbf3ab8 0x7f3403 0x7f3382 0x4b92c1
+#	0x862410	runtime/pprof.writeRuntimeProfile+0xb0				/usr/local/go/src/runtime/pprof/pprof.go:848
+#	0x8620e4	runtime/pprof.writeGoroutine+0x44				/usr/local/go/src/runtime/pprof/pprof.go:781
+#	0x85f048	runtime/pprof.(*Profile).WriteTo+0x148				/usr/local/go/src/runtime/pprof/pprof.go:405
+#	0x87a333	net/http/pprof.handler.ServeHTTP+0x553				/usr/local/go/src/net/http/pprof/pprof.go:272
+#	0x87ad7b	net/http/pprof.Index+0xdb					/usr/local/go/src/net/http/pprof/pprof.go:391
+#	0x7f57e8	net/http.HandlerFunc.ServeHTTP+0x28				/usr/local/go/src/net/http/server.go:2362
+#	0xc157ce	github.com/caddyserver/caddy/v2.instrumentHandlerCounter.1+0x6e	/root/go/pkg/mod/github.com/caddyserver/caddy/v2@v2.11.9/metrics.go:56
+#	0x7f57e8	net/http.HandlerFunc.ServeHTTP+0x28				/usr/local/go/src/net/http/server.go:2362

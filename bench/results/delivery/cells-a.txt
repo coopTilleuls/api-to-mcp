@@ -1,0 +1,7 @@
+mem-l4 delegated 4 1 0 1 0
+mem-l1000 delegated 1000 1 0 1 0
+d-l1 delegated 1 1 12 1 0
+d-l64 delegated 64 1 12 1 0
+d-l256 delegated 256 1 12 1 0
+d-l1000 delegated 1000 1 12 1 0
+d-l1000-r100 delegated 1000 100 60 5 0

@@ -1,0 +1,43 @@
+== c-p-l1 php-bus 2026-12-06T15:52:38Z
+ Container gwdeliver-php-1 Recreate 
+ Container gwdeliver-php-1 Recreated 
+ Container gwdeliver-php-1 Starting 
+ Container gwdeliver-php-1 Started 
+{"call_rate":50,"calls":{"count":1649,"failed":0,"max_ms":64.804,"p50_ms":7.662,"p95_ms":12.544,"p99_ms":17.008},"change_rate":1,"changes":30,"delivery":{"count":29,"early":0,"expected":30,"max_ms":238.472,"p50_ms":198.725,"p95_ms":232.397,"p99_ms":236.023,"unmatched":0},"held_before_load":1,"listeners":1,"open":{"count":2,"failed":0,"max_ms":129.062,"p50_ms":3.214,"p95_ms":3.214,"p99_ms":3.214,"wrong_ack":0},"resources":1,"streams_ended":{"cut":0,"with_result":1},"trigger":{"count":30,"failed":0,"max_ms":179.65,"p50_ms":21.65,"p95_ms":88.065,"p99_ms":94.859,"published":0}}
+== c-p-l4 php-bus 2026-12-06T15:53:39Z
+ Container gwdeliver-php-1 Recreate 
+ Container gwdeliver-php-1 Recreated 
+ Container gwdeliver-php-1 Starting 
+ Container gwdeliver-php-1 Started 
+{"call_rate":50,"calls":{"count":1650,"failed":0,"max_ms":58.984,"p50_ms":7.943,"p95_ms":12.699,"p99_ms":14.063},"change_rate":1,"changes":30,"delivery":{"count":119,"early":0,"expected":120,"max_ms":325.538,"p50_ms":109.531,"p95_ms":307.464,"p99_ms":325.355,"unmatched":0},"held_before_load":4,"listeners":4,"open":{"count":8,"failed":0,"max_ms":130.733,"p50_ms":2.946,"p95_ms":39.95,"p99_ms":39.95,"wrong_ack":0},"resources":1,"streams_ended":{"cut":0,"with_result":4},"trigger":{"count":30,"failed":0,"max_ms":114.013,"p50_ms":22.36,"p95_ms":72.459,"p99_ms":90.238,"published":0}}
+== c-p-l7 php-bus 2026-12-06T15:54:40Z
+ Container gwdeliver-php-1 Recreate 
+ Container gwdeliver-php-1 Recreated 
+ Container gwdeliver-php-1 Starting 
+ Container gwdeliver-php-1 Started 
+{"call_rate":50,"calls":{"count":1649,"failed":0,"max_ms":118.51,"p50_ms":7.982,"p95_ms":14.058,"p99_ms":48.305},"change_rate":1,"changes":30,"delivery":{"count":208,"early":0,"expected":210,"max_ms":286.306,"p50_ms":173.785,"p95_ms":252.712,"p99_ms":273.462,"unmatched":0},"held_before_load":7,"listeners":7,"open":{"count":14,"failed":0,"max_ms":131.17,"p50_ms":3.588,"p95_ms":64.564,"p99_ms":64.564,"wrong_ack":0},"resources":1,"streams_ended":{"cut":0,"with_result":7},"trigger":{"count":30,"failed":0,"max_ms":63.524,"p50_ms":14.16,"p95_ms":47.839,"p99_ms":51.376,"published":0}}
+== c-p-l8 php-bus 2026-12-06T15:55:40Z
+ Container gwdeliver-php-1 Recreate 
+ Container gwdeliver-php-1 Recreated 
+ Container gwdeliver-php-1 Starting 
+ Container gwdeliver-php-1 Started 
+{"call_rate":50,"calls":{"count":1650,"failed":0,"max_ms":23567.058,"p50_ms":12757.212,"p95_ms":22112.409,"p99_ms":23291.494},"change_rate":1,"changes":30,"delivery":{"count":122,"early":4,"expected":240,"max_ms":23665.94,"p50_ms":11704.619,"p95_ms":22549.883,"p99_ms":23549.615,"unmatched":0},"held_before_load":8,"listeners":8,"open":{"count":22,"failed":0,"max_ms":1032.619,"p50_ms":125.473,"p95_ms":1002.166,"p99_ms":1009.823,"wrong_ack":0},"resources":1,"streams_ended":{"cut":0,"with_result":14},"trigger":{"count":30,"failed":0,"max_ms":23487.184,"p50_ms":12581.066,"p95_ms":21534.04,"p99_ms":22487.722,"published":0}}
+== c-p-l64 php-bus 2026-12-06T15:56:50Z
+ Container gwdeliver-php-1 Recreate 
+ Container gwdeliver-php-1 Recreated 
+ Container gwdeliver-php-1 Starting 
+ Container gwdeliver-php-1 Started 
+{"call_rate":50,"calls":{"count":0,"failed":1649,"max_ms":0,"p50_ms":0,"p95_ms":0,"p99_ms":0},"change_rate":1,"changes":30,"delivery":{"count":0,"early":0,"expected":1920,"max_ms":0,"p50_ms":0,"p95_ms":0,"p99_ms":0,"unmatched":0},"held_before_load":8,"listeners":64,"open":{"count":72,"failed":0,"max_ms":176184.173,"p50_ms":98847.241,"p95_ms":176055.885,"p99_ms":176184.173,"wrong_ack":0},"resources":1,"streams_ended":{"cut":0,"with_result":72},"trigger":{"count":30,"failed":0,"max_ms":200507.019,"p50_ms":189349.401,"p95_ms":198646.194,"p99_ms":199574.196,"published":0}}
+== c-d-l7 delegated 2026-12-06T16:00:56Z
+ Container gwdeliver-php-1 Recreate 
+ Container gwdeliver-php-1 Recreated 
+ Container gwdeliver-php-1 Starting 
+ Container gwdeliver-php-1 Started 
+{"call_rate":50,"calls":{"count":1650,"failed":0,"max_ms":337.852,"p50_ms":7.317,"p95_ms":13.025,"p99_ms":43.821},"change_rate":1,"changes":30,"delivery":{"count":210,"early":0,"expected":210,"max_ms":44.969,"p50_ms":9.317,"p95_ms":12.422,"p99_ms":44.805,"unmatched":0},"held_before_load":7,"listeners":7,"open":{"count":14,"failed":0,"max_ms":153.679,"p50_ms":13.391,"p95_ms":16.279,"p99_ms":16.279,"wrong_ack":0},"resources":1,"streams_ended":{"cut":7,"with_result":0},"trigger":{"count":30,"failed":0,"max_ms":45.962,"p50_ms":12.064,"p95_ms":14.937,"p99_ms":15.249,"published":210}}
+ Container gwdeliver-php-1 Stopping 
+ Container gwdeliver-php-1 Stopped 
+ Container gwdeliver-php-1 Removing 
+ Container gwdeliver-php-1 Removed 
+ Network gwdeliver_default Removing 
+ Network gwdeliver_default Removed 
+== done 2026-12-06T16:01:58Z
