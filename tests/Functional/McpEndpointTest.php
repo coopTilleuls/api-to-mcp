@@ -11,6 +11,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * Functional tests for the MCP JSON-RPC endpoint.
@@ -1142,6 +1143,34 @@ class McpEndpointTest extends WebTestCase
 
         $docsFetches = array_column(array_filter($calls, static fn (array $call): bool => 'https://localhost/credential-docs.jsonld' === $call[1]), 2);
         $this->assertSame(['Bearer upstream-admin', 'Bearer upstream-reader'], $docsFetches);
+    }
+
+    public function testCollectionSearchesAreNotSharedBetweenCallers(): void
+    {
+        $calls = [];
+        $this->browser->disableReboot();
+        $_SERVER['UPSTREAM_CREDENTIALS'] = json_encode(['gw-admin' => 'Bearer upstream-admin', 'gw-reader' => 'Bearer upstream-reader']);
+        $upstreamCalls = [];
+        $upstream = $this->bookReviewsUpstream($upstreamCalls);
+        static::getContainer()->set('hydra.client.scoping', new MockHttpClient(static function (string $method, string $url, array $options) use (&$calls, $upstream): ResponseInterface {
+            $authorization = null;
+            foreach ($options['headers'] as $line) {
+                if (str_starts_with(strtolower($line), 'authorization: ')) {
+                    $authorization = substr($line, \strlen('authorization: '));
+                }
+            }
+            $calls[] = [$method, $url, $authorization];
+
+            return $upstream->request($method, $url);
+        }, 'https://localhost'));
+
+        foreach (['Bearer gw-admin', 'Bearer gw-reader', 'Bearer gw-admin'] as $id => $authorization) {
+            $group = $this->statelessRpc($id + 1, 'groups/get', ['name' => 'book'], self::GROUPS, $authorization);
+            $this->assertArrayHasKey('result', $group, json_encode($group));
+        }
+
+        $collectionFetches = array_column(array_filter($calls, static fn (array $call): bool => 'https://localhost/books' === $call[1]), 2);
+        $this->assertSame(['Bearer upstream-admin', 'Bearer upstream-reader'], $collectionFetches);
     }
 
     public function testStatelessRequestsKeepWorkingWithoutAnyCredentialConfigured(): void

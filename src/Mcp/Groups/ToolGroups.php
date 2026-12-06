@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Groups;
 
+use App\Http\UpstreamCredentials;
 use App\JsonLd\Expander;
 use App\JsonLd\JsonLdDocument;
 use App\Mcp\ApiDocumentation;
@@ -49,6 +50,7 @@ final class ToolGroups implements ResetInterface
         private readonly HydraResponseParser $parser,
         private readonly CacheInterface $cache,
         private readonly LoggerInterface $logger,
+        private readonly UpstreamCredentials $credentials,
         private readonly int $ttl = 300,
     ) {
     }
@@ -195,7 +197,7 @@ final class ToolGroups implements ResetInterface
         }
 
         try {
-            $stored = $this->cache->get('hydra_searches.'.hash('xxh128', $url), function (ItemInterface $item) use ($url, $links): array {
+            $stored = $this->cache->get('hydra_searches.'.hash('xxh128', $url).$this->credentials->cacheScope(), function (ItemInterface $item) use ($url, $links): array {
                 $item->expiresAfter($this->ttl);
                 $collection = json_decode($this->hydraClient->request('GET', $url)->getContent(), false, 512, \JSON_THROW_ON_ERROR);
                 $expanded = $this->expander->expand(clone $collection);
