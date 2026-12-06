@@ -1,0 +1,59 @@
+name: oauth-keycloak-example
+
+services:
+  gateway:
+    build:
+      context: ../..
+      target: frankenphp_prod
+    environment:
+      SERVER_NAME: ":28481"
+      APP_SECRET: example-not-a-secret-0123456789abcdef
+      MERCURE_PUBLISHER_JWT_KEY: example-not-a-secret-mercure-publisher-key
+      MERCURE_SUBSCRIBER_JWT_KEY: example-not-a-secret-mercure-subscriber-key
+      HYDRA_API_BASE_URL: http://upstream:8080
+      GATEWAY_AUTH: oauth
+      OAUTH_ISSUER: http://localhost:28480/realms/gateway-demo
+      OAUTH_RESOURCE: http://localhost:28481/mcp
+      OAUTH_AUDIENCE: hydra-gateway
+      UPSTREAM_AUTH: exchange
+      OAUTH_CLIENT_ID: hydra-gateway
+      OAUTH_CLIENT_SECRET: example-gateway-secret
+      UPSTREAM_AUDIENCE: bookshop-api
+    networks:
+      default:
+        aliases: [keycloak]
+    ports:
+      - "127.0.0.1:28480:28480"
+      - "127.0.0.1:28481:28481"
+
+  # Shares the network namespace of the gateway: "localhost:28480" is Keycloak for the browser on the host and for the gateway (see README, "Networking").
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: start-dev --import-realm
+    network_mode: service:gateway
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HTTP_PORT: "28480"
+      KC_HOSTNAME: http://localhost:28480
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  upstream:
+    image: node:22-alpine
+    command: node /app/server.mjs
+    environment:
+      ISSUER: http://localhost:28480/realms/gateway-demo
+      JWKS_URL: http://keycloak:28480/realms/gateway-demo/protocol/openid-connect/certs
+      AUDIENCE: bookshop-api
+      PUBLIC_URL: http://upstream:8080
+    volumes:
+      - ./upstream/server.mjs:/app/server.mjs:ro
+    ports:
+      - "127.0.0.1:28482:8080"
