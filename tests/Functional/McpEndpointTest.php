@@ -23,9 +23,11 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 class McpEndpointTest extends WebTestCase
 {
     private KernelBrowser $browser;
+    private string $defaultLegacyDiscoveryMode;
 
     protected function setUp(): void
     {
+        $this->defaultLegacyDiscoveryMode = $_SERVER['MCP_LEGACY_DISCOVERY_MODE'];
         $this->browser = static::createClient();
         // The pool is on disk and outlives a test: docs cached by one fixture would answer for another.
         static::getContainer()->get('cache.app')->clear();
@@ -34,7 +36,13 @@ class McpEndpointTest extends WebTestCase
     protected function tearDown(): void
     {
         unset($_SERVER['OPENAPI_DOCUMENT_URL'], $_SERVER['UPSTREAM_CREDENTIALS'], $_SERVER['UPSTREAM_ACCEPT']);
+        $this->useLegacyDiscoveryMode($this->defaultLegacyDiscoveryMode);
         parent::tearDown();
+    }
+
+    private function useLegacyDiscoveryMode(string $mode): void
+    {
+        $_SERVER['MCP_LEGACY_DISCOVERY_MODE'] = $_ENV['MCP_LEGACY_DISCOVERY_MODE'] = $mode;
     }
 
     /**
@@ -1546,6 +1554,7 @@ class McpEndpointTest extends WebTestCase
     #[Group('live')]
     public function testPhase1EntrypointNoToolsRegistered(): void
     {
+        $this->useLegacyDiscoveryMode('dynamic');
         $sid = $this->initializeSession();
 
         // Before any navigation: exactly 1 static tool
@@ -1572,6 +1581,7 @@ class McpEndpointTest extends WebTestCase
     #[Group('live')]
     public function testPhase2CollectionDiscoversDynamicTools(): void
     {
+        $this->useLegacyDiscoveryMode('dynamic');
         $sid = $this->initializeSession();
 
         // Phase 1: entrypoint
@@ -1609,6 +1619,7 @@ class McpEndpointTest extends WebTestCase
     #[Group('live')]
     public function testDynamicToolsDoNotLeakAcrossSessionsInWorkerMode(): void
     {
+        $this->useLegacyDiscoveryMode('dynamic');
         $this->browser->disableReboot();
 
         $first = $this->initializeSession();
@@ -1629,6 +1640,7 @@ class McpEndpointTest extends WebTestCase
 
     public function testLinkBoundOperationTargetsTheGivenParent(): void
     {
+        $this->useLegacyDiscoveryMode('dynamic');
         $calls = [];
         static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
         $this->browser->disableReboot();
@@ -1658,6 +1670,7 @@ class McpEndpointTest extends WebTestCase
 
     public function testEntrypointLinkMissingFromTheEntrypointIsNotBoundToTheVisitedCollection(): void
     {
+        $this->useLegacyDiscoveryMode('dynamic');
         $calls = [];
         static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls, phantomEntrypointReview: true));
         $this->browser->disableReboot();
@@ -1675,6 +1688,7 @@ class McpEndpointTest extends WebTestCase
 
     public function testEntrypointLinkWithMemberAssertionIsDiscoveredFromTheCollection(): void
     {
+        $this->useLegacyDiscoveryMode('dynamic');
         $calls = [];
         static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls, memberAssertion: true));
         $this->browser->disableReboot();
@@ -1694,6 +1708,7 @@ class McpEndpointTest extends WebTestCase
 
     public function testLinkBoundOperationIsDiscoveredFromTheParentCollection(): void
     {
+        $this->useLegacyDiscoveryMode('dynamic');
         $calls = [];
         static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
         $this->browser->disableReboot();
@@ -1715,6 +1730,7 @@ class McpEndpointTest extends WebTestCase
 
     public function testSearchOnSubCollectionTakesTheCollection(): void
     {
+        $this->useLegacyDiscoveryMode('dynamic');
         $calls = [];
         static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
         $this->browser->disableReboot();
@@ -1734,6 +1750,7 @@ class McpEndpointTest extends WebTestCase
 
     public function testInlineOperationOnlyRunsOnResourcesThatAdvertisedIt(): void
     {
+        $this->useLegacyDiscoveryMode('dynamic');
         $calls = [];
         static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
         $this->browser->disableReboot();
@@ -1755,6 +1772,7 @@ class McpEndpointTest extends WebTestCase
 
     public function testUriArgumentIsIgnoredByToolsThatDoNotDeclareIt(): void
     {
+        $this->useLegacyDiscoveryMode('dynamic');
         $calls = [];
         static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
         $this->browser->disableReboot();
@@ -2231,6 +2249,7 @@ class McpEndpointTest extends WebTestCase
 
     public function testDynamicModeInitializeDescribesTypedTools(): void
     {
+        $this->useLegacyDiscoveryMode('dynamic');
         $instructions = $this->initializeInstructions();
 
         $this->assertStringContainsString('New tools (create, read, update, delete, search) appear automatically', $instructions);
@@ -2288,6 +2307,7 @@ class McpEndpointTest extends WebTestCase
     #[Group('live')]
     public function testT41CollectionDiscovery(): void
     {
+        $this->useLegacyDiscoveryMode('dynamic');
         $sid = $this->initializeSession();
 
         // Read entrypoint
@@ -2309,6 +2329,7 @@ class McpEndpointTest extends WebTestCase
     #[Group('live')]
     public function testT22DeleteMutation(): void
     {
+        $this->useLegacyDiscoveryMode('dynamic');
         $sid = $this->initializeSession();
         $this->discoverTools($sid, '/books');
 
@@ -2365,6 +2386,7 @@ class McpEndpointTest extends WebTestCase
     #[Group('live')]
     public function testT23UpdateMutation(): void
     {
+        $this->useLegacyDiscoveryMode('dynamic');
         $sid = $this->initializeSession();
         $this->discoverTools($sid, '/books');
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# E2E test of the gateway in front of a Hydra API — lazy discovery model (MCP_LEGACY_DISCOVERY_MODE=dynamic)
+# E2E test of the gateway in front of a Hydra API — lazy discovery model (start the gateway with MCP_LEGACY_DISCOVERY_MODE=dynamic)
 # Requires: the gateway running on https://127.0.0.1:8000 and the demo API on https://localhost
 set -euo pipefail
 

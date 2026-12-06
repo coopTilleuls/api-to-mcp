@@ -13,18 +13,17 @@ It is unreleased, and how much an agent learns depends on the format your API sp
 
 ## Quick start
 
-You need Docker with Compose, and an API the container can reach. From a fresh clone it takes two commands:
+You need Docker with Compose, and an API the container can reach. From a fresh clone it takes one command:
 
 ```console
-echo 'UPSTREAM_BASE_URL=https://api.example.com' > .env.local
-MCP_LEGACY_DISCOVERY_MODE=static docker compose up --wait
+UPSTREAM_BASE_URL=https://api.example.com docker compose up -d
 ```
 
-- `UPSTREAM_BASE_URL` is your API. `compose.yaml` does not pass it to the container, which is why it goes in `.env.local`: the development
-  stack mounts the repository and Symfony reads that file.
-- `MCP_LEGACY_DISCOVERY_MODE=static` serves the two tools to every client. `compose.yaml` defaults it to `dynamic`, a mode that only reads
-  Hydra (see [Status and limits](#status-and-limits)).
-- The first start builds the image and runs `composer install` in the container.
+- `UPSTREAM_BASE_URL` is your API. `compose.yaml` passes it, and `UPSTREAM_ACCEPT` to pin a format, to the container when set in your shell
+  or in `.env`; otherwise the default of `.env` applies.
+- Clients older than MCP 2026-07-28 get the two tools too. `MCP_LEGACY_DISCOVERY_MODE` selects another mode (see
+  [Status and limits](#status-and-limits)).
+- The first start builds the image and runs `composer install` in the container; `docker compose logs -f php` shows when it is ready.
 
 The MCP endpoint is `POST /mcp`, served at `https://localhost/mcp` with a certificate your client will not trust. For plain HTTP, start with
 `SERVER_NAME=:80`: the endpoint is then `http://localhost/mcp`. `HTTP_PORT`, `HTTPS_PORT` and `HTTP3_PORT` move the published ports.
@@ -120,7 +119,7 @@ Environment variables. Defaults are those of `.env` and `config/services.yaml`.
 | `UPSTREAM_ACCEPT` | empty (negotiate) | `Accept` header sent to the API, to pin a format: `application/ld+json`, `application/prs.hal-forms+json`, `application/json`, `application/vnd.api+json`. |
 | `OPENAPI_DOCUMENT_URL` | empty | OpenAPI document to use when the API's answers do not link one. |
 | `UPSTREAM_TLS_VERIFY` | `true` | `false` only for a local API with a self-signed certificate (`.env.dev` and `.env.test` set it). |
-| `MCP_LEGACY_DISCOVERY_MODE` | `dynamic` | What clients older than MCP 2026-07-28 get: `static` (the two tools), or `dynamic`, `groups`, `flat`. Newer clients always get `static`. |
+| `MCP_LEGACY_DISCOVERY_MODE` | `static` | What clients older than MCP 2026-07-28 get: `static` (the two tools), or `dynamic`, `groups`, `flat`. Newer clients always get `static`. |
 | `MCP_ALLOWED_HOSTS` | empty | Host names the endpoint may be reached under, comma separated, besides `localhost`, `127.0.0.1` and `[::1]`. Under any other host every request is answered 403, unless `OAUTH_RESOURCE` names that host. |
 | `MCP_CORS_ALLOW_ORIGIN` | empty (no CORS) | Origins a browser-based client may call from, comma separated and exact, or `*`. |
 | `GATEWAY_AUTH` | empty | `none`, `static` or `oauth`. Empty: `static` when `UPSTREAM_CREDENTIALS` holds something, else `none`. |

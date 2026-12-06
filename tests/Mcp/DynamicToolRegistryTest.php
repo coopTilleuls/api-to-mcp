@@ -10,6 +10,7 @@ use App\JsonLd\Expander;
 use App\JsonLd\HttpClientDocumentLoader;
 use App\Mcp\AffordanceStore;
 use App\Mcp\ApiDocumentation;
+use App\Mcp\DiscoveryMode;
 use App\Mcp\DiscoveryModeResolver;
 use App\Mcp\DynamicToolRegistry;
 use App\Mcp\Groups\ToolGroups;
@@ -41,7 +42,7 @@ final class DynamicToolRegistryTest extends TestCase
         self::assertFalse($dynamic->registerAffordance($affordance, new Session($sessionStore)));
 
         $restoredRegistry = new Registry();
-        $restored = new RestoringRegistryDecorator($restoredRegistry, new DynamicToolRegistry($restoredRegistry, $store), new DiscoveryModeResolver(), self::toolGroups());
+        $restored = new RestoringRegistryDecorator($restoredRegistry, new DynamicToolRegistry($restoredRegistry, $store), new DiscoveryModeResolver(DiscoveryMode::Dynamic), self::toolGroups());
         self::assertTrue($restored->hasTool('read_vehicle'));
         self::assertSame('read_vehicle', $restored->getTool('read_vehicle')->tool->name);
         $restored->unregisterTool('read_vehicle');

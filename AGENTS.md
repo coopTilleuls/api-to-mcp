@@ -27,7 +27,7 @@ The E2E tests (`tests/e2e.sh`) are the primary integration tests — they exerci
 
 ### Environment
 - `UPSTREAM_BASE_URL` — base URL of the upstream API (default: `https://localhost`)
-- `MCP_LEGACY_DISCOVERY_MODE` — discovery mode for clients older than MCP 2026-07-28: `dynamic` (default), `static`, `groups`, `flat`
+- `MCP_LEGACY_DISCOVERY_MODE` — discovery mode for clients older than MCP 2026-07-28: `static` (default), `dynamic`, `groups`, `flat`
 - MCP endpoint: `POST /mcp` (HTTP transport) or stdio
 
 ## Architecture

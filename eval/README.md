@@ -55,10 +55,10 @@ How OpenCode 1.19.6 forwards them:
 
 ## Switching the gateway mode (A and C)
 
-A and C use the same project directory and the same gateway; only the gateway's `MCP_LEGACY_DISCOVERY_MODE` env var differs. It is passed through by `compose.yaml`. From the repo root:
+A and C use the same project directory and the same gateway; only the gateway's `MCP_LEGACY_DISCOVERY_MODE` env var differs. It is passed through by `compose.yaml`, whose default is `static`. From the repo root:
 
 ```bash
-MCP_LEGACY_DISCOVERY_MODE=dynamic docker compose up -d   # Condition A (default)
+MCP_LEGACY_DISCOVERY_MODE=dynamic docker compose up -d   # Condition A
 MCP_LEGACY_DISCOVERY_MODE=static docker compose up -d    # Condition C
 ```
 

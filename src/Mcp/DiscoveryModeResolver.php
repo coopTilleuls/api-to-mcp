@@ -24,7 +24,7 @@ final class DiscoveryModeResolver
 
     public function __construct(
         #[Autowire(env: 'enum:' . DiscoveryMode::class . ':MCP_LEGACY_DISCOVERY_MODE')]
-        private readonly DiscoveryMode $legacyMode = DiscoveryMode::Dynamic,
+        private readonly DiscoveryMode $legacyMode = DiscoveryMode::Static,
     ) {
         $this->current = $legacyMode;
     }
