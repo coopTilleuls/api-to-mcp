@@ -2,7 +2,8 @@
 # Runs both arms on the host it is started on. Usage: nohup sh bench/run-matrix.sh > bench/results/run.log 2>&1 &
 set -u
 cd "$(dirname "$0")/.."
-F="-p gwbench -f compose.yaml -f bench/compose.bench.yaml"
+export APP_SECRET=bench CADDY_MERCURE_JWT_SECRET='!ChangeThisMercureHubJWTSecretKey!'
+F="-p gwbench -f compose.yaml -f compose.prod.yaml -f bench/compose.bench.yaml"
 RATE="${RATE:-50}"
 DURATION="${DURATION:-90s}"
 mkdir -p bench/results && chmod 777 bench/results
