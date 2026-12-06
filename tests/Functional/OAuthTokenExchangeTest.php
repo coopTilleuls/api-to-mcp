@@ -25,6 +25,7 @@ final class OAuthTokenExchangeTest extends WebTestCase
     private const string OAUTH_METADATA = 'https://idp.example.com/.well-known/oauth-authorization-server/realms/demo';
     private const string JWKS_URI = 'https://idp.example.com/realms/demo/certs';
     private const string TOKEN_ENDPOINT = 'https://idp.example.com/realms/demo/protocol/openid-connect/token';
+    private const string INTROSPECTION_ENDPOINT = 'https://idp.example.com/realms/demo/protocol/openid-connect/token/introspect';
     private const string RESOURCE = 'https://gw.example.com/mcp';
     private const string INVALID_TOKEN = 'Bearer error="invalid_token", resource_metadata="https://gw.example.com/.well-known/oauth-protected-resource/mcp"';
     private const string CLIENT_SECRET = 'gateway-client-s3cr3t-value';
@@ -51,6 +52,9 @@ final class OAuthTokenExchangeTest extends WebTestCase
     private ?\Closure $exchangeFailure = null;
     private ?int $expiresIn = 300;
     private string $discoveryLocation = self::DISCOVERY;
+    private bool $introspectionAdvertised = true;
+    /** @var (\Closure(): MockResponse)|null null: the token is active */
+    private ?\Closure $introspection = null;
 
     public static function setUpBeforeClass(): void
     {
@@ -66,7 +70,7 @@ final class OAuthTokenExchangeTest extends WebTestCase
 
     protected function tearDown(): void
     {
-        foreach ([...array_keys(self::ENVIRONMENT), 'OAUTH_TOKEN_ENDPOINT', 'UPSTREAM_RESOURCE', 'UPSTREAM_SCOPE'] as $name) {
+        foreach ([...array_keys(self::ENVIRONMENT), 'OAUTH_TOKEN_ENDPOINT', 'OAUTH_INTROSPECTION_ENDPOINT', 'UPSTREAM_RESOURCE', 'UPSTREAM_SCOPE'] as $name) {
             unset($_SERVER[$name]);
         }
         parent::tearDown();
@@ -108,6 +112,7 @@ final class OAuthTokenExchangeTest extends WebTestCase
         $this->assertNoRequestCarries($token, $others);
         $this->assertNoRequestCarries(self::CLIENT_SECRET, $others);
         $this->assertNoRequestCarries(base64_encode('hydra-gateway:'.self::CLIENT_SECRET), $others);
+        $this->assertSame([], $this->introspections());
     }
 
     public function testResourceAndScopeAreSentWhenConfigured(): void
@@ -190,16 +195,29 @@ final class OAuthTokenExchangeTest extends WebTestCase
         $this->assertCount(2, $this->exchanges());
     }
 
-    public function testAnExchangedTokenWithoutALifetimeIsNotKept(): void
+    public function testAnExchangedTokenWithoutALifetimeIsKeptForTheRequestItWasIssuedInAndNoLonger(): void
     {
         $this->expiresIn = null;
         $this->boot();
         $token = $this->token();
 
         $this->rpc('tools/call', self::READ_BOOK, $token);
-        $this->rpc('tools/call', self::READ_BOOK, $token);
 
-        $this->assertGreaterThanOrEqual(2, \count($this->exchanges()));
+        $this->assertGreaterThan(1, \count($this->upstreamRequests));
+        $this->assertCount(1, $this->exchanges());
+        foreach ($this->upstreamRequests as $request) {
+            $this->assertSame(['Authorization: Bearer '.$this->issued[0]], self::authorizations($request), $request['method'].' '.$request['url']);
+        }
+
+        $this->upstreamRequests = [];
+        $read = $this->rpc('tools/call', self::READ_BOOK, $token);
+
+        $this->assertFalse($read['result']['isError'] ?? false, json_encode($read));
+        $this->assertNotSame([], $this->upstreamRequests);
+        $this->assertCount(2, $this->exchanges());
+        foreach ($this->upstreamRequests as $request) {
+            $this->assertSame(['Authorization: Bearer '.$this->issued[1]], self::authorizations($request), $request['method'].' '.$request['url']);
+        }
     }
 
     public function testTwoTokensOfOneSubjectAreExchangedSeparately(): void
@@ -297,6 +315,8 @@ final class OAuthTokenExchangeTest extends WebTestCase
         $this->assertSame('WWW-Authenticate', $response->headers->get('Access-Control-Expose-Headers'));
         $this->assertSame('', (string) $response->getContent());
         $this->assertSame([], $this->upstreamRequests);
+        $this->assertCount(1, $this->exchanges());
+        $this->assertSame([], $this->introspections());
     }
 
     /**
@@ -313,7 +333,7 @@ final class OAuthTokenExchangeTest extends WebTestCase
      * @param \Closure(): MockResponse $failure
      */
     #[DataProvider('authorizationServerFailures')]
-    public function testAnAuthorizationServerThatDoesNotIssueATokenIsAGatewayFailure(\Closure $failure, string $inBody): void
+    public function testAnAuthorizationServerThatDoesNotIssueATokenIsAGatewayFailure(\Closure $failure, string $inBody, int $introspections = 0): void
     {
         $this->exchangeFailure = $failure;
         $this->boot();
@@ -329,19 +349,179 @@ final class OAuthTokenExchangeTest extends WebTestCase
         $this->assertStringNotContainsString('leaked', (string) $response->getContent());
         $this->assertStringNotContainsString(self::CLIENT_SECRET, (string) $response->getContent());
         $this->assertSame([], $this->upstreamRequests);
+        $this->assertCount($introspections, $this->introspections());
     }
 
     /**
-     * @return iterable<string, array{\Closure(): MockResponse, string}>
+     * @return iterable<string, array{0: \Closure(): MockResponse, 1: string, 2?: int}>
      */
     public static function authorizationServerFailures(): iterable
     {
         yield 'invalid_client' => [static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_client', 'error_description' => 'leaked '.self::CLIENT_SECRET], ['http_code' => 401]), 'invalid_client'];
         yield 'invalid_target' => [static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_target', 'error_description' => 'leaked'], ['http_code' => 400]), 'invalid_target'];
-        yield 'invalid_request' => [static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_request', 'error_description' => 'leaked'], ['http_code' => 400]), 'invalid_request'];
+        yield 'invalid_request' => [static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_request', 'error_description' => 'leaked'], ['http_code' => 400]), 'invalid_request', 1];
+        yield 'access_denied' => [static fn (): MockResponse => new JsonMockResponse(['error' => 'access_denied', 'error_description' => 'leaked'], ['http_code' => 403]), 'access_denied'];
         yield '500' => [static fn (): MockResponse => new MockResponse('leaked stack trace', ['http_code' => 500]), 'HTTP 500'];
         yield 'unreachable' => [static fn (): MockResponse => new MockResponse('', ['error' => 'Connection refused']), 'could not be reached'];
         yield 'not a bearer token' => [static fn (): MockResponse => new JsonMockResponse(['access_token' => 'leaked', 'token_type' => 'N_A']), 'Bearer'];
+    }
+
+    #[DataProvider('ambiguousRefusals')]
+    public function testAnExchangeRefusedAsInvalidRequestIsSettledByIntrospectingTheSubjectToken(string $method, array $params): void
+    {
+        $this->exchangeFailure = static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_request', 'error_description' => 'Invalid token'], ['http_code' => 400]);
+        $this->introspection = static fn (): MockResponse => new JsonMockResponse(['active' => false]);
+        $this->boot();
+        $token = $this->token();
+
+        $this->rpc($method, $params, $token);
+
+        $response = $this->browser->getResponse();
+        $this->assertSame(401, $response->getStatusCode());
+        $this->assertSame(self::INVALID_TOKEN, $response->headers->get('WWW-Authenticate'));
+        $this->assertSame('WWW-Authenticate', $response->headers->get('Access-Control-Expose-Headers'));
+        $this->assertSame('', (string) $response->getContent());
+        $this->assertSame([], $this->upstreamRequests);
+        $this->assertCount(1, $this->exchanges());
+
+        $introspections = $this->introspections();
+        $this->assertCount(1, $introspections);
+        $this->assertSame('POST', $introspections[0]['method']);
+        parse_str($introspections[0]['body'], $form);
+        $this->assertSame(['token' => $token, 'token_type_hint' => 'access_token'], $form);
+        $this->assertSame(['Authorization: Basic '.base64_encode('hydra-gateway:'.self::CLIENT_SECRET)], self::authorizations($introspections[0]));
+
+        $others = array_values(array_filter($this->identityProviderRequests, static fn (array $request): bool => !\in_array($request['url'], [self::TOKEN_ENDPOINT, self::INTROSPECTION_ENDPOINT], true)));
+        $this->assertNoRequestCarries($token, $others);
+        $this->assertNoRequestCarries(self::CLIENT_SECRET, $others);
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, mixed>}>
+     */
+    public static function ambiguousRefusals(): iterable
+    {
+        yield 'read' => ['tools/call', self::READ_BOOK];
+        yield 'invoke' => ['tools/call', self::PUBLISH_BOOK];
+    }
+
+    public function testAnInactiveSubjectTokenIsIntrospectedAgainOnTheNextRequest(): void
+    {
+        $this->exchangeFailure = static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_request'], ['http_code' => 400]);
+        $this->introspection = static fn (): MockResponse => new JsonMockResponse(['active' => false]);
+        $this->boot();
+        $token = $this->token();
+
+        $this->rpc('tools/call', self::READ_BOOK, $token);
+        $this->rpc('tools/call', self::READ_BOOK, $token);
+
+        $this->assertSame(401, $this->browser->getResponse()->getStatusCode());
+        $this->assertCount(2, $this->exchanges());
+        $this->assertCount(2, $this->introspections());
+    }
+
+    public function testAnActiveSubjectTokenWhoseExchangeIsRefusedAsInvalidRequestIsAGatewayFailure(): void
+    {
+        $this->exchangeFailure = static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_request', 'error_description' => 'Requested audience not available'], ['http_code' => 400]);
+        $this->introspection = static fn (): MockResponse => new JsonMockResponse(['active' => true, 'sub' => 'alice', 'email' => 'introspected-claim@example.com']);
+        $this->boot();
+
+        $this->rpc('tools/call', self::READ_BOOK, $this->token());
+
+        $response = $this->browser->getResponse();
+        $this->assertSame(503, $response->getStatusCode());
+        $this->assertFalse($response->headers->has('WWW-Authenticate'));
+        $this->assertStringContainsString('invalid_request', (string) $response->getContent());
+        $this->assertStringNotContainsString('introspected-claim', (string) $response->getContent());
+        $this->assertSame([], $this->upstreamRequests);
+        $this->assertCount(1, $this->exchanges());
+        $this->assertCount(1, $this->introspections());
+    }
+
+    public function testWithoutAnIntrospectionEndpointAnExchangeRefusedAsInvalidRequestIsAGatewayFailure(): void
+    {
+        $this->introspectionAdvertised = false;
+        $this->exchangeFailure = static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_request'], ['http_code' => 400]);
+        $this->introspection = static fn (): MockResponse => new JsonMockResponse(['active' => false]);
+        $this->boot();
+
+        $this->rpc('tools/call', self::READ_BOOK, $this->token());
+
+        $response = $this->browser->getResponse();
+        $this->assertSame(503, $response->getStatusCode());
+        $this->assertFalse($response->headers->has('WWW-Authenticate'));
+        $this->assertStringContainsString('invalid_request', (string) $response->getContent());
+        $this->assertCount(1, $this->exchanges());
+        $this->assertSame([], $this->introspections());
+    }
+
+    /**
+     * @param \Closure(): MockResponse $answer
+     */
+    #[DataProvider('introspectionFailures')]
+    public function testAnIntrospectionThatDoesNotSettleTheDoubtIsAGatewayFailure(\Closure $answer): void
+    {
+        $this->exchangeFailure = static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_request'], ['http_code' => 400]);
+        $this->introspection = $answer;
+        $this->boot();
+        $token = $this->token();
+
+        $this->rpc('tools/call', self::READ_BOOK, $token);
+
+        $response = $this->browser->getResponse();
+        $this->assertSame(503, $response->getStatusCode());
+        $this->assertFalse($response->headers->has('WWW-Authenticate'));
+        $this->assertStringContainsString('invalid_request', (string) $response->getContent());
+        $this->assertStringNotContainsString('leaked', (string) $response->getContent());
+        $this->assertStringNotContainsString($token, (string) $response->getContent());
+        $this->assertSame([], $this->upstreamRequests);
+        $this->assertCount(1, $this->exchanges());
+        $this->assertCount(1, $this->introspections());
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(): MockResponse}>
+     */
+    public static function introspectionFailures(): iterable
+    {
+        yield 'unreachable' => [static fn (): MockResponse => new MockResponse('', ['error' => 'Connection refused'])];
+        yield 'the gateway client is refused' => [static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_client', 'error_description' => 'leaked'], ['http_code' => 401])];
+        yield 'the gateway client may not introspect' => [static fn (): MockResponse => new JsonMockResponse(['error' => 'access_denied', 'error_description' => 'leaked'], ['http_code' => 403])];
+        yield '500 that says inactive' => [static fn (): MockResponse => new JsonMockResponse(['active' => false, 'leaked' => 'leaked'], ['http_code' => 500])];
+        yield 'not JSON' => [static fn (): MockResponse => new MockResponse('<h1>leaked</h1>')];
+        yield 'no "active"' => [static fn (): MockResponse => new JsonMockResponse(['sub' => 'leaked'])];
+        yield '"active" that is not a boolean' => [static fn (): MockResponse => new JsonMockResponse(['active' => 'false', 'sub' => 'leaked'])];
+    }
+
+    public function testAConfiguredIntrospectionEndpointIsUsedInsteadOfTheDiscoveredOne(): void
+    {
+        $_SERVER['OAUTH_INTROSPECTION_ENDPOINT'] = 'https://sts.example.com/introspect';
+        $this->introspectionAdvertised = false;
+        $this->exchangeFailure = static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_request'], ['http_code' => 400]);
+        $this->introspection = static fn (): MockResponse => new JsonMockResponse(['active' => false]);
+        $this->boot();
+
+        $this->rpc('tools/call', self::READ_BOOK, $this->token());
+
+        $this->assertSame(401, $this->browser->getResponse()->getStatusCode());
+        $this->assertSame([], $this->introspections());
+        $this->assertCount(1, array_keys(array_column($this->identityProviderRequests, 'url'), 'https://sts.example.com/introspect', true));
+    }
+
+    public function testAKeptTokenTheUpstreamRefusesAndAnInactiveSubjectTokenIsChallenged(): void
+    {
+        $this->boot();
+        $token = $this->token();
+        $this->rpc('tools/call', self::READ_BOOK, $token);
+        $this->refusedUpstream[] = $this->issued[0];
+        $this->exchangeFailure = static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_request'], ['http_code' => 400]);
+        $this->introspection = static fn (): MockResponse => new JsonMockResponse(['active' => false]);
+
+        $this->rpc('tools/call', self::READ_BOOK, $token);
+
+        $this->assertSame(401, $this->browser->getResponse()->getStatusCode());
+        $this->assertSame(self::INVALID_TOKEN, $this->browser->getResponse()->headers->get('WWW-Authenticate'));
+        $this->assertCount(1, $this->introspections());
     }
 
     public function testAnAuthorizationServerThatHandsBackTheInboundTokenIsAGatewayFailure(): void
@@ -419,6 +599,22 @@ final class OAuthTokenExchangeTest extends WebTestCase
         $attempt($token);
         $this->assertSame(503, $this->browser->getResponse()->getStatusCode(), 'exchange 500');
 
+        $this->exchangeFailure = static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_request', 'error_description' => 'leaked '.$token], ['http_code' => 400]);
+        $secrets[] = 'introspected-claim-value';
+        $this->introspection = static fn (): MockResponse => new JsonMockResponse(['active' => false, 'sub' => 'introspected-claim-value', 'echo' => $token.' '.self::CLIENT_SECRET]);
+        $attempt($token);
+        $this->assertSame(401, $this->browser->getResponse()->getStatusCode(), 'exchange invalid_request, inactive');
+        $this->introspection = static fn (): MockResponse => new JsonMockResponse(['active' => true, 'sub' => 'introspected-claim-value', 'echo' => $token.' '.self::CLIENT_SECRET]);
+        $attempt($token);
+        $this->assertSame(503, $this->browser->getResponse()->getStatusCode(), 'exchange invalid_request, active');
+        $this->introspection = static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_client', 'error_description' => 'introspected-claim-value '.$token.' '.self::CLIENT_SECRET], ['http_code' => 401]);
+        $attempt($token);
+        $this->assertSame(503, $this->browser->getResponse()->getStatusCode(), 'exchange invalid_request, introspection refused');
+        $this->introspection = static fn (): MockResponse => new MockResponse('introspected-claim-value '.$token.' '.self::CLIENT_SECRET);
+        $attempt($token);
+        $this->assertSame(503, $this->browser->getResponse()->getStatusCode(), 'exchange invalid_request, introspection not JSON');
+        $this->assertCount(4, $this->introspections());
+
         $this->exchangeFailure = null;
         $attempt($token);
         $this->refusedUpstream[] = $this->issued[0];
@@ -429,7 +625,7 @@ final class OAuthTokenExchangeTest extends WebTestCase
         $this->assertCount(3, $this->issued, 'upstream 401 after the retry');
 
         $logs = static::getContainer()->get(RecordingLogger::class)->lines;
-        foreach (['Refused an access token.', 'no longer accepts the token of the caller', 'No token could be obtained for the upstream API.'] as $expected) {
+        foreach (['Refused an access token.', 'no longer accepts the token of the caller', 'No token could be obtained for the upstream API.', '"introspection":"inactive"', '"introspection":"active"', 'refused the token introspection (HTTP 401)'] as $expected) {
             $this->assertStringContainsString($expected, implode("\n", $logs));
         }
         foreach ([...$secrets, ...$this->issued] as $secret) {
@@ -450,9 +646,10 @@ final class OAuthTokenExchangeTest extends WebTestCase
             $this->identityProviderRequests[] = ['method' => $method, 'url' => $url, 'headers' => $options['headers'], 'body' => \is_string($options['body'] ?? null) ? $options['body'] : ''];
 
             return match ($url) {
-                $this->discoveryLocation => new JsonMockResponse(['issuer' => self::ISSUER, 'jwks_uri' => self::JWKS_URI, 'token_endpoint' => self::TOKEN_ENDPOINT]),
+                $this->discoveryLocation => new JsonMockResponse(['issuer' => self::ISSUER, 'jwks_uri' => self::JWKS_URI, 'token_endpoint' => self::TOKEN_ENDPOINT] + ($this->introspectionAdvertised ? ['introspection_endpoint' => self::INTROSPECTION_ENDPOINT] : [])),
                 self::JWKS_URI => new JsonMockResponse(['keys' => [self::$key->toPublic()->jsonSerialize()]]),
                 self::TOKEN_ENDPOINT, 'https://sts.example.com/token' => $this->exchange($options['body']),
+                self::INTROSPECTION_ENDPOINT, 'https://sts.example.com/introspect' => null === $this->introspection ? new JsonMockResponse(['active' => true]) : ($this->introspection)(),
                 default => new JsonMockResponse([], ['http_code' => 404]),
             };
         }));
@@ -482,6 +679,14 @@ final class OAuthTokenExchangeTest extends WebTestCase
     private function exchanges(): array
     {
         return array_values(array_filter($this->identityProviderRequests, static fn (array $request): bool => self::TOKEN_ENDPOINT === $request['url']));
+    }
+
+    /**
+     * @return list<array{method: string, url: string, headers: list<string>, body: string}>
+     */
+    private function introspections(): array
+    {
+        return array_values(array_filter($this->identityProviderRequests, static fn (array $request): bool => self::INTROSPECTION_ENDPOINT === $request['url']));
     }
 
     /**

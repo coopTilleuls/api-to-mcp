@@ -59,6 +59,8 @@ final readonly class GatewayAuthConfig
         string $upstreamScope = '',
         #[Autowire(env: 'OAUTH_TOKEN_ENDPOINT')]
         string $tokenEndpoint = '',
+        #[Autowire(env: 'OAUTH_INTROSPECTION_ENDPOINT')]
+        string $introspectionEndpoint = '',
     ) {
         $mode = trim($mode);
         $issuer = trim($issuer);
@@ -71,7 +73,7 @@ final readonly class GatewayAuthConfig
         };
 
         $upstreamAuth = trim($upstreamAuth);
-        $exchange = ['OAUTH_CLIENT_ID' => trim($clientId), 'OAUTH_CLIENT_SECRET' => $clientSecret, 'UPSTREAM_AUDIENCE' => trim($upstreamAudience), 'UPSTREAM_RESOURCE' => trim($upstreamResource), 'UPSTREAM_SCOPE' => trim($upstreamScope), 'OAUTH_TOKEN_ENDPOINT' => trim($tokenEndpoint)];
+        $exchange = ['OAUTH_CLIENT_ID' => trim($clientId), 'OAUTH_CLIENT_SECRET' => $clientSecret, 'UPSTREAM_AUDIENCE' => trim($upstreamAudience), 'UPSTREAM_RESOURCE' => trim($upstreamResource), 'UPSTREAM_SCOPE' => trim($upstreamScope), 'OAUTH_TOKEN_ENDPOINT' => trim($tokenEndpoint), 'OAUTH_INTROSPECTION_ENDPOINT' => trim($introspectionEndpoint)];
 
         if (!\in_array($upstreamAuth, ['', UpstreamAuthMode::None->value, UpstreamAuthMode::Exchange->value], true)) {
             throw new InvalidAuthConfiguration(\sprintf('UPSTREAM_AUTH must be one of none, exchange; "%s" given.', $upstreamAuth));
@@ -172,14 +174,16 @@ final readonly class GatewayAuthConfig
             throw new InvalidAuthConfiguration(\sprintf('UPSTREAM_RESOURCE must be an absolute URI without a fragment; "%s" given.', $resource));
         }
 
-        $endpoint = $values['OAUTH_TOKEN_ENDPOINT'];
-        if ('' !== $endpoint) {
+        foreach (['OAUTH_TOKEN_ENDPOINT', 'OAUTH_INTROSPECTION_ENDPOINT'] as $name) {
+            if ('' === $endpoint = $values[$name]) {
+                continue;
+            }
             $scheme = strtolower((string) parse_url($endpoint, \PHP_URL_SCHEME));
             if (!\in_array($scheme, ['http', 'https'], true) || !\is_string(parse_url($endpoint, \PHP_URL_HOST)) || str_contains($endpoint, '#')) {
-                throw new InvalidAuthConfiguration(\sprintf('OAUTH_TOKEN_ENDPOINT must be an absolute http(s) URL without a fragment; "%s" given.', $endpoint));
+                throw new InvalidAuthConfiguration(\sprintf('%s must be an absolute http(s) URL without a fragment; "%s" given.', $name, $endpoint));
             }
             if ('https' !== $scheme && str_starts_with(strtolower($issuer), 'https://')) {
-                throw new InvalidAuthConfiguration('OAUTH_TOKEN_ENDPOINT must use the "https" scheme, as OAUTH_ISSUER does: the client secret and the caller\'s token are sent to it.');
+                throw new InvalidAuthConfiguration(\sprintf('%s must use the "https" scheme, as OAUTH_ISSUER does: the client secret and the caller\'s token are sent to it.', $name));
             }
         }
 
@@ -189,7 +193,8 @@ final readonly class GatewayAuthConfig
             $values['UPSTREAM_AUDIENCE'] ?: null,
             $resource ?: null,
             implode(' ', preg_split('/\s+/', $values['UPSTREAM_SCOPE'], flags: \PREG_SPLIT_NO_EMPTY) ?: []) ?: null,
-            $endpoint ?: null,
+            $values['OAUTH_TOKEN_ENDPOINT'] ?: null,
+            $values['OAUTH_INTROSPECTION_ENDPOINT'] ?: null,
         );
     }
 

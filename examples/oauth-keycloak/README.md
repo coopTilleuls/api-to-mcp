@@ -24,7 +24,7 @@ throwaway values, Keycloak runs in `start-dev` mode over plain HTTP with an in-m
 | Client | Kind | Why |
 | --- | --- | --- |
 | `mcp-client` | public, authorization code with PKCE S256, redirect URIs `http://localhost:*` and `http://127.0.0.1:*` | what an MCP client logs in with. An audience mapper puts `hydra-gateway` in the `aud` of its tokens. |
-| `hydra-gateway` | confidential, secret `example-gateway-secret`, no login flow, "Standard token exchange" enabled | the gateway at the token endpoint. An audience mapper makes `bookshop-api` an audience it may ask for. |
+| `hydra-gateway` | confidential, secret `example-gateway-secret`, no login flow, "Standard token exchange" enabled | the gateway at the token endpoint and at the introspection endpoint. An audience mapper makes `bookshop-api` an audience it may ask for. |
 | `bookshop-api` | no flow at all | the name of the upstream API: the audience of exchanged tokens. |
 | `check-cli` | **test only**: public, password grant | lets `check.sh` get user tokens for the gateway without a browser. Same audience mapper as `mcp-client`. |
 | `check-cli-upstream` | **test only**: public, password grant | lets `check.sh` get a token for `bookshop-api` and not for the gateway, to see the gateway refuse it. |
@@ -34,6 +34,10 @@ Remove the two `check-cli*` clients from anything that is not a test: the passwo
 Users: `alice` / `alice` (realm roles `admin`, `user`) and `bob` / `bob` (realm role `user`). Keycloak admin console: http://localhost:28480, `admin` / `admin`.
 
 The gateway client keeps "Full scope allowed", so the realm roles of the user are in the exchanged token (`realm_access.roles`), where the upstream reads them.
+
+Nothing in the realm is there for token introspection: Keycloak 26.8.2 lets any confidential client introspect with its id and secret, and `hydra-gateway`
+is one. It answered `{"active": false}` for a token whose session was logged out, for a tampered one, and for a token that does not name the
+introspecting client in `aud`; a public client is refused (HTTP 403, "Client not allowed."), a wrong secret too (HTTP 401).
 
 ## The upstream API
 
@@ -77,7 +81,10 @@ With real host names and TLS none of this is needed: give Keycloak its public UR
 6. The upstream refuses a gateway token sent to it directly, and answers 403 to a publication by `bob` with a properly exchanged token.
 7. A token with a broken signature, and one with an edited payload: 401.
 8. Keycloak stopped: 503 for a token that still has to be exchanged, no challenge; the gateway recovers when Keycloak is back.
-9. Information only: a token whose Keycloak session was logged out. See "Known limits" in `docs/oauth.md`.
+9. A token whose Keycloak session was logged out, not yet expired: 401 with the `invalid_token` challenge. Keycloak refuses its exchange with
+   `invalid_request`; the gateway introspects the token, which Keycloak reports inactive.
+10. "Standard token exchange" switched off on `hydra-gateway` through the admin API (`admin` / `admin`), then on again: Keycloak refuses the
+    exchange with the same `invalid_request`, the token is active, the answer is 503 without a challenge. The same token is served once the switch is back.
 
 Step 8 also expects a caller whose exchanged token is cached to be served while Keycloak is down. That cache is per FrankenPHP worker; the check passes
 because sequential requests land on the same worker.

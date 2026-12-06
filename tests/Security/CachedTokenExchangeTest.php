@@ -68,7 +68,7 @@ final class CachedTokenExchangeTest extends TestCase
         $this->assertNull($exchange->cached('alice-token-1', self::target()));
     }
 
-    public function testATokenWithoutALifetimeIsNotCached(): void
+    public function testATokenWithoutALifetimeIsKeptUntilTheResetAndNeverInThePool(): void
     {
         $this->expiresIn = null;
         $exchange = $this->exchange();
@@ -76,8 +76,46 @@ final class CachedTokenExchangeTest extends TestCase
         $issued = $exchange->issue('alice-token-1', self::inAnHour(), self::target());
 
         $this->assertSame('exchanged-1', $issued->accessToken);
-        $this->assertNull($exchange->cached('alice-token-1', self::target()));
         $this->assertSame([], array_filter($this->pool->getValues()));
+        $this->assertSame('exchanged-1', $exchange->cached('alice-token-1', self::target())?->accessToken);
+        $this->assertNull($exchange->cached('alice-token-1', self::target())->expiresIn);
+        $this->assertNull($exchange->cached('alice-token-2', self::target()));
+        $this->assertNull($exchange->cached('alice-token-1', new TokenExchangeTarget(audience: 'other-api')));
+
+        $exchange->reset();
+
+        $this->assertNull($exchange->cached('alice-token-1', self::target()));
+        $this->assertCount(1, $this->exchanges);
+    }
+
+    public function testAForgottenTokenWithoutALifetimeIsAskedAgain(): void
+    {
+        $this->expiresIn = null;
+        $exchange = $this->exchange();
+        $exchange->issue('alice-token-1', self::inAnHour(), self::target());
+
+        $exchange->forget('alice-token-1', self::target());
+
+        $this->assertNull($exchange->cached('alice-token-1', self::target()));
+    }
+
+    public function testTheResetLeavesThePoolAlone(): void
+    {
+        $exchange = $this->exchange();
+        $exchange->issue('alice-token-1', self::inAnHour(), self::target());
+
+        $exchange->reset();
+
+        $this->assertSame('exchanged-1', $exchange->cached('alice-token-1', self::target())?->accessToken);
+    }
+
+    public function testTheTokensKeptUntilTheResetAreNotDumped(): void
+    {
+        $this->expiresIn = null;
+        $exchange = $this->exchange();
+        $exchange->issue('alice-token-1', self::inAnHour(), self::target());
+
+        $this->assertStringNotContainsString('exchanged-1', print_r($exchange, true));
     }
 
     public function testATokenThatWouldLiveLessThanTheMarginIsNotCached(): void

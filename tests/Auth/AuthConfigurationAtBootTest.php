@@ -12,7 +12,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class AuthConfigurationAtBootTest extends KernelTestCase
 {
-    private const array VARIABLES = ['GATEWAY_AUTH', 'UPSTREAM_CREDENTIALS', 'OAUTH_ISSUER', 'OAUTH_RESOURCE', 'OAUTH_AUDIENCE', 'UPSTREAM_AUTH', 'OAUTH_CLIENT_ID', 'OAUTH_CLIENT_SECRET', 'UPSTREAM_AUDIENCE', 'UPSTREAM_RESOURCE', 'UPSTREAM_SCOPE', 'OAUTH_TOKEN_ENDPOINT'];
+    private const array VARIABLES = ['GATEWAY_AUTH', 'UPSTREAM_CREDENTIALS', 'OAUTH_ISSUER', 'OAUTH_RESOURCE', 'OAUTH_AUDIENCE', 'UPSTREAM_AUTH', 'OAUTH_CLIENT_ID', 'OAUTH_CLIENT_SECRET', 'UPSTREAM_AUDIENCE', 'UPSTREAM_RESOURCE', 'UPSTREAM_SCOPE', 'OAUTH_TOKEN_ENDPOINT', 'OAUTH_INTROSPECTION_ENDPOINT'];
 
     protected function tearDown(): void
     {
@@ -74,6 +74,7 @@ final class AuthConfigurationAtBootTest extends KernelTestCase
         $_SERVER['OAUTH_CLIENT_SECRET'] = 's3cr3t-value';
         $_SERVER['UPSTREAM_AUDIENCE'] = 'api-platform';
         $_SERVER['UPSTREAM_SCOPE'] = 'books:read';
+        $_SERVER['OAUTH_INTROSPECTION_ENDPOINT'] = 'https://idp.example.com/introspect';
 
         $config = static::getContainer()->get(GatewayAuthConfig::class);
 
@@ -82,6 +83,7 @@ final class AuthConfigurationAtBootTest extends KernelTestCase
         $this->assertSame('api-platform', $config->exchange()->audience);
         $this->assertSame('books:read', $config->exchange()->scope);
         $this->assertNull($config->exchange()->tokenEndpoint);
+        $this->assertSame('https://idp.example.com/introspect', $config->exchange()->introspectionEndpoint);
     }
 
     public function testAnExchangeWithoutItsSecretStopsTheBoot(): void

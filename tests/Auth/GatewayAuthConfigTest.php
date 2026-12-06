@@ -68,16 +68,18 @@ final class GatewayAuthConfigTest extends TestCase
         $this->assertNull($config->exchange()->resource);
         $this->assertNull($config->exchange()->scope);
         $this->assertNull($config->exchange()->tokenEndpoint);
+        $this->assertNull($config->exchange()->introspectionEndpoint);
     }
 
     public function testExchangeTargetsAndEndpointAreConfigurable(): void
     {
-        $settings = self::config(...['upstreamAudience' => '', 'upstreamResource' => 'https://api.example.com', 'upstreamScope' => ' books:read  books:write ', 'tokenEndpoint' => 'https://idp.example.com/token'] + self::EXCHANGE)->exchange();
+        $settings = self::config(...['upstreamAudience' => '', 'upstreamResource' => 'https://api.example.com', 'upstreamScope' => ' books:read  books:write ', 'tokenEndpoint' => 'https://idp.example.com/token', 'introspectionEndpoint' => 'https://idp.example.com/introspect'] + self::EXCHANGE)->exchange();
 
         $this->assertNull($settings->audience);
         $this->assertSame('https://api.example.com', $settings->resource);
         $this->assertSame('books:read books:write', $settings->scope);
         $this->assertSame('https://idp.example.com/token', $settings->tokenEndpoint);
+        $this->assertSame('https://idp.example.com/introspect', $settings->introspectionEndpoint);
     }
 
     public function testTheClientSecretIsNotDumped(): void
@@ -146,6 +148,9 @@ final class GatewayAuthConfigTest extends TestCase
         yield 'upstream resource with a fragment' => [[...self::EXCHANGE, 'upstreamResource' => 'https://api.example.com/#books'], 'UPSTREAM_RESOURCE must be an absolute URI without a fragment'];
         yield 'relative token endpoint' => [[...self::EXCHANGE, 'tokenEndpoint' => '/token'], 'OAUTH_TOKEN_ENDPOINT must be an absolute http(s) URL'];
         yield 'token endpoint weaker than the issuer' => [[...self::EXCHANGE, 'tokenEndpoint' => 'http://idp.example.com/token'], 'OAUTH_TOKEN_ENDPOINT must use the "https" scheme'];
+        yield 'relative introspection endpoint' => [[...self::EXCHANGE, 'introspectionEndpoint' => '/introspect'], 'OAUTH_INTROSPECTION_ENDPOINT must be an absolute http(s) URL'];
+        yield 'introspection endpoint weaker than the issuer' => [[...self::EXCHANGE, 'introspectionEndpoint' => 'http://idp.example.com/introspect'], 'OAUTH_INTROSPECTION_ENDPOINT must use the "https" scheme'];
+        yield 'introspection endpoint without the exchange' => [[...self::OAUTH, 'introspectionEndpoint' => 'https://idp.example.com/introspect'], 'OAUTH_INTROSPECTION_ENDPOINT is set but no token exchange is configured'];
         yield 'exchange settings without the exchange' => [[...self::OAUTH, 'clientSecret' => 's3cr3t-value', 'upstreamAudience' => 'api-platform'], 'set UPSTREAM_AUTH=exchange'];
         yield 'exchange settings without oauth' => [['upstreamAudience' => 'api-platform'], 'set UPSTREAM_AUTH=exchange'];
         yield 'resource in static mode' => [['mode' => 'static', 'staticCredentials' => self::TABLE, 'resource' => 'https://gw.example.com/mcp'], 'set GATEWAY_AUTH=oauth'];
@@ -157,8 +162,8 @@ final class GatewayAuthConfigTest extends TestCase
      * @param list<string>          $algorithms
      * @param array<string, mixed>  $requiredClaims
      */
-    private static function config(string $mode = '', array $staticCredentials = [], string $issuer = '', string $resource = '', array $audiences = [], array $algorithms = ['RS256', 'ES256'], array $requiredClaims = [], string $upstreamAuth = '', string $clientId = '', string $clientSecret = '', string $upstreamAudience = '', string $upstreamResource = '', string $upstreamScope = '', string $tokenEndpoint = ''): GatewayAuthConfig
+    private static function config(string $mode = '', array $staticCredentials = [], string $issuer = '', string $resource = '', array $audiences = [], array $algorithms = ['RS256', 'ES256'], array $requiredClaims = [], string $upstreamAuth = '', string $clientId = '', string $clientSecret = '', string $upstreamAudience = '', string $upstreamResource = '', string $upstreamScope = '', string $tokenEndpoint = '', string $introspectionEndpoint = ''): GatewayAuthConfig
     {
-        return new GatewayAuthConfig($mode, $staticCredentials, $issuer, $resource, $audiences, $algorithms, $requiredClaims, $upstreamAuth, $clientId, $clientSecret, $upstreamAudience, $upstreamResource, $upstreamScope, $tokenEndpoint);
+        return new GatewayAuthConfig($mode, $staticCredentials, $issuer, $resource, $audiences, $algorithms, $requiredClaims, $upstreamAuth, $clientId, $clientSecret, $upstreamAudience, $upstreamResource, $upstreamScope, $tokenEndpoint, $introspectionEndpoint);
     }
 }

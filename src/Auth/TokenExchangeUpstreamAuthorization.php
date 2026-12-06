@@ -10,27 +10,35 @@ use App\Security\IssuedToken;
 use App\Security\SubjectTokenRefusedException;
 use App\Security\TokenExchangeException;
 use App\Security\TokenExchangeTarget;
+use App\Security\TokenIntrospectionClient;
+use App\Security\TokenIntrospectionException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * oauth mode with UPSTREAM_AUTH=exchange: the upstream is called with a token the authorization server issued for it in exchange
- * for the caller's (RFC 8693), on the first upstream request of an MCP request. The caller's token only ever goes to the token endpoint.
+ * for the caller's (RFC 8693), on the first upstream request of an MCP request. The caller's token only ever goes to the token endpoint,
+ * and to the introspection endpoint (RFC 7662) of the same server when the exchange is refused without saying whether the token is at fault.
  */
 final readonly class TokenExchangeUpstreamAuthorization implements UpstreamAuthorization
 {
     public const string FAILURE_ATTRIBUTE = '_upstream_authorization_failure';
     private const string ISSUED_ATTRIBUTE = '_upstream_tokens_issued';
+    /** RFC 8693 §2.2.2 gives this code to an invalid subject token, RFC 6749 §5.2 to a malformed request. */
+    private const string AMBIGUOUS_ERROR = 'invalid_request';
 
     /**
-     * @param \Closure(): CachedTokenExchange $exchange
+     * @param \Closure(): CachedTokenExchange      $exchange
+     * @param \Closure(): TokenIntrospectionClient $introspection
      */
     public function __construct(
         private CurrentCaller $caller,
         private GatewayAuthConfig $config,
         #[AutowireServiceClosure('app.oauth.token_exchange')]
         private \Closure $exchange,
+        #[AutowireServiceClosure('app.oauth.token_introspection')]
+        private \Closure $introspection,
         private RequestStack $requests,
         private LoggerInterface $logger,
     ) {
@@ -82,7 +90,27 @@ final readonly class TokenExchangeUpstreamAuthorization implements UpstreamAutho
 
             throw $this->failed(new UpstreamAuthorizationFailed($e->getMessage(), true));
         } catch (TokenExchangeException $e) {
-            $this->logger->error('No token could be obtained for the upstream API.', ['error' => $e->getMessage(), 'cause' => $e->getPrevious()?->getMessage()]);
+            $context = ['error' => $e->getMessage(), 'cause' => $e->getPrevious()?->getMessage()];
+
+            if (self::AMBIGUOUS_ERROR === $e->error) {
+                try {
+                    $active = ($this->introspection)()->isActive($caller->token);
+                } catch (TokenIntrospectionException $unsettled) {
+                    $active = null;
+                    $context['introspection'] = $unsettled->getMessage();
+                }
+
+                if (false === $active) {
+                    $this->logger->notice('The authorization server no longer accepts the token of the caller.', ['error' => $e->error, 'introspection' => 'inactive']);
+
+                    throw $this->failed(new UpstreamAuthorizationFailed($e->getMessage(), true));
+                }
+                if (true === $active) {
+                    $context['introspection'] = 'active';
+                }
+            }
+
+            $this->logger->error('No token could be obtained for the upstream API.', $context);
 
             throw $this->failed(new UpstreamAuthorizationFailed('The gateway could not obtain a token for the upstream API. '.$e->getMessage(), false));
         }

@@ -16,8 +16,9 @@ Everything below was run against Keycloak 26.8.2 with `examples/oauth-keycloak` 
 ## What it does not do
 
 - It is not an authorization server: no login page, no client registration, no token issued. MCP clients log in at your identity provider.
-- It never forwards the caller's token to the API. The caller's token goes to one place besides the gateway: the `subject_token` of the exchange
-  request, at the token endpoint of its own issuer.
+- It never forwards the caller's token to the API. The caller's token goes to one place besides the gateway, its own issuer: as the `subject_token`
+  of the exchange request at the token endpoint and, when that exchange is refused with `invalid_request`, as the `token` of an introspection
+  request (see [Errors](#errors)).
 - Token exchange is the only way it calls the API as the user. `UPSTREAM_AUTH=none` sends no credential at all. There is no table of user credentials
   and no identity header.
 - It defines no scopes and no permissions. What a token may do is decided by your authorization server (what it puts in the exchanged token) and by
@@ -41,6 +42,7 @@ Everything below was run against Keycloak 26.8.2 with `examples/oauth-keycloak` 
 | `UPSTREAM_RESOURCE` | with `exchange`, or `UPSTREAM_AUDIENCE` | URI of the API (`resource` parameter, RFC 8707), for servers that target tokens by URI. Keycloak ignores it: leave empty. |
 | `UPSTREAM_SCOPE` | no | Scopes asked for the exchanged token, space separated. Not tested here. |
 | `OAUTH_TOKEN_ENDPOINT` | no | Token endpoint, when it is not the one of the discovery document. Not tested here. |
+| `OAUTH_INTROSPECTION_ENDPOINT` | no | Introspection endpoint (RFC 7662), when it is not the `introspection_endpoint` of the discovery document. Only with `exchange`; `https` when the issuer is. Not tested against Keycloak, which was run with the discovered one. |
 | `HYDRA_API_BASE_URL` | yes | Your API. Not specific to OAuth. |
 
 `UPSTREAM_CREDENTIALS` must stay empty in `oauth` mode. Keep the Symfony profiler off: it would store the exchange request, which holds the
@@ -56,6 +58,7 @@ console; the console itself was not clicked through in this run, the realm was i
 2. **A client for the gateway**, e.g. `hydra-gateway`. Client authentication on; under *Authentication flow* uncheck everything and check
    **Standard Token Exchange**. Copy the secret from the *Credentials* tab: these are `OAUTH_CLIENT_ID` and `OAUTH_CLIENT_SECRET`.
    Without the switch Keycloak refuses the exchange (`invalid_request`, "Standard token exchange is not enabled for the requested client").
+   Nothing more is needed for the introspection of [Errors](#errors): Keycloak lets a confidential client introspect with its id and secret.
 3. **Let the gateway ask for the API's audience.** On `hydra-gateway`: *Client scopes → hydra-gateway-dedicated → Add mapper → By configuration →
    Audience*, *Included Client Audience* = `bookshop-api`, *Add to access token* on.
    Keycloak only lets the `audience` parameter pick among the audiences the requesting client could get anyway. Without this mapper the exchange
@@ -123,10 +126,21 @@ and sends no credential, which only fits a public API.
 | What the MCP client gets | Meaning |
 | --- | --- |
 | `401`, `WWW-Authenticate: Bearer resource_metadata="…"` | No token. The client reads the metadata document and sends the user to the authorization server. |
-| `401`, `WWW-Authenticate: Bearer error="invalid_token", resource_metadata="…"` | The token was refused: bad signature, edited payload, wrong issuer, expired, or `aud` does not hold one of `OAUTH_AUDIENCE` (typically the audience mapper of step 6 is missing). The reason is logged as a notice ("Refused an access token."), which the production log configuration of the example does not print. |
+| `401`, `WWW-Authenticate: Bearer error="invalid_token", resource_metadata="…"` | The token was refused: bad signature, edited payload, wrong issuer, expired, or `aud` does not hold one of `OAUTH_AUDIENCE` (typically the audience mapper of step 6 is missing). The reason is logged as a notice ("Refused an access token."), which the production log configuration of the example does not print. Or the token verifies but the authorization server no longer accepts it (session logged out): see below. |
 | `503`, empty body | The keys of the issuer could not be fetched to validate the token (identity provider down or unreachable from the gateway under `OAUTH_ISSUER`). Keys are cached for an hour, so this shows after a restart or a key rotation. |
 | `503`, `{"error": "temporarily_unavailable", "error_description": …}` | The token is valid but no token could be obtained for the API: token endpoint unreachable, or the authorization server refused the exchange (wrong client secret, token exchange not enabled, audience not available, gateway client not in `aud`). The description carries the OAuth error code, e.g. `The authorization server refused the token exchange: "invalid_request" (HTTP 400).`; the gateway log has an error line "No token could be obtained for the upstream API.". A 503 is not a challenge: the client is not asked to log in again, which would not help. |
 | `200` with a tool result marked `isError` | The API refused the request, or does not offer that action to this user. That is the API's decision, reported as a tool result. |
+
+Keycloak refuses the exchange of a token it no longer accepts (session logged out) with `invalid_request`, the code RFC 8693 §2.2.2 prescribes, and
+gives the same code to a configuration fault ("Requested audience not available", "Standard token exchange is not enabled…"). On that code, and on
+no other, the gateway asks the introspection endpoint of the issuer (RFC 7662; `introspection_endpoint` of the discovery document, or
+`OAUTH_INTROSPECTION_ENDPOINT`) whether the caller's token is active, authenticated with `OAUTH_CLIENT_ID` and `OAUTH_CLIENT_SECRET` as HTTP Basic.
+`"active": false` gives the 401 with the challenge, like `invalid_grant` and `invalid_token` do without introspection; `"active": true` gives the 503.
+So does any doubt: no introspection endpoint, endpoint unreachable, gateway client refused, an answer without a boolean `active`. The provider must
+therefore let the gateway client introspect; a provider that does not keeps the 503 for a logged-out session. The result is not cached, and the
+answer of the introspection endpoint is neither logged nor returned.
+Against Keycloak, `check.sh` ran the logged-out session (401) and token exchange switched off on the gateway client (503); the cases of doubt are
+covered by the tests only.
 
 At boot, a contradictory configuration stops the application with a message that names the variable, for example:
 
@@ -139,11 +153,12 @@ These four were produced with `bin/console` inside the container. How a FrankenP
 
 ## Known limits
 
-- **A token Keycloak no longer accepts, but that is not expired, gets 503 and not 401.** Example: the user's session was logged out. The token still
-  verifies at the gateway; Keycloak refuses the exchange with `invalid_request` ("Invalid token"), the code RFC 8693 §2.2.2 gives for an invalid
-  subject token, and also the code Keycloak gives for a misconfigured request ("Requested audience not available"). The gateway only turns
-  `invalid_grant` and `invalid_token` into a 401, so this case is reported as 503 until the token expires. Open decision, not a setting.
-- The same applies, by the gateway's 30 s clock tolerance, to a token that expired a few seconds ago (not tested).
+- A token that expired a few seconds ago passes the gateway's 30 s clock tolerance and is refused at the exchange. What Keycloak answers then, and so
+  whether the client gets the 401 through the introspection above, was not tested.
+- A caller whose exchanged token is still cached is served until that token expires, even after the session was logged out: nothing is exchanged or
+  introspected while the cache answers. Not tested against Keycloak; it follows from the cache.
+- An exchanged token without `expires_in` is not cached: it is used for the MCP request it was issued in and exchanged again for the next one.
+  Covered by the tests only: the exchanged tokens of Keycloak carried a lifetime.
 - Exchanged tokens are cached per worker. A request served by another worker exchanges again; while the authorization server is down, a caller may
   be served by one worker and get 503 from another.
 - Token expiry against a real Keycloak was not tested (it is covered by the unit tests); broken signature and edited payload were.

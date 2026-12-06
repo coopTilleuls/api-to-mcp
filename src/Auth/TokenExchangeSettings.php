@@ -14,6 +14,7 @@ final readonly class TokenExchangeSettings
         public ?string $resource,
         public ?string $scope,
         public ?string $tokenEndpoint,
+        public ?string $introspectionEndpoint,
     ) {
     }
 

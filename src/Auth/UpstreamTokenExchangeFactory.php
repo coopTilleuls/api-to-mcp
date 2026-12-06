@@ -7,6 +7,7 @@ namespace App\Auth;
 use App\Security\AuthorizationServerMetadata;
 use App\Security\CachedTokenExchange;
 use App\Security\TokenExchangeClient;
+use App\Security\TokenIntrospectionClient;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -48,6 +49,28 @@ final readonly class UpstreamTokenExchangeFactory
             $this->tokens,
             $issuer,
             $this->clock,
+        );
+    }
+
+    public function createIntrospection(): TokenIntrospectionClient
+    {
+        $settings = $this->config->exchange();
+        $issuer = $this->config->issuer;
+
+        return new TokenIntrospectionClient(
+            $this->identityProviderClient,
+            $settings->introspectionEndpoint ?? function () use ($issuer): string {
+                // An authorization server without the endpoint is remembered as well, as an empty string: it is asked on a failure path.
+                $endpoint = $this->cache->get('oauth_introspection_endpoint.'.hash('xxh128', $issuer), function (ItemInterface $item) use ($issuer): string {
+                    $item->expiresAfter(self::ENDPOINT_TTL);
+
+                    return new AuthorizationServerMetadata($this->identityProviderClient)->optionalEndpoint($issuer, 'introspection_endpoint') ?? '';
+                });
+
+                return '' !== $endpoint ? $endpoint : throw new \UnexpectedValueException('The metadata document of the authorization server names no "introspection_endpoint".');
+            },
+            $settings->clientId,
+            $settings->clientSecret,
         );
     }
 }

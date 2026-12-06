@@ -132,6 +132,30 @@ final class AuthorizationServerMetadataTest extends TestCase
         $metadata->endpoint($issuer, 'token_endpoint');
     }
 
+    public function testAnEndpointTheServerDoesNotHaveIsNotAnError(): void
+    {
+        $issuer = 'https://idp.example.com/realms/demo';
+        $metadata = $this->metadata([$issuer.'/.well-known/openid-configuration' => new JsonMockResponse(['issuer' => $issuer, 'introspection_endpoint' => 'https://idp.example.com/introspect', 'revocation_endpoint' => null])]);
+
+        $this->assertSame('https://idp.example.com/introspect', $metadata->optionalEndpoint($issuer, 'introspection_endpoint'));
+        $this->assertNull($metadata->optionalEndpoint($issuer, 'revocation_endpoint'));
+        $this->assertNull($metadata->optionalEndpoint($issuer, 'device_authorization_endpoint'));
+    }
+
+    #[DataProvider('endpoints')]
+    public function testAnEndpointTheServerMayNotHaveIsHeldToTheSameRulesWhenItDoes(string $endpoint, ?string $refusal): void
+    {
+        $issuer = 'https://idp.example.com/realms/demo';
+        $metadata = $this->metadata([$issuer.'/.well-known/openid-configuration' => new JsonMockResponse(['issuer' => $issuer, 'introspection_endpoint' => $endpoint])]);
+
+        if (null !== $refusal) {
+            $this->expectException(\UnexpectedValueException::class);
+            $this->expectExceptionMessage($refusal);
+        }
+
+        $this->assertSame($endpoint, $metadata->optionalEndpoint($issuer, 'introspection_endpoint'));
+    }
+
     /**
      * @param array<string, MockResponse> $documents
      */

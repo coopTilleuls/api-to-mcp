@@ -52,6 +52,9 @@ parameters:
     env(UPSTREAM_SCOPE): ''
     # exchange. Token endpoint. Empty: the "token_endpoint" of the discovery document of OAUTH_ISSUER. Keycloak: leave empty.
     env(OAUTH_TOKEN_ENDPOINT): ''
+    # exchange. Introspection endpoint (RFC 7662), asked whether the caller's token is still active when the exchange is refused with "invalid_request",
+    # and at no other time. Empty: the "introspection_endpoint" of the discovery document of OAUTH_ISSUER; none there: such a refusal stays a 503. Keycloak: leave empty.
+    env(OAUTH_INTROSPECTION_ENDPOINT): ''
 
 services:
     # default configuration for services in *this* file
@@ -81,7 +84,7 @@ services:
 
     App\Http\UpstreamAuthorization: '@App\Auth\ModeUpstreamAuthorization'
 
-    # Discovery document and keys of the authorization server, and its token endpoint for the exchange. Never hydra.client: the identity provider may share the upstream's
+    # Discovery document and keys of the authorization server, and its token and introspection endpoints for the exchange. Never hydra.client: the identity provider may share the upstream's
     # origin and must not receive its credentials. Bounded, so a slow identity provider costs a 401 and not a stuck worker.
     oauth.identity_provider.client:
         class: Symfony\Contracts\HttpClient\HttpClientInterface
@@ -105,6 +108,10 @@ services:
     app.oauth.token_exchange:
         class: App\Security\CachedTokenExchange
         factory: ['@App\Auth\UpstreamTokenExchangeFactory', 'create']
+
+    app.oauth.token_introspection:
+        class: App\Security\TokenIntrospectionClient
+        factory: ['@App\Auth\UpstreamTokenExchangeFactory', 'createIntrospection']
 
     # Built and thrown away by the kernel at boot, so a wrong combination stops the application instead of the first request.
     app.auth_config.boot_check:

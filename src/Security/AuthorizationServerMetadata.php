@@ -47,7 +47,21 @@ final readonly class AuthorizationServerMetadata
      */
     public function endpoint(string $issuer, string $name): string
     {
+        return $this->optionalEndpoint($issuer, $name) ?? throw new \UnexpectedValueException(\sprintf('The "%s" of the metadata document of the authorization server is not an absolute http(s) URL.', $name));
+    }
+
+    /**
+     * An endpoint not every authorization server has: null when the document does not name it, the rules of {@see endpoint()} when it does.
+     *
+     * @throws ExceptionInterface        when no document could be fetched
+     * @throws \UnexpectedValueException when the document, or the endpoint it names, cannot be used
+     */
+    public function optionalEndpoint(string $issuer, string $name): ?string
+    {
         $url = $this->fetch($issuer)[$name] ?? null;
+        if (null === $url) {
+            return null;
+        }
 
         if (!\is_string($url) || !\in_array($scheme = strtolower((string) parse_url($url, \PHP_URL_SCHEME)), ['http', 'https'], true) || !\is_string(parse_url($url, \PHP_URL_HOST))) {
             throw new \UnexpectedValueException(\sprintf('The "%s" of the metadata document of the authorization server is not an absolute http(s) URL.', $name));

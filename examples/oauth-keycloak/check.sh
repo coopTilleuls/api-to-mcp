@@ -6,7 +6,9 @@ cd "$(dirname "$0")"
 
 GATEWAY=http://localhost:28481
 UPSTREAM=http://localhost:28482
-ISSUER=http://localhost:28480/realms/gateway-demo
+KEYCLOAK=http://localhost:28480
+REALM=gateway-demo
+ISSUER=$KEYCLOAK/realms/$REALM
 RESOURCE=$GATEWAY/mcp
 TOKEN_ENDPOINT=$ISSUER/protocol/openid-connect/token
 GATEWAY_CLIENT=hydra-gateway
@@ -38,6 +40,7 @@ rpc() {
   if grep -qi '^content-type: text/event-stream' "$TMP/headers"; then BODY=$(sed -n 's/^data: //p' "$TMP/body" | tail -n 1); else BODY=$(cat "$TMP/body"); fi
 }
 challenge() { grep -i '^www-authenticate:' "$TMP/headers" | tr -d '\r'; }
+INVALID_TOKEN="Bearer error=\"invalid_token\", resource_metadata=\"$GATEWAY/.well-known/oauth-protected-resource/mcp\""
 actions() { jq -c '[.result.structuredContent.actions[]?.action]' <<<"$BODY" 2>/dev/null; }
 upstream_log() { docker compose logs --no-log-prefix --since "$STARTED" upstream | jq -cR 'fromjson? | select(.token_sha256)'; }
 
@@ -116,11 +119,31 @@ for _ in $(seq 60); do curl -sf "$ISSUER/.well-known/openid-configuration" >/dev
 rpc "$(token check-cli bob)" read_api_resource "$READ"
 check "the gateway recovers once Keycloak is back" "$STATUS" 200
 
-echo "9. A session ended at Keycloak (open point, see docs/oauth.md)"
+echo "9. A session ended at Keycloak"
 SESSION=$(grant check-cli alice)
 curl -s -o /dev/null "$ISSUER/protocol/openid-connect/logout" -d client_id=check-cli -d "refresh_token=$(jq -r .refresh_token <<<"$SESSION")"
+# Keycloak refuses the exchange with invalid_request, as it does for a configuration fault; the gateway then introspects the token (RFC 7662).
 rpc "$(jq -r .access_token <<<"$SESSION")" read_api_resource "$READ"
-echo "INFO  a token whose session was logged out, not yet expired: HTTP $STATUS (Keycloak refuses the exchange with invalid_request, which the gateway reports as 503)"
+check "a token whose session was logged out, not yet expired, answers 401" "$STATUS" 401
+check "with the invalid_token challenge, so the client logs in again" "$(challenge | sed 's/^[^:]*: //')" "$INVALID_TOKEN"
+
+echo "10. A configuration fault at Keycloak, token still good"
+# Done through the admin API, on the running stack: "Standard token exchange" is switched off on the gateway client, then on again.
+ADMIN=$(curl -s "$KEYCLOAK/realms/master/protocol/openid-connect/token" -d grant_type=password -d client_id=admin-cli -d username=admin -d password=admin | jq -r .access_token)
+CLIENT=$(curl -s -H "Authorization: Bearer $ADMIN" "$KEYCLOAK/admin/realms/$REALM/clients?clientId=$GATEWAY_CLIENT" | jq -c '.[0]')
+token_exchange() {
+  curl -s -o /dev/null -w '%{http_code}' -X PUT -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' \
+    "$KEYCLOAK/admin/realms/$REALM/clients/$(jq -r .id <<<"$CLIENT")" -d "$(jq -c --arg enabled "$1" '.attributes["standard.token.exchange.enabled"] = $enabled' <<<"$CLIENT")"
+}
+GOOD=$(token check-cli bob)
+check "token exchange is switched off on the gateway client" "$(token_exchange false)" 204
+rpc "$GOOD" read_api_resource "$READ"
+RESTORED=$(token_exchange true)
+check "the same invalid_request from Keycloak, for a token that is active, answers 503" "$STATUS $(jq -r '.error_description | test("\"invalid_request\"")' <<<"$BODY" 2>/dev/null)" '503 true'
+check "without a challenge: logging in again would not help" "$(challenge | wc -l)" 0
+check "token exchange is switched on again" "$RESTORED" 204
+rpc "$GOOD" read_api_resource "$READ"
+check "and the same token is served" "$STATUS" 200
 
 [ "$FAILED" = 0 ] && echo "All checks passed." || echo "Some checks FAILED."
 exit "$FAILED"
