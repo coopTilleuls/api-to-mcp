@@ -27,7 +27,6 @@
 	}
 
 	root /app/public
-	encode zstd br gzip
 
 	mercure {
 		# Share the hub between the addresses listed in SERVER_NAME (e.g. "localhost, php:80")
@@ -68,6 +67,10 @@
 				}
 			}
 		}
+
+		# After intercept and not site-wide: a delegated stream and the hub subscription behind it must not be compressed,
+		# a gzip writer costs about 400 KiB for as long as the stream is open.
+		encode zstd br gzip
 
 		@phpRoute {
 			not path /.well-known/mercure*
