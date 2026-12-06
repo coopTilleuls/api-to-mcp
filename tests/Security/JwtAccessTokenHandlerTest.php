@@ -14,6 +14,8 @@ use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\Security\Core\Exception\AuthenticationServiceException;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 
 final class JwtAccessTokenHandlerTest extends TestCase
@@ -33,6 +35,8 @@ final class JwtAccessTokenHandlerTest extends TestCase
     /** @var array<string, mixed> */
     private array $discovery = ['issuer' => self::ISSUER, 'jwks_uri' => self::JWKS_URI];
     private ArrayAdapter $cache;
+    /** @var array<string, \Closure(): MockResponse> */
+    private array $answers = [];
 
     public static function setUpBeforeClass(): void
     {
@@ -234,6 +238,91 @@ final class JwtAccessTokenHandlerTest extends TestCase
         $this->assertSame([self::DISCOVERY], $this->requested);
     }
 
+    public function testTheKeysAreFoundThroughTheOAuthMetadataDocumentWhenThereIsNoOpenIdOne(): void
+    {
+        $location = 'https://idp.example.com/.well-known/oauth-authorization-server/realms/demo';
+        $this->answers[self::DISCOVERY] = static fn (): MockResponse => new JsonMockResponse([], ['http_code' => 404]);
+        $this->answers[$location] = fn (): MockResponse => new JsonMockResponse($this->discovery);
+
+        $badge = $this->handler()->getUserBadgeFrom(TokenMint::rs256(self::$key, self::claims()));
+
+        $this->assertSame('alice', $badge->getUserIdentifier());
+        $this->assertSame([self::DISCOVERY, $location, self::JWKS_URI], $this->requested);
+    }
+
+    public function testAnOAuthMetadataDocumentOfAnotherIssuerIsRefused(): void
+    {
+        $this->answers[self::DISCOVERY] = static fn (): MockResponse => new JsonMockResponse([], ['http_code' => 404]);
+        $this->answers['https://idp.example.com/.well-known/oauth-authorization-server/realms/demo'] = static fn (): MockResponse => new JsonMockResponse(['issuer' => 'https://evil.example.com', 'jwks_uri' => self::JWKS_URI]);
+
+        try {
+            $this->handler()->getUserBadgeFrom(TokenMint::rs256(self::$key, self::claims()));
+            $this->fail('Keys announced under another issuer must not be trusted.');
+        } catch (BadCredentialsException) {
+        }
+
+        $this->assertNotContains(self::JWKS_URI, $this->requested);
+    }
+
+    /**
+     * @param \Closure(): MockResponse $answer
+     */
+    #[DataProvider('outages')]
+    public function testAnIdentityProviderThatCannotBeReachedIsNotARefusedToken(string $url, \Closure $answer): void
+    {
+        $logger = new class extends AbstractLogger {
+            /** @var list<array{string, string}> */
+            public array $records = [];
+
+            public function log(mixed $level, string|\Stringable $message, array $context = []): void
+            {
+                $this->records[] = [(string) $level, $message.json_encode($context)];
+            }
+        };
+        $this->answers[$url] = $answer;
+        $token = TokenMint::rs256(self::$key, self::claims());
+
+        try {
+            $this->handler(logger: $logger)->getUserBadgeFrom($token);
+            $this->fail('The token cannot be validated.');
+        } catch (AuthenticationServiceException $e) {
+            $this->assertStringNotContainsString($token, $e->getMessage().$e->getTraceAsString());
+        }
+
+        $this->assertSame(['error'], array_column($logger->records, 0));
+        $this->assertStringNotContainsString($token, $logger->records[0][1]);
+        $this->assertStringNotContainsString(explode('.', $token)[2], $logger->records[0][1]);
+    }
+
+    /**
+     * @return iterable<string, array{string, \Closure(): MockResponse}>
+     */
+    public static function outages(): iterable
+    {
+        yield 'discovery unreachable' => [self::DISCOVERY, static fn (): MockResponse => new MockResponse('', ['error' => 'Connection refused'])];
+        yield 'discovery 503' => [self::DISCOVERY, static fn (): MockResponse => new MockResponse('', ['http_code' => 503])];
+        yield 'discovery that is not JSON' => [self::DISCOVERY, static fn (): MockResponse => new MockResponse('<html>')];
+        yield 'no metadata document at all' => [self::DISCOVERY, static fn (): MockResponse => new MockResponse('', ['http_code' => 404])];
+        yield 'keys unreachable' => [self::JWKS_URI, static fn (): MockResponse => new MockResponse('', ['error' => 'Timeout'])];
+        yield 'keys 500' => [self::JWKS_URI, static fn (): MockResponse => new MockResponse('', ['http_code' => 500])];
+    }
+
+    public function testAnOutageDuringARefetchKeepsTheKnownKeys(): void
+    {
+        $handler = $this->handler();
+        $handler->getUserBadgeFrom(TokenMint::rs256(self::$key, self::claims()));
+
+        $this->answers[self::DISCOVERY] = static fn (): MockResponse => new MockResponse('', ['http_code' => 503]);
+        try {
+            $handler->getUserBadgeFrom(TokenMint::rs256(TokenMint::rsaKey('unknown'), self::claims()));
+            $this->fail('An unknown key cannot be looked up during an outage.');
+        } catch (AuthenticationServiceException) {
+        }
+
+        $this->assertSame('alice', $handler->getUserBadgeFrom(TokenMint::rs256(self::$key, self::claims()))->getUserIdentifier());
+        $this->assertSame([self::DISCOVERY, self::JWKS_URI, self::DISCOVERY], $this->requested);
+    }
+
     public function testRequiredClaimsMustMatchExactly(): void
     {
         $handler = $this->handler(requiredClaims: ['tokenType' => 'access-token']);
@@ -290,9 +379,12 @@ final class JwtAccessTokenHandlerTest extends TestCase
      */
     private function handler(array $algorithms = ['RS256'], array $requiredClaims = [], ?AbstractLogger $logger = null): JwtAccessTokenHandler
     {
-        $client = new MockHttpClient(function (string $method, string $url, array $options): JsonMockResponse {
+        $client = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
             $this->requested[] = $url;
             $this->assertSame(0, $options['max_redirects']);
+            if (isset($this->answers[$url])) {
+                return $this->answers[$url]();
+            }
 
             return match ($url) {
                 self::DISCOVERY => new JsonMockResponse($this->discovery),

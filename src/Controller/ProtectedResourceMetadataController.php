@@ -38,6 +38,6 @@ final readonly class ProtectedResourceMetadataController
             'resource' => $resource->uri,
             'authorization_servers' => [$this->config->issuer],
             'bearer_methods_supported' => ['header'],
-        ])->setEncodingOptions(JsonResponse::DEFAULT_ENCODING_OPTIONS | \JSON_UNESCAPED_SLASHES);
+        ], headers: ['Access-Control-Allow-Origin' => '*'])->setEncodingOptions(JsonResponse::DEFAULT_ENCODING_OPTIONS | \JSON_UNESCAPED_SLASHES);
     }
 }

@@ -17,14 +17,15 @@ parameters:
     # OpenAPI document used when a JSON answer has no Link rel="service-desc", and to describe an upstream root that answers nothing usable.
     env(OPENAPI_DOCUMENT_URL): ''
     # JSON map of gateway bearer token => upstream Authorization header value, e.g. {"gw-admin": "Bearer upstream-admin"}. Empty: no credential is ever sent upstream.
-    # Keep the Symfony profiler off when this is set: its http_client collector would store the upstream Authorization header in var/cache/<env>/profiler.
+    # Keep the Symfony profiler off when this is set, and with UPSTREAM_AUTH=exchange: its http_client collector would store in var/cache/<env>/profiler
+    # the upstream Authorization header and, for the exchange, the request to the token endpoint (client secret, caller's token) and its answer (exchanged token).
     env(UPSTREAM_CREDENTIALS): '{}'
     # Certificate and host name of the upstream API are verified. false only for a local API with a self-signed certificate (.env.dev, .env.test).
     env(UPSTREAM_TLS_VERIFY): 'true'
     # How MCP clients authenticate: none, static (the UPSTREAM_CREDENTIALS table: development, CI, evaluation) or oauth (the gateway is an
     # OAuth 2.1 resource server). Empty: static when UPSTREAM_CREDENTIALS holds something, none otherwise.
     env(GATEWAY_AUTH): ''
-    # oauth mode. Issuer URL of the authorization server, e.g. https://idp.example.com/realms/demo: its OpenID discovery document names the keys.
+    # oauth mode. Issuer URL of the authorization server, e.g. https://idp.example.com/realms/demo: its OpenID discovery document (or RFC 8414 metadata when there is none) names the keys and the token endpoint.
     env(OAUTH_ISSUER): ''
     # Canonical URI of the MCP endpoint as clients reach it, e.g. https://gateway.example.com/mcp. Served as is in the protected resource metadata.
     env(OAUTH_RESOURCE): ''
@@ -34,6 +35,23 @@ parameters:
     env(OAUTH_JWT_ALGORITHMS): 'RS256,ES256'
     # JSON map of claim => value every accepted token must carry, e.g. {"tokenType": "access-token"} for Casdoor, which signs its ID and refresh tokens with the same key.
     env(OAUTH_REQUIRED_CLAIMS): '{}'
+    # oauth mode, required. How the upstream API is called for an OAuth caller: none (no credential is sent) or exchange (the caller's token is
+    # traded at OAUTH_ISSUER for one the upstream API accepts, RFC 8693). The caller's own token is never sent upstream. Keycloak: exchange.
+    env(UPSTREAM_AUTH): ''
+    # exchange. The client the gateway authenticates as at the token endpoint. Keycloak: a confidential client with "Standard token exchange"
+    # enabled, e.g. hydra-gateway; the tokens of MCP clients must name it in "aud" (audience mapper), so it is usually also in OAUTH_AUDIENCE.
+    env(OAUTH_CLIENT_ID): ''
+    # exchange. Secret of that client, sent as HTTP Basic to the token endpoint only. Keycloak: the "Credentials" tab of the client.
+    env(OAUTH_CLIENT_SECRET): ''
+    # exchange. Who the exchanged token is for, as the authorization server names the upstream API ("audience" parameter).
+    # Keycloak: the client id of the API, e.g. api-platform. Keycloak only reads this one, not UPSTREAM_RESOURCE.
+    env(UPSTREAM_AUDIENCE): ''
+    # exchange. URI of the upstream API ("resource" parameter, RFC 8707), for servers that target tokens by URI. One of the two is required. Keycloak: leave empty.
+    env(UPSTREAM_RESOURCE): ''
+    # exchange. Scopes asked for the exchanged token, space separated. Empty: the authorization server decides. Keycloak: empty, or optional client scopes of the gateway client.
+    env(UPSTREAM_SCOPE): ''
+    # exchange. Token endpoint. Empty: the "token_endpoint" of the discovery document of OAUTH_ISSUER. Keycloak: leave empty.
+    env(OAUTH_TOKEN_ENDPOINT): ''
 
 services:
     # default configuration for services in *this* file
@@ -63,7 +81,7 @@ services:
 
     App\Http\UpstreamAuthorization: '@App\Auth\ModeUpstreamAuthorization'
 
-    # Discovery document and keys of the authorization server. Never hydra.client: the identity provider may share the upstream's
+    # Discovery document and keys of the authorization server, and its token endpoint for the exchange. Never hydra.client: the identity provider may share the upstream's
     # origin and must not receive its credentials. Bounded, so a slow identity provider costs a 401 and not a stuck worker.
     oauth.identity_provider.client:
         class: Symfony\Contracts\HttpClient\HttpClientInterface
@@ -76,6 +94,17 @@ services:
     app.oauth.token_handler:
         class: Symfony\Component\Security\Http\AccessToken\AccessTokenHandlerInterface
         factory: ['@App\Auth\OAuthTokenHandlerFactory', 'create']
+
+    # Tokens exchanged for the upstream API (UPSTREAM_AUTH=exchange): bearer tokens, kept in the memory of the worker and nowhere else.
+    # Not a framework.cache pool: those are emptied between two requests (kernel.reset), and their default adapter writes to disk.
+    cache.upstream_tokens:
+        class: Symfony\Component\Cache\Adapter\ArrayAdapter
+        autoconfigure: false
+        arguments: { $deepClone: false, $maxItems: 4096, $clock: '@clock' }
+
+    app.oauth.token_exchange:
+        class: App\Security\CachedTokenExchange
+        factory: ['@App\Auth\UpstreamTokenExchangeFactory', 'create']
 
     # Built and thrown away by the kernel at boot, so a wrong combination stops the application instead of the first request.
     app.auth_config.boot_check:
@@ -131,3 +160,10 @@ services:
         arguments:
             $hydraClient: '@hydra.client'
 
+
+when@test:
+    services:
+        App\Tests\Fixtures\RecordingLogger:
+            decorates: logger
+            public: true
+            arguments: ['@.inner']

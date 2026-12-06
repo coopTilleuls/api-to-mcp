@@ -23,7 +23,7 @@ final class OAuthResourceServerTest extends WebTestCase
     private const string RESOURCE = 'https://gw.example.com/mcp';
     private const string CHALLENGE = 'Bearer resource_metadata="https://gw.example.com/.well-known/oauth-protected-resource/mcp"';
     private const string INVALID_TOKEN = 'Bearer error="invalid_token", resource_metadata="https://gw.example.com/.well-known/oauth-protected-resource/mcp"';
-    private const array ENVIRONMENT = ['GATEWAY_AUTH' => 'oauth', 'OAUTH_ISSUER' => self::ISSUER, 'OAUTH_RESOURCE' => self::RESOURCE, 'OAUTH_AUDIENCE' => self::RESOURCE.',hydra-gateway'];
+    private const array ENVIRONMENT = ['GATEWAY_AUTH' => 'oauth', 'OAUTH_ISSUER' => self::ISSUER, 'OAUTH_RESOURCE' => self::RESOURCE, 'OAUTH_AUDIENCE' => self::RESOURCE.',hydra-gateway', 'UPSTREAM_AUTH' => 'none'];
     private const array READ_BOOK = ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books/1']];
 
     private static JWK $key;
@@ -36,6 +36,7 @@ final class OAuthResourceServerTest extends WebTestCase
     private array $identityProviderRequests = [];
     /** @var list<array{method: string, url: string, headers: list<string>, body: string}> */
     private array $upstreamRequests = [];
+    private bool $identityProviderDown = false;
 
     public static function setUpBeforeClass(): void
     {
@@ -56,6 +57,9 @@ final class OAuthResourceServerTest extends WebTestCase
         static::getContainer()->set('hydra.client.scoping', $this->upstream());
         static::getContainer()->set('oauth.identity_provider.client', new MockHttpClient(function (string $method, string $url): JsonMockResponse {
             $this->identityProviderRequests[] = $url;
+            if ($this->identityProviderDown) {
+                return new JsonMockResponse([], ['http_code' => 503]);
+            }
 
             return match ($url) {
                 self::DISCOVERY => new JsonMockResponse(['issuer' => self::ISSUER, 'jwks_uri' => self::JWKS_URI]),
@@ -93,6 +97,30 @@ final class OAuthResourceServerTest extends WebTestCase
         yield 'tool list' => ['tools/list', [], null];
         yield 'basic scheme' => ['tools/call', self::READ_BOOK, 'Basic Zm9vOmJhcg=='];
         yield 'bearer without a token' => ['tools/call', self::READ_BOOK, 'Bearer'];
+    }
+
+    public function testABrowserScriptMayReadTheChallenge(): void
+    {
+        $this->rpc('tools/list');
+        $this->assertSame('WWW-Authenticate', $this->browser->getResponse()->headers->get('Access-Control-Expose-Headers'));
+
+        $this->rpc('tools/list', authorization: 'Bearer '.$this->expiredToken());
+        $this->assertSame('WWW-Authenticate', $this->browser->getResponse()->headers->get('Access-Control-Expose-Headers'));
+    }
+
+    public function testAnIdentityProviderOutageIsNotAnInvalidToken(): void
+    {
+        $this->identityProviderDown = true;
+
+        $this->rpc('tools/call', self::READ_BOOK, 'Bearer '.$this->token());
+
+        $this->assertSame(503, $this->browser->getResponse()->getStatusCode());
+        $this->assertFalse($this->browser->getResponse()->headers->has('WWW-Authenticate'));
+        $this->assertSame([], $this->upstreamRequests);
+
+        $this->identityProviderDown = false;
+        $this->rpc('tools/list', authorization: 'Bearer '.$this->token());
+        $this->assertSame(200, $this->browser->getResponse()->getStatusCode());
     }
 
     public function testTheStreamOfTheEndpointIsProtectedToo(): void

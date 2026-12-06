@@ -7,13 +7,15 @@ namespace App\Tests\Auth;
 use App\Auth\AuthMode;
 use App\Auth\GatewayAuthConfig;
 use App\Auth\InvalidAuthConfiguration;
+use App\Auth\UpstreamAuthMode;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class GatewayAuthConfigTest extends TestCase
 {
     private const array TABLE = ['gw-admin' => 'Bearer upstream-admin'];
-    private const array OAUTH = ['mode' => 'oauth', 'issuer' => 'https://idp.example.com/realms/demo', 'resource' => 'https://gw.example.com/mcp'];
+    private const array OAUTH = ['mode' => 'oauth', 'issuer' => 'https://idp.example.com/realms/demo', 'resource' => 'https://gw.example.com/mcp', 'upstreamAuth' => 'none'];
+    private const array EXCHANGE = [...self::OAUTH, 'upstreamAuth' => 'exchange', 'clientId' => 'hydra-gateway', 'clientSecret' => 's3cr3t-value', 'upstreamAudience' => 'api-platform'];
 
     public function testNothingConfiguredMeansNoAuthentication(): void
     {
@@ -47,6 +49,50 @@ final class GatewayAuthConfigTest extends TestCase
         $this->assertSame(['tokenType' => 'access-token'], $config->requiredClaims);
     }
 
+    public function testTheUpstreamModeFollowsTheGatewayModeOutsideOAuth(): void
+    {
+        $this->assertSame(UpstreamAuthMode::None, self::config()->upstream);
+        $this->assertSame(UpstreamAuthMode::None, self::config(upstreamAuth: 'none')->upstream);
+        $this->assertSame(UpstreamAuthMode::Static, self::config(staticCredentials: self::TABLE)->upstream);
+        $this->assertSame(UpstreamAuthMode::None, self::config(...self::OAUTH)->upstream);
+    }
+
+    public function testExchangeSettings(): void
+    {
+        $config = self::config(...self::EXCHANGE);
+
+        $this->assertSame(UpstreamAuthMode::Exchange, $config->upstream);
+        $this->assertSame('hydra-gateway', $config->exchange()->clientId);
+        $this->assertSame('s3cr3t-value', $config->exchange()->clientSecret);
+        $this->assertSame('api-platform', $config->exchange()->audience);
+        $this->assertNull($config->exchange()->resource);
+        $this->assertNull($config->exchange()->scope);
+        $this->assertNull($config->exchange()->tokenEndpoint);
+    }
+
+    public function testExchangeTargetsAndEndpointAreConfigurable(): void
+    {
+        $settings = self::config(...['upstreamAudience' => '', 'upstreamResource' => 'https://api.example.com', 'upstreamScope' => ' books:read  books:write ', 'tokenEndpoint' => 'https://idp.example.com/token'] + self::EXCHANGE)->exchange();
+
+        $this->assertNull($settings->audience);
+        $this->assertSame('https://api.example.com', $settings->resource);
+        $this->assertSame('books:read books:write', $settings->scope);
+        $this->assertSame('https://idp.example.com/token', $settings->tokenEndpoint);
+    }
+
+    public function testTheClientSecretIsNotDumped(): void
+    {
+        $config = self::config(...self::EXCHANGE);
+
+        $this->assertStringNotContainsString('s3cr3t-value', print_r($config, true).print_r($config->exchange(), true).var_export($config->exchange()->__debugInfo(), true));
+    }
+
+    public function testThereAreNoExchangeSettingsWithoutTheExchange(): void
+    {
+        $this->expectException(\LogicException::class);
+        self::config(...self::OAUTH)->exchange();
+    }
+
     public function testTheResourceIsOnlyAvailableInOAuthMode(): void
     {
         $this->expectException(\LogicException::class);
@@ -65,6 +111,7 @@ final class GatewayAuthConfigTest extends TestCase
         } catch (InvalidAuthConfiguration $e) {
             $this->assertStringContainsString($hint, $e->getMessage());
             $this->assertStringNotContainsString('upstream-admin', $e->getMessage());
+            $this->assertStringNotContainsString('s3cr3t-value', $e->getMessage());
         }
     }
 
@@ -86,6 +133,21 @@ final class GatewayAuthConfigTest extends TestCase
         yield 'unsigned tokens' => [[...self::OAUTH, 'algorithms' => ['RS256', 'none']], 'OAUTH_JWT_ALGORITHMS only accepts asymmetric algorithms'];
         yield 'shared secret' => [[...self::OAUTH, 'algorithms' => ['HS256']], 'OAUTH_JWT_ALGORITHMS only accepts asymmetric algorithms'];
         yield 'issuer without the mode' => [['issuer' => 'https://idp.example.com'], 'set GATEWAY_AUTH=oauth'];
+        yield 'oauth without an upstream mode' => [[...self::OAUTH, 'upstreamAuth' => ''], '"none" sends no credential upstream; "exchange" needs OAUTH_CLIENT_ID, OAUTH_CLIENT_SECRET and UPSTREAM_AUDIENCE or UPSTREAM_RESOURCE'];
+        yield 'unknown upstream mode' => [[...self::OAUTH, 'upstreamAuth' => 'passthrough'], 'UPSTREAM_AUTH must be one of none, exchange'];
+        yield 'static upstream mode named' => [['staticCredentials' => self::TABLE, 'upstreamAuth' => 'static'], 'UPSTREAM_AUTH must be one of none, exchange'];
+        yield 'exchange without oauth' => [['upstreamAuth' => 'exchange', 'clientId' => 'hydra-gateway', 'clientSecret' => 's3cr3t-value', 'upstreamAudience' => 'api-platform'], 'set GATEWAY_AUTH=oauth'];
+        yield 'exchange in static mode' => [['staticCredentials' => self::TABLE, 'upstreamAuth' => 'exchange', 'clientSecret' => 's3cr3t-value'], 'set GATEWAY_AUTH=oauth'];
+        yield 'no upstream credential in static mode' => [['staticCredentials' => self::TABLE, 'upstreamAuth' => 'none'], 'remove UPSTREAM_AUTH'];
+        yield 'exchange without a client id' => [[...self::EXCHANGE, 'clientId' => ''], 'set OAUTH_CLIENT_ID'];
+        yield 'exchange without a client secret' => [[...self::EXCHANGE, 'clientSecret' => ''], 'set OAUTH_CLIENT_SECRET'];
+        yield 'exchange without a target' => [[...self::EXCHANGE, 'upstreamAudience' => ''], 'set UPSTREAM_AUDIENCE'];
+        yield 'relative upstream resource' => [[...self::EXCHANGE, 'upstreamResource' => '/api'], 'UPSTREAM_RESOURCE must be an absolute URI without a fragment'];
+        yield 'upstream resource with a fragment' => [[...self::EXCHANGE, 'upstreamResource' => 'https://api.example.com/#books'], 'UPSTREAM_RESOURCE must be an absolute URI without a fragment'];
+        yield 'relative token endpoint' => [[...self::EXCHANGE, 'tokenEndpoint' => '/token'], 'OAUTH_TOKEN_ENDPOINT must be an absolute http(s) URL'];
+        yield 'token endpoint weaker than the issuer' => [[...self::EXCHANGE, 'tokenEndpoint' => 'http://idp.example.com/token'], 'OAUTH_TOKEN_ENDPOINT must use the "https" scheme'];
+        yield 'exchange settings without the exchange' => [[...self::OAUTH, 'clientSecret' => 's3cr3t-value', 'upstreamAudience' => 'api-platform'], 'set UPSTREAM_AUTH=exchange'];
+        yield 'exchange settings without oauth' => [['upstreamAudience' => 'api-platform'], 'set UPSTREAM_AUTH=exchange'];
         yield 'resource in static mode' => [['mode' => 'static', 'staticCredentials' => self::TABLE, 'resource' => 'https://gw.example.com/mcp'], 'set GATEWAY_AUTH=oauth'];
     }
 
@@ -95,8 +157,8 @@ final class GatewayAuthConfigTest extends TestCase
      * @param list<string>          $algorithms
      * @param array<string, mixed>  $requiredClaims
      */
-    private static function config(string $mode = '', array $staticCredentials = [], string $issuer = '', string $resource = '', array $audiences = [], array $algorithms = ['RS256', 'ES256'], array $requiredClaims = []): GatewayAuthConfig
+    private static function config(string $mode = '', array $staticCredentials = [], string $issuer = '', string $resource = '', array $audiences = [], array $algorithms = ['RS256', 'ES256'], array $requiredClaims = [], string $upstreamAuth = '', string $clientId = '', string $clientSecret = '', string $upstreamAudience = '', string $upstreamResource = '', string $upstreamScope = '', string $tokenEndpoint = ''): GatewayAuthConfig
     {
-        return new GatewayAuthConfig($mode, $staticCredentials, $issuer, $resource, $audiences, $algorithms, $requiredClaims);
+        return new GatewayAuthConfig($mode, $staticCredentials, $issuer, $resource, $audiences, $algorithms, $requiredClaims, $upstreamAuth, $clientId, $clientSecret, $upstreamAudience, $upstreamResource, $upstreamScope, $tokenEndpoint);
     }
 }

@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http;
 
-use Symfony\Component\HttpClient\DecoratorTrait;
+use Symfony\Component\HttpClient\AsyncDecoratorTrait;
+use Symfony\Component\HttpClient\Response\AsyncContext;
+use Symfony\Component\HttpClient\Response\AsyncResponse;
+use Symfony\Contracts\HttpClient\ChunkInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 final class CallerCredentialHttpClient implements HttpClientInterface
 {
-    use DecoratorTrait;
+    use AsyncDecoratorTrait;
 
     public function __construct(HttpClientInterface $client, private readonly UpstreamAuthorization $credentials)
     {
@@ -19,13 +22,36 @@ final class CallerCredentialHttpClient implements HttpClientInterface
 
     public function request(string $method, string $url, array $options = []): ResponseInterface
     {
-        $credential = $this->credentials->forCurrentCaller();
-        if (null !== $credential && !self::carriesAuthorization($options)) {
-            $options['headers'] = (array) ($options['headers'] ?? []);
-            $options['headers']['Authorization'] = $credential;
+        if (self::carriesAuthorization($options) || null === $credential = $this->credentials->forCurrentCaller()) {
+            return $this->client->request($method, $url, $options);
         }
 
-        return $this->client->request($method, $url, $options);
+        $options['headers'] = (array) ($options['headers'] ?? []);
+        $options['headers']['Authorization'] = $credential;
+        $renewed = false;
+
+        return new AsyncResponse($this->client, $method, $url, $options, function (ChunkInterface $chunk, AsyncContext $context) use ($method, $url, $options, $credential, &$renewed): \Generator {
+            if ($chunk->isTimeout() || null !== $chunk->getInformationalStatus()) {
+                yield $chunk;
+
+                return;
+            }
+
+            if (!$renewed && $chunk->isFirst() && 401 === $context->getStatusCode() && null !== $other = $this->credentials->renew($credential)) {
+                $renewed = true;
+                $context->getResponse()->cancel();
+                $options['headers']['Authorization'] = $other;
+                $context->replaceRequest($method, $url, $options);
+
+                return;
+            }
+
+            if ($chunk->isFirst()) {
+                $context->passthru();
+            }
+
+            yield $chunk;
+        });
     }
 
     /**

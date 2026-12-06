@@ -14,7 +14,7 @@ final class ProtectedResourceMetadataTest extends WebTestCase
 
     protected function tearDown(): void
     {
-        unset($_SERVER['GATEWAY_AUTH'], $_SERVER['OAUTH_ISSUER'], $_SERVER['OAUTH_RESOURCE'], $_SERVER['UPSTREAM_CREDENTIALS']);
+        unset($_SERVER['GATEWAY_AUTH'], $_SERVER['OAUTH_ISSUER'], $_SERVER['OAUTH_RESOURCE'], $_SERVER['UPSTREAM_CREDENTIALS'], $_SERVER['UPSTREAM_AUTH']);
         parent::tearDown();
     }
 
@@ -24,12 +24,14 @@ final class ProtectedResourceMetadataTest extends WebTestCase
         $_SERVER['GATEWAY_AUTH'] = 'oauth';
         $_SERVER['OAUTH_ISSUER'] = self::ISSUER;
         $_SERVER['OAUTH_RESOURCE'] = self::RESOURCE;
+        $_SERVER['UPSTREAM_AUTH'] = 'none';
         $browser = static::createClient();
 
         $browser->request('GET', $path);
 
         $this->assertResponseIsSuccessful();
         $this->assertResponseHeaderSame('Content-Type', 'application/json');
+        $this->assertResponseHeaderSame('Access-Control-Allow-Origin', '*');
         $this->assertSame(
             ['resource' => self::RESOURCE, 'authorization_servers' => [self::ISSUER], 'bearer_methods_supported' => ['header']],
             json_decode($browser->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR),
@@ -51,6 +53,7 @@ final class ProtectedResourceMetadataTest extends WebTestCase
         $_SERVER['GATEWAY_AUTH'] = 'oauth';
         $_SERVER['OAUTH_ISSUER'] = self::ISSUER;
         $_SERVER['OAUTH_RESOURCE'] = self::RESOURCE;
+        $_SERVER['UPSTREAM_AUTH'] = 'none';
         $browser = static::createClient();
 
         $browser->request('GET', '/.well-known/oauth-protected-resource/other');
@@ -75,6 +78,7 @@ final class ProtectedResourceMetadataTest extends WebTestCase
         $_SERVER['GATEWAY_AUTH'] = 'oauth';
         $_SERVER['OAUTH_ISSUER'] = self::ISSUER;
         $_SERVER['OAUTH_RESOURCE'] = self::RESOURCE;
+        $_SERVER['UPSTREAM_AUTH'] = 'none';
         $browser = static::createClient();
 
         $browser->request('GET', $path);

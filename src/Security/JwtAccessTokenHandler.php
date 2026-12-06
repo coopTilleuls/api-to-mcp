@@ -21,6 +21,7 @@ use Jose\Component\Signature\Serializer\JWSSerializerManager;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\Clock;
+use Symfony\Component\Security\Core\Exception\AuthenticationServiceException;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Http\AccessToken\AccessTokenHandlerInterface;
 use Symfony\Component\Security\Http\AccessToken\Oidc\Exception\InvalidSignatureException;
@@ -28,13 +29,15 @@ use Symfony\Component\Security\Http\AccessToken\Oidc\Exception\MissingClaimExcep
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Verifies a JWT access token against the keys its issuer publishes: signature with an allowed algorithm, exp/nbf/iat with a clock skew,
  * issuer, and any claim the provider needs pinned. The audience is left to {@see AudienceTokenHandler}.
+ * An issuer that cannot be reached is an {@see AuthenticationServiceException}, not a refused token.
  *
- * The keys only ever come from the discovery document of the configured issuer: nothing the token names (jku, x5u, jwk, iss) is fetched or trusted.
+ * The keys only ever come from the metadata document of the configured issuer ({@see AuthorizationServerMetadata}): nothing the token names (jku, x5u, jwk, iss) is fetched or trusted.
  */
 final readonly class JwtAccessTokenHandler implements AccessTokenHandlerInterface
 {
@@ -74,6 +77,11 @@ final readonly class JwtAccessTokenHandler implements AccessTokenHandlerInterfac
             }
 
             return new UserBadge($identifier, null, $claims);
+        } catch (HttpClientExceptionInterface $e) {
+            // Not the caller's fault, and a 401 would send it to authenticate again for nothing: the failure handler answers 503.
+            $this->logger?->error('The identity provider could not be reached to validate an access token.', ['error' => $e->getMessage(), 'exception' => $e::class]);
+
+            throw new AuthenticationServiceException('The identity provider could not be reached.');
         } catch (\Throwable $e) {
             // A refused token is the caller's problem: notice. Neither the token nor a trace, whose arguments would hold it.
             $this->logger?->notice('Refused an access token.', ['error' => $e->getMessage(), 'exception' => $e::class]);
@@ -107,14 +115,13 @@ final readonly class JwtAccessTokenHandler implements AccessTokenHandlerInterfac
             return $keySet;
         }
 
-        $this->cache->delete($this->cacheKey);
-
-        return $this->cachedKeySet();
+        // Recomputed in place: a fetch that fails leaves the known keys where they are.
+        return $this->cachedKeySet(\INF);
     }
 
-    private function cachedKeySet(): JWKSet
+    private function cachedKeySet(?float $beta = null): JWKSet
     {
-        return JWKSet::createFromKeyData(['keys' => $this->cache->get($this->cacheKey, $this->discoverKeys(...))]);
+        return JWKSet::createFromKeyData(['keys' => $this->cache->get($this->cacheKey, $this->discoverKeys(...), $beta)]);
     }
 
     /**
@@ -122,20 +129,7 @@ final readonly class JwtAccessTokenHandler implements AccessTokenHandlerInterfac
      */
     private function discoverKeys(ItemInterface $item): array
     {
-        $discoveryUrl = rtrim($this->issuer, '/').'/.well-known/openid-configuration';
-        $configuration = $this->client->request('GET', $discoveryUrl, ['max_redirects' => 0])->toArray();
-
-        if ($this->issuer !== ($configuration['issuer'] ?? null)) {
-            throw new \RuntimeException('The discovery document announces another issuer than the configured one.');
-        }
-
-        $jwksUri = $configuration['jwks_uri'] ?? null;
-        if (!\is_string($jwksUri) || !\in_array($scheme = strtolower((string) parse_url($jwksUri, \PHP_URL_SCHEME)), ['http', 'https'], true)) {
-            throw new \RuntimeException('The "jwks_uri" of the discovery document is not an absolute http(s) URL.');
-        }
-        if ('https' !== $scheme && str_starts_with(strtolower($discoveryUrl), 'https://')) {
-            throw new \RuntimeException('The "jwks_uri" of the discovery document must use the "https" scheme.');
-        }
+        $jwksUri = new AuthorizationServerMetadata($this->client)->endpoint($this->issuer, 'jwks_uri');
 
         $keys = $this->client->request('GET', $jwksUri, ['max_redirects' => 0])->toArray()['keys'] ?? null;
         if (!\is_array($keys)) {

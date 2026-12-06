@@ -10,6 +10,7 @@ security:
             request_matcher: App\Auth\OAuthProtectedEndpoint
             stateless: true
             entry_point: App\Security\ProtectedResourceChallenge
+            access_denied_handler: App\Security\ProtectedResourceChallenge
             access_token:
                 token_handler: app.oauth.token_handler
                 failure_handler: App\Security\ProtectedResourceChallenge

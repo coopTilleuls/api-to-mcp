@@ -46,6 +46,11 @@ final readonly class UpstreamCredentials implements UpstreamAuthorization
         return null === $token ? null : ($this->credentials[$token] ?? null);
     }
 
+    public function renew(#[\SensitiveParameter] string $refused): ?string
+    {
+        return null;
+    }
+
     public function cacheScope(): string
     {
         $value = $this->forCurrentCaller();

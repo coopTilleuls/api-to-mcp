@@ -7,8 +7,7 @@ namespace App\Auth;
 use App\Http\UpstreamAuthorization;
 
 /**
- * oauth mode with no outbound leg: the upstream is called without any credential, never with the caller's token.
- * Caches are already split per caller, so a later outbound leg changes what is sent and nothing else.
+ * oauth mode with UPSTREAM_AUTH=none: the upstream is called without any credential, never with the caller's token.
  */
 final readonly class WithoutUpstreamAuthorization implements UpstreamAuthorization
 {
@@ -17,6 +16,11 @@ final readonly class WithoutUpstreamAuthorization implements UpstreamAuthorizati
     }
 
     public function forCurrentCaller(): ?string
+    {
+        return null;
+    }
+
+    public function renew(#[\SensitiveParameter] string $refused): ?string
     {
         return null;
     }

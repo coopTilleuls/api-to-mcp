@@ -13,12 +13,18 @@ final readonly class ModeUpstreamAuthorization implements UpstreamAuthorization
         private GatewayAuthConfig $config,
         private UpstreamCredentials $staticTable,
         private WithoutUpstreamAuthorization $none,
+        private TokenExchangeUpstreamAuthorization $exchange,
     ) {
     }
 
     public function forCurrentCaller(): ?string
     {
         return $this->current()->forCurrentCaller();
+    }
+
+    public function renew(#[\SensitiveParameter] string $refused): ?string
+    {
+        return $this->current()->renew($refused);
     }
 
     public function cacheScope(): string
@@ -28,6 +34,10 @@ final readonly class ModeUpstreamAuthorization implements UpstreamAuthorization
 
     private function current(): UpstreamAuthorization
     {
-        return AuthMode::OAuth === $this->config->mode ? $this->none : $this->staticTable;
+        return match ($this->config->upstream) {
+            UpstreamAuthMode::Exchange => $this->exchange,
+            UpstreamAuthMode::Static => $this->staticTable,
+            UpstreamAuthMode::None => AuthMode::OAuth === $this->config->mode ? $this->none : $this->staticTable,
+        };
     }
 }
