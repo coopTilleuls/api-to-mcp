@@ -11,8 +11,6 @@ framework:
                 base_uri: '%env(HYDRA_API_BASE_URL)%'
                 verify_peer: false
                 verify_host: false
-                headers:
-                    Accept: '%env(UPSTREAM_ACCEPT)%'
 
 when@test:
     framework:

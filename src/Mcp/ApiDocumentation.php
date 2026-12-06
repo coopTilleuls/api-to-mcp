@@ -7,6 +7,7 @@ namespace App\Mcp;
 use App\JsonLd\Expander;
 use App\Http\UpstreamCredentials;
 use App\JsonLd\JsonLdDocument;
+use App\Mcp\Format\LinkHeader;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -58,12 +59,6 @@ final readonly class ApiDocumentation
 
     public static function linkedFrom(ResponseInterface $response): ?string
     {
-        foreach ($response->getHeaders(false)['link'] ?? [] as $linkHeader) {
-            if (str_contains($linkHeader, self::LINK_REL) && preg_match('/<([^>]+)>/', $linkHeader, $matches)) {
-                return $matches[1];
-            }
-        }
-
-        return null;
+        return LinkHeader::find($response, self::LINK_REL);
     }
 }

@@ -38,7 +38,7 @@ final readonly class OpenApiDocuments
     {
         $linked = LinkHeader::find($response, 'service-desc');
 
-        return null === $linked ? $this->configured() : $this->load(self::resolve($linked, $response));
+        return null === $linked ? $this->configured() : $this->load($linked);
     }
 
     public function configured(): ?OpenApiDocument
@@ -69,16 +69,5 @@ final readonly class OpenApiDocuments
         }
 
         return new OpenApiDocument(json_decode($json, false, 512, \JSON_THROW_ON_ERROR));
-    }
-
-    private static function resolve(string $target, ResponseInterface $response): string
-    {
-        if (preg_match('#^(?:[a-z][a-z0-9+.-]*:|/)#i', $target)) {
-            return $target;
-        }
-
-        $base = (string) $response->getInfo('url');
-
-        return substr($base, 0, (int) strrpos(strtok($base, '?#') ?: $base, '/') + 1).$target;
     }
 }

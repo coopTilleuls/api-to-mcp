@@ -1,0 +1,8 @@
+{
+  "_links": {
+    "self": { "href": "/orders" },
+    "next": { "href": "/orders?page=2" },
+    "last": { "href": "/orders?page=5", "title": "Last page" }
+  },
+  "total": 9
+}

@@ -10,6 +10,7 @@ use App\JsonLd\Expander;
 use App\JsonLd\JsonLdDocument;
 use App\JsonLd\Vocab;
 use App\Mcp\AffordanceStore;
+use App\Mcp\ApiDocumentation;
 use App\Mcp\DiscoveryMode;
 use App\Mcp\DiscoveryModeResolver;
 use App\Mcp\DynamicToolRegistry;
@@ -151,7 +152,7 @@ final class ReadHydraResourceProcessor implements ProcessorInterface
      */
     private function cacheDocsUrl(SessionInterface $session, $response): void
     {
-        $docsUrl = $this->extractDocsUrl($response);
+        $docsUrl = ApiDocumentation::linkedFrom($response);
         if (null === $docsUrl) {
             $this->logger->debug('No hydra:apiDocumentation Link header found on entrypoint.');
 
@@ -229,7 +230,7 @@ final class ReadHydraResourceProcessor implements ProcessorInterface
         }
 
         // Get URL from store (Phase 1 cache) or from this response's Link header
-        $docsUrl = $this->affordanceStore->getDocsUrl($session) ?? $this->extractDocsUrl($response);
+        $docsUrl = $this->affordanceStore->getDocsUrl($session) ?? ApiDocumentation::linkedFrom($response);
         if (null === $docsUrl) {
             $this->logger->debug('No docs.jsonld URL available for collection discovery.');
 
@@ -254,23 +255,5 @@ final class ReadHydraResourceProcessor implements ProcessorInterface
         $this->affordanceStore->saveDocsCache($session, $expandedDocs->toExpandedArray());
 
         return $expandedDocs;
-    }
-
-    /**
-     * Extract the docs.jsonld URL from the response Link header.
-     */
-    private function extractDocsUrl($response): ?string
-    {
-        $linkHeaders = $response->getHeaders(false)['link'] ?? [];
-
-        foreach ($linkHeaders as $linkHeader) {
-            if (str_contains($linkHeader, 'http://www.w3.org/ns/hydra/core#apiDocumentation')) {
-                if (preg_match('/<([^>]+)>/', $linkHeader, $matches)) {
-                    return $matches[1];
-                }
-            }
-        }
-
-        return null;
     }
 }

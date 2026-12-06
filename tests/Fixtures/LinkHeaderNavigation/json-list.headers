@@ -1,0 +1,4 @@
+HTTP/1.1 200 OK
+Content-Type: application/json
+Link: </orders?page=2>; rel="next", </orders?page=5>; rel="last"
+Link: </openapi.json>; rel="service-desc", </help/orders>; rel="help"; title="About orders"

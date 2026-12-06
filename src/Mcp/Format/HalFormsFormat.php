@@ -25,7 +25,6 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 final class HalFormsFormat implements ResourceFormat
 {
     private const string HAL_FORMS = 'application/prs.hal-forms+json';
-    private const array MEDIA_TYPES = [self::HAL_FORMS, 'application/hal+json'];
     private const array FORMATS = ['date' => 'date', 'datetime-local' => 'date-time', 'email' => 'email', 'url' => 'uri'];
     private const array METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
@@ -35,9 +34,14 @@ final class HalFormsFormat implements ResourceFormat
     ) {
     }
 
+    public static function mediaTypes(): array
+    {
+        return [self::HAL_FORMS => true, 'application/hal+json' => false];
+    }
+
     public function supports(ResponseInterface $response, \stdClass|array|null $body): bool
     {
-        return $body instanceof \stdClass && \in_array(MediaType::of($response), self::MEDIA_TYPES, true);
+        return $body instanceof \stdClass && isset(self::mediaTypes()[MediaType::of($response) ?? '']);
     }
 
     private static function withoutTemplates(\stdClass $links): \stdClass

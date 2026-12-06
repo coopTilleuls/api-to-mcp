@@ -1,0 +1,5 @@
+HTTP/1.1 200 OK
+Content-Type: application/ld+json
+Link: <https://localhost/docs.jsonld>; rel="http://www.w3.org/ns/hydra/core#apiDocumentation"
+Link: <https://localhost:443/.well-known/mercure>; rel="mercure"
+Link: </books>; rel="collection", </books/2>; rel="next"; title="Endymion"

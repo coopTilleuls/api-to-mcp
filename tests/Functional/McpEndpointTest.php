@@ -31,7 +31,7 @@ class McpEndpointTest extends WebTestCase
 
     protected function tearDown(): void
     {
-        unset($_SERVER['OPENAPI_DOCUMENT_URL'], $_SERVER['UPSTREAM_CREDENTIALS']);
+        unset($_SERVER['OPENAPI_DOCUMENT_URL'], $_SERVER['UPSTREAM_CREDENTIALS'], $_SERVER['UPSTREAM_ACCEPT']);
         parent::tearDown();
     }
 
@@ -660,6 +660,118 @@ class McpEndpointTest extends WebTestCase
         $this->assertContains(['rel' => 'item', 'uri' => '/api/v3/pet/5', 'title' => 'Dog 2'], $filtered['result']['structuredContent']['links'] ?? [], json_encode($filtered['result']['structuredContent']['links'] ?? $filtered));
     }
 
+    public function testStatelessHydraReadListsTheLinksOfTheLinkHeader(): void
+    {
+        $this->browser->disableReboot();
+        $requested = [];
+        static::getContainer()->set('hydra.client', new MockHttpClient(static function (string $method, string $url) use (&$requested): MockResponse {
+            $requested[] = $url;
+
+            return 'https://localhost/books/1' === $url ? CapturedResponse::mock('LinkHeaderNavigation/hydra-book') : new MockResponse('', ['http_code' => 404]);
+        }, 'https://localhost'));
+
+        $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books/1']]);
+
+        $this->assertArrayHasKey('result', $read, json_encode($read));
+        $this->assertSame('Hyperion', $read['result']['structuredContent']['resource']['name']);
+        $this->assertSame([
+            ['rel' => 'collection', 'uri' => '/books'],
+            ['rel' => 'next', 'uri' => '/books/2', 'title' => 'Endymion'],
+        ], $read['result']['structuredContent']['links'] ?? null, 'The documentation and the Mercure hub are not links to follow');
+        $this->assertSame(['https://localhost/books/1', 'https://localhost/docs.jsonld'], $requested);
+    }
+
+    /**
+     * @param list<array{string, string, array<string, mixed>}> $calls
+     */
+    private function jsonApiUpstream(array &$calls, bool $described): MockHttpClient
+    {
+        return new MockHttpClient(static function (string $method, string $url, array $options) use (&$calls, $described): MockResponse {
+            $calls[] = [$method, $url, $options];
+            $host = ['http://example.com' => 'https://localhost'];
+            $jsonApi = ['response_headers' => ['content-type' => 'application/vnd.api+json'] + ($described ? ['link' => ['</openapi.json>; rel="service-desc"']] : [])];
+            $body = ['content' => ['application/vnd.api+json' => ['schema' => ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'object']]]]]];
+
+            return match ([$method, $url]) {
+                ['GET', 'https://localhost/articles'] => new MockResponse(CapturedResponse::body('JsonApiSpecExamples/articles', $host), $jsonApi),
+                ['GET', 'https://localhost/articles/1'] => new MockResponse(CapturedResponse::body('JsonApiSpecExamples/article', $host), $jsonApi),
+                ['GET', 'https://localhost/articles/404'] => new MockResponse(CapturedResponse::body('JsonApiSpecExamples/missing-article'), ['http_code' => 404] + $jsonApi),
+                ['POST', 'https://localhost/articles'] => new MockResponse(CapturedResponse::body('JsonApiSpecExamples/article', $host), ['http_code' => 201] + $jsonApi),
+                ['GET', 'https://localhost/openapi.json'] => new MockResponse(json_encode([
+                    'openapi' => '3.1.0',
+                    'paths' => [
+                        '/articles' => ['get' => ['operationId' => 'listArticles'], 'post' => ['operationId' => 'createArticle', 'requestBody' => $body]],
+                        '/articles/{id}' => ['get' => ['operationId' => 'getArticle'], 'patch' => ['operationId' => 'updateArticle', 'requestBody' => $body], 'delete' => ['operationId' => 'deleteArticle']],
+                    ],
+                ]), ['response_headers' => ['content-type' => 'application/json']]),
+                default => new MockResponse('', ['http_code' => 404]),
+            };
+        }, 'https://localhost');
+    }
+
+    public function testStatelessJsonApiMemberLinkOfACollectionIsFollowed(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->jsonApiUpstream($calls, described: false));
+
+        $collection = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/articles']]);
+
+        $this->assertArrayHasKey('result', $collection, json_encode($collection));
+        $links = $collection['result']['structuredContent']['links'] ?? [];
+        $this->assertSame([['rel' => 'item', 'uri' => 'https://localhost/articles/1']], array_values(array_filter($links, static fn (array $link): bool => 'item' === $link['rel'])), json_encode($collection));
+        $this->assertContains(['rel' => 'next', 'uri' => 'https://localhost/articles?page[number]=2'], $links);
+        $this->assertSame(['GET'], array_column($collection['result']['structuredContent']['operations'], 'method'));
+
+        $member = $this->statelessRpc(2, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => 'https://localhost/articles/1']]);
+
+        $this->assertFalse($member['result']['isError'] ?? false, json_encode($member));
+        $described = $member['result']['structuredContent'];
+        $this->assertSame('JSON:API paints my bikeshed!', $described['resource']['data']['attributes']['title']);
+        $this->assertContains(['rel' => 'related', 'uri' => 'https://localhost/articles/1/author', 'title' => 'author'], $described['links']);
+        $this->assertSame(['GET'], array_column($described['operations'], 'method'), 'JSON:API alone says nothing of what the resource allows');
+        $this->assertArrayNotHasKey('actions', $described);
+
+        $refused = $this->statelessRpc(3, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/articles/1', 'method' => 'DELETE', 'payload' => new \stdClass()]]);
+
+        $this->assertTrue($refused['result']['isError'] ?? false, json_encode($refused));
+        $this->assertSame([], self::writes($calls));
+    }
+
+    public function testStatelessJsonApiDescribedByOpenApiTakesItsOperationsAndWritesItsMediaType(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->jsonApiUpstream($calls, described: true));
+
+        $member = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/articles/1']]);
+
+        $this->assertArrayHasKey('result', $member, json_encode($member));
+        $described = $member['result']['structuredContent'];
+        $this->assertSame(['GET', 'PATCH', 'DELETE'], array_column($described['operations'], 'method'));
+        $this->assertContains(['rel' => 'related', 'uri' => 'https://localhost/articles/1/author', 'title' => 'author'], $described['links'], 'The JSON:API adapter read it, not the plain JSON one');
+
+        $payload = ['data' => ['type' => 'articles', 'attributes' => ['title' => 'Rails is Omakase']]];
+        $created = $this->statelessRpc(2, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/articles', 'method' => 'POST', 'payload' => $payload]]);
+
+        $this->assertFalse($created['result']['isError'] ?? false, json_encode($created));
+        $this->assertSame([['POST', 'https://localhost/articles']], self::writes($calls));
+        $this->assertContains('Content-Type: application/vnd.api+json', end($calls)[2]['headers']);
+        $this->assertSame($payload, json_decode(end($calls)[2]['body'], true));
+    }
+
+    public function testStatelessJsonApiErrorDocumentIsReported(): void
+    {
+        $this->browser->disableReboot();
+        $calls = [];
+        static::getContainer()->set('hydra.client', $this->jsonApiUpstream($calls, described: false));
+
+        $missing = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/articles/404']]);
+
+        $this->assertTrue($missing['result']['isError'] ?? false, json_encode($missing));
+        $this->assertSame('Error fetching /articles/404: HTTP 404 from the API: Not Found: No article has the id 404.', $missing['result']['content'][0]['text']);
+    }
+
     /**
      * A third-party OpenAPI 3.0 API replayed from captures: no links, the document comes from OPENAPI_DOCUMENT_URL.
      *
@@ -1053,6 +1165,39 @@ class McpEndpointTest extends WebTestCase
         $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/hal/books/1']]);
 
         $this->assertSame(['GET'], array_column($calls, 0));
+    }
+
+    /**
+     * @return list<string> the Accept header of the request the upstream received
+     */
+    private function acceptSentUpstream(): array
+    {
+        $this->browser->disableReboot();
+        $accept = [];
+        static::getContainer()->set('hydra.client.uri_template', new MockHttpClient(static function (string $method, string $url, array $options) use (&$accept): MockResponse {
+            $accept = $options['normalized_headers']['accept'] ?? [];
+
+            return new MockResponse('{"id":1}', ['response_headers' => ['content-type' => 'application/json']]);
+        }, 'https://localhost'));
+
+        $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books/1']]);
+
+        return $accept;
+    }
+
+    public function testUpstreamIsAskedForEveryFormatTheGatewayReadsWhenNoneIsConfigured(): void
+    {
+        $this->assertSame(
+            ['Accept: application/ld+json, application/prs.hal-forms+json;q=0.9, application/hal+json;q=0.8, application/vnd.api+json;q=0.7, application/json;q=0.6'],
+            $this->acceptSentUpstream(),
+        );
+    }
+
+    public function testConfiguredUpstreamAcceptIsSentAsIs(): void
+    {
+        $_SERVER['UPSTREAM_ACCEPT'] = 'application/prs.hal-forms+json, application/hal+json;q=0.9';
+
+        $this->assertSame(['Accept: application/prs.hal-forms+json, application/hal+json;q=0.9'], $this->acceptSentUpstream());
     }
 
     public function testReadingAnotherOriginIsRejectedWithoutAnyRequest(): void

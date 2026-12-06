@@ -32,6 +32,11 @@ final readonly class HydraFormat implements ResourceFormat
     ) {
     }
 
+    public static function mediaTypes(): array
+    {
+        return ['application/ld+json' => true];
+    }
+
     /**
      * A body carrying @context is JSON-LD whatever its Content-Type says.
      */

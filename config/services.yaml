@@ -7,10 +7,13 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
-    # Accept header of every upstream request. The format of the answer selects how the static tools describe it:
-    # application/ld+json is Hydra, 'application/prs.hal-forms+json, application/hal+json;q=0.9' is HAL-FORMS,
-    # application/json is plain JSON described by an OpenAPI document.
-    env(UPSTREAM_ACCEPT): 'application/ld+json'
+    # Accept header of every upstream request that names none. Empty: the gateway asks for every media type its formats read,
+    # the ones that say what a resource allows right now first (application/ld+json, application/prs.hal-forms+json, then
+    # application/hal+json, application/vnd.api+json, application/json), and the Content-Type of the answer selects the format.
+    # Set it to pin one: application/ld+json is Hydra, 'application/prs.hal-forms+json, application/hal+json;q=0.9' is HAL-FORMS,
+    # application/json is plain JSON described by an OpenAPI document, application/vnd.api+json is JSON:API: its links are
+    # followed, and its operations are those of an OpenAPI document (Link rel="service-desc" or OPENAPI_DOCUMENT_URL), none but the read without one.
+    env(UPSTREAM_ACCEPT): ''
     # OpenAPI document used when a JSON answer has no Link rel="service-desc", and to describe an upstream root that answers nothing usable.
     env(OPENAPI_DOCUMENT_URL): ''
     # JSON map of gateway bearer token => upstream Authorization header value, e.g. {"gw-admin": "Bearer upstream-admin"}. Empty: no credential is ever sent upstream.
@@ -44,6 +47,12 @@ services:
     App\Http\CallerCredentialHttpClient:
         decorates: 'hydra.client'
         decoration_priority: 10
+        arguments:
+            $client: '@.inner'
+
+    App\Http\NegotiatingHttpClient:
+        decorates: 'hydra.client'
+        decoration_priority: 5
         arguments:
             $client: '@.inner'
 

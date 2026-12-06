@@ -29,6 +29,14 @@ final readonly class OpenApiFormat implements ResourceFormat
     {
     }
 
+    /**
+     * Any JSON is read; application/json is the type an API that names no other one answers with.
+     */
+    public static function mediaTypes(): array
+    {
+        return ['application/json' => false];
+    }
+
     public function supports(ResponseInterface $response, \stdClass|array|null $body): bool
     {
         if (null !== $body) {

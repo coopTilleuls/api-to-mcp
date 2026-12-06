@@ -1,0 +1,5 @@
+HTTP/1.1 200 OK
+Content-Type: application/hal+json
+Link: <https://localhost/orders?page=2>; rel="next"; title="Next page", </orders?page=5>; rel="last"; title="From the header"
+Link: </style.css>; rel="preload"; as="style", <https://status.example.com/orders>; rel="https://example.com/rels/status"
+Link: </orders/1/invoice>; rel="describedby"; anchor="/orders/1", </.well-known/mercure>; rel="mercure"

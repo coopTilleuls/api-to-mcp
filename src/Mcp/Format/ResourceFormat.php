@@ -15,6 +15,11 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 #[AutoconfigureTag]
 interface ResourceFormat
 {
+    /**
+     * @return array<string, bool> the media types the format reads, the one it prefers first; true when a representation of that type says by itself what the resource allows right now
+     */
+    public static function mediaTypes(): array;
+
     public function supports(ResponseInterface $response, \stdClass|array|null $body): bool;
 
     public function describe(string $uri, ResponseInterface $response, \stdClass|array|null $body): DescribedResource;
