@@ -3,6 +3,8 @@
 set -u
 cd "$(dirname "$0")/.."
 export APP_SECRET=bench CADDY_MERCURE_JWT_SECRET='!ChangeThisMercureHubJWTSecretKey!'
+# The default storage of the hub, on disk: the bench compose file defaults to the in-memory transport.
+export MERCURE_EXTRA_DIRECTIVES='transport bolt'
 F="-p gwbench -f compose.yaml -f compose.prod.yaml -f bench/compose.bench.yaml"
 RATE="${RATE:-50}"
 DURATION="${DURATION:-90s}"

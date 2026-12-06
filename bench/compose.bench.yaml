@@ -16,10 +16,12 @@ services:
       MERCURE_SUBSCRIBER_JWT_KEY: ${CADDY_MERCURE_JWT_SECRET:-!ChangeThisMercureHubJWTSecretKey!}
       MERCURE_TRUSTED_ISSUERS: ${CADDY_MERCURE_JWT_ISSUER:-https://localhost}
       MERCURE_JWT_ISSUER: ${CADDY_MERCURE_JWT_ISSUER:-https://localhost}
-      MERCURE_EXTRA_DIRECTIVES: ${MERCURE_EXTRA_DIRECTIVES:-}
+      # In memory: opening a delegated stream publishes to the hub, and its default storage (bolt) costs about 200 ms per publish on slow disks.
+      MERCURE_EXTRA_DIRECTIVES: ${MERCURE_EXTRA_DIRECTIVES:-transport local}
       MCP_LISTEN_DELEGATION: ${MCP_LISTEN_DELEGATION:-0}
       MERCURE_STREAM_LIFECYCLE_TOKEN: bench-lifecycle-token
       MERCURE_STREAM_LIFECYCLE_URL: http://php/_mercure-stream/lifecycle
+      MCP_RESOURCE_CHANGE_TOKEN: bench-change-token
       FRANKENPHP_CONFIG: num_threads 1
       FRANKENPHP_WORKER_CONFIG: num ${BENCH_THREADS:-8}
       XDEBUG_MODE: "off"
@@ -40,3 +42,26 @@ services:
       RATE: ${RATE:-20}
       HOST_HEADER: ${HOST_HEADER:-localhost}
     entrypoint: ["k6"]
+
+  loadgen:
+    image: alpine
+    profiles: [loadgen]
+    cpus: ${BENCH_K6_CPUS:-2}
+    depends_on:
+      - php
+    volumes:
+      - ./bench/bin:/bench:ro
+    environment:
+      BASE_URL: http://php:80
+      HOST_HEADER: ${HOST_HEADER:-localhost}
+      TRIGGER_TOKEN: bench-change-token
+      LISTENERS: ${LISTENERS:-1}
+      RESOURCES: ${RESOURCES:-1}
+      CHANGES: ${CHANGES:-12}
+      CHANGE_RATE: ${CHANGE_RATE:-1}
+      CALL_RATE: ${CALL_RATE:-0}
+      OPEN_OVER: ${OPEN_OVER:-3s}
+      SETTLE: ${SETTLE:-8s}
+      HOLD: ${HOLD:-30s}
+      DRAIN: ${DRAIN:-3s}
+    entrypoint: ["/bench/loadgen"]

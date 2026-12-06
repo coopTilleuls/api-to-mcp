@@ -7,6 +7,8 @@ namespace App\Controller;
 use App\Mercure\CallbackSecret;
 use App\Mercure\HubUnavailable;
 use App\Mercure\ResourceChangePublisher;
+use Mcp\Schema\Notification\ResourceUpdatedNotification;
+use Mcp\Server\Subscription\NotificationBusInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,13 +27,15 @@ final readonly class ResourceChangedController
         #[Autowire(env: 'MCP_RESOURCE_CHANGE_TOKEN')]
         private string $token,
         private ResourceChangePublisher $publisher,
+        #[Autowire('@?mcp.server.default.notification_bus')]
+        private ?NotificationBusInterface $bus = null,
     ) {
     }
 
     #[Route('/_mercure-stream/resource-changed', name: 'mercure_stream_resource_changed', methods: ['POST'])]
     public function __invoke(Request $request): Response
     {
-        if (!$this->enabled) {
+        if (!$this->enabled && null === $this->bus) {
             throw new NotFoundHttpException();
         }
 
@@ -48,6 +52,13 @@ final readonly class ResourceChangedController
         $uri = \is_array($body) ? ($body['uri'] ?? null) : null;
         if (!\is_string($uri) || '' === $uri) {
             return new Response('', Response::HTTP_BAD_REQUEST);
+        }
+
+        if (!$this->enabled) {
+            // Streams held by PHP read the bus of the SDK: who listens is not known here.
+            $this->bus?->publish(new ResourceUpdatedNotification($uri));
+
+            return new JsonResponse(['published' => null]);
         }
 
         try {

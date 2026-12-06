@@ -7,6 +7,9 @@ namespace App\Tests\Mercure;
 use App\Controller\ResourceChangedController;
 use App\Mercure\ListenerRegistry;
 use App\Mercure\ResourceChangePublisher;
+use Mcp\Schema\Notification\ResourceUpdatedNotification;
+use Mcp\Server\Subscription\InMemoryNotificationBus;
+use Mcp\Server\Subscription\NotificationBusInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,6 +32,42 @@ final class ResourceChangedControllerTest extends TestCase
         $this->expectException(NotFoundHttpException::class);
 
         $this->controller(enabled: false)($this->request(['uri' => self::URI]));
+    }
+
+    public function testWithoutDelegationTheChangeGoesToTheNotificationBusOfTheSdk(): void
+    {
+        $bus = new InMemoryNotificationBus();
+
+        $response = $this->controller(enabled: false, bus: $bus)($this->request(['uri' => self::URI]));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('{"published":null}', $response->getContent());
+        [$notifications] = $bus->since(0);
+        $this->assertCount(1, $notifications);
+        $this->assertInstanceOf(ResourceUpdatedNotification::class, $notifications[0]);
+        $this->assertSame(self::URI, $notifications[0]->uri);
+        $this->assertSame([], $this->hub->reads);
+    }
+
+    public function testTheBusIsLeftAloneWhenTheStreamsAreDelegated(): void
+    {
+        $bus = new InMemoryNotificationBus();
+        $this->hub->listener(1, [self::URI]);
+
+        $response = $this->controller(bus: $bus)($this->request(['uri' => self::URI]));
+
+        $this->assertSame('{"published":1}', $response->getContent());
+        $this->assertSame([], $bus->since(0)[0]);
+    }
+
+    public function testTheBusEndpointAsksForTheSecretToo(): void
+    {
+        $bus = new InMemoryNotificationBus();
+
+        $response = $this->controller(enabled: false, bus: $bus)($this->request(['uri' => self::URI], 'Bearer nope'));
+
+        $this->assertSame(401, $response->getStatusCode());
+        $this->assertSame([], $bus->since(0)[0]);
     }
 
     #[DataProvider('refused')]
@@ -95,11 +134,11 @@ final class ResourceChangedControllerTest extends TestCase
         $this->assertSame(502, $this->controller()($this->request(['uri' => self::URI]))->getStatusCode());
     }
 
-    private function controller(bool $enabled = true, string $token = self::TOKEN): ResourceChangedController
+    private function controller(bool $enabled = true, string $token = self::TOKEN, ?NotificationBusInterface $bus = null): ResourceChangedController
     {
         $hub = $this->hub->hub();
 
-        return new ResourceChangedController($enabled, $token, new ResourceChangePublisher(new ListenerRegistry($hub), $hub));
+        return new ResourceChangedController($enabled, $token, new ResourceChangePublisher(new ListenerRegistry($hub), $hub), $bus);
     }
 
     /**

@@ -19,3 +19,4 @@
 /.mcp.json
 .claude/
 ###< agent tooling (local-only) ###
+/bench/bin/

@@ -1,0 +1,7 @@
+# Baseline with delivery: PHP holds the streams and reads the notification bus of the SDK (PSR-16 over cache.app, on the filesystem, shared by the worker threads).
+services:
+  php:
+    volumes:
+      - ./bench/mcp_bus.yaml:/app/config/packages/zz_bench_bus.yaml:ro
+    # The bus is wired when the container is compiled, and the image ships a compiled one.
+    command: ["sh", "-c", "php bin/console cache:clear && exec frankenphp run --config /etc/frankenphp/Caddyfile"]
