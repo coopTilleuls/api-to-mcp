@@ -1,5 +1,0 @@
-mcp:
-    servers:
-        default:
-            subscriptions:
-                bus: cache

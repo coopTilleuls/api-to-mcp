@@ -10,6 +10,7 @@ use App\Mercure\ResourceChangePublisher;
 use Mcp\Schema\Notification\ResourceUpdatedNotification;
 use Mcp\Server\Subscription\NotificationBusInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,7 +28,7 @@ final readonly class ResourceChangedController
         #[Autowire(env: 'MCP_RESOURCE_CHANGE_TOKEN')]
         private string $token,
         private ResourceChangePublisher $publisher,
-        #[Autowire('@?mcp.server.default.notification_bus')]
+        #[Target('default notification bus')]
         private ?NotificationBusInterface $bus = null,
     ) {
     }
