@@ -1,15 +1,34 @@
 #syntax=docker/dockerfile:1
 
 # Versions
-FROM dunglas/frankenphp:1-php8.5 AS frankenphp_upstream
+FROM dunglas/frankenphp:1.14.1-php8.5.13 AS frankenphp_upstream
+FROM dunglas/frankenphp:1.14.1-builder-php8.5.13 AS frankenphp_builder
 
 # The different stages of this Dockerfile are meant to be built into separate images
 # https://docs.docker.com/develop/develop-images/multistage-build/#stop-at-a-specific-build-stage
 # https://docs.docker.com/compose/compose-file/#target
 
 
+# FrankenPHP binary with the mercure_stream Caddy module
+FROM frankenphp_builder AS frankenphp_mercure_stream
+
+COPY --link frankenphp/mercure-stream-delegation/go.mod frankenphp/mercure-stream-delegation/go.sum frankenphp/mercure-stream-delegation/delegate.go /mercure-stream-delegation/
+RUN printf 'package main\nimport _ "github.com/dunglas/mercure-stream-delegation"\n' > caddy/frankenphp/mercure_stream.go
+WORKDIR /go/src/app/caddy
+RUN set -eux; \
+	go mod edit -replace github.com/dunglas/mercure-stream-delegation=/mercure-stream-delegation; \
+	go mod edit -require github.com/dunglas/mercure-stream-delegation@v0.0.0; \
+	go get github.com/dunglas/mercure@v1.1.8 github.com/dunglas/mercure/caddy@v1.1.8; \
+	go mod tidy; \
+	CGO_ENABLED=1 \
+	CGO_CFLAGS="$(php-config --includes)" \
+	CGO_LDFLAGS="$(php-config --ldflags) $(php-config --libs)" \
+	go build -tags=nobadger,nomysql,nopgx -o /usr/local/bin/frankenphp ./frankenphp
+
 # Base FrankenPHP image
 FROM frankenphp_upstream AS frankenphp_base
+
+COPY --from=frankenphp_mercure_stream /usr/local/bin/frankenphp /usr/local/bin/frankenphp
 
 WORKDIR /app
 

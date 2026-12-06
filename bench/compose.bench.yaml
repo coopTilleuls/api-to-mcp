@@ -1,0 +1,34 @@
+services:
+  php:
+    restart: "no"
+    ports: !override
+      - "127.0.0.1:3190:80"
+    volumes: !reset []
+    environment:
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: bench-app-secret
+      SERVER_NAME: http://:80
+      DEFAULT_URI: http://localhost:3190
+      MERCURE_URL: http://php/.well-known/mercure
+      MERCURE_PUBLISHER_JWT_KEY: ${CADDY_MERCURE_JWT_SECRET:-!ChangeThisMercureHubJWTSecretKey!}
+      MERCURE_SUBSCRIBER_JWT_KEY: ${CADDY_MERCURE_JWT_SECRET:-!ChangeThisMercureHubJWTSecretKey!}
+      MERCURE_TRUSTED_ISSUERS: ${CADDY_MERCURE_JWT_ISSUER:-https://localhost}
+      FRANKENPHP_CONFIG: num_threads ${BENCH_THREADS:-8}
+      FRANKENPHP_WORKER_CONFIG: num ${BENCH_THREADS:-8}
+      XDEBUG_MODE: "off"
+
+  k6:
+    image: grafana/k6
+    profiles: [k6]
+    depends_on:
+      - php
+    volumes:
+      - ./bench:/bench:ro
+    environment:
+      BASE_URL: http://php:80
+      LISTENERS: ${LISTENERS:-50}
+      DURATION: ${DURATION:-60s}
+      RATE: ${RATE:-20}
+      HOST_HEADER: ${HOST_HEADER:-localhost}
+    entrypoint: ["k6"]

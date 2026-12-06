@@ -55,16 +55,27 @@
 	# Disable Topics tracking if not enabled explicitly: https://github.com/jkarlin/topics
 	header ?Permissions-Policy "browsing-topics=()"
 
-	@phpRoute {
-		not path /.well-known/mercure*
-		not file {path}
-	}
-	rewrite @phpRoute index.php
+	route {
+		intercept {
+			@stream header Mercure-Stream *
+			handle_response @stream {
+				route {
+					mercure_stream {$MERCURE_URL:http://php/.well-known/mercure}
+				}
+			}
+		}
 
-	@frontController path index.php
-	php @frontController
+		@phpRoute {
+			not path /.well-known/mercure*
+			not file {path}
+		}
+		rewrite @phpRoute index.php
 
-	file_server {
-		hide *.php
+		@frontController path index.php
+		php @frontController
+
+		file_server {
+			hide *.php
+		}
 	}
 }
