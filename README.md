@@ -58,6 +58,9 @@ docker compose exec php bash  # shell into the container
 The MCP endpoint is `POST /mcp` (HTTP transport) or stdio. Point it at an upstream Hydra API
 with `HYDRA_API_BASE_URL` (default: `https://localhost`).
 
+No notification bus is configured, so a `subscriptions/listen` request (2026-07-28) is acknowledged and completed at once
+instead of holding a worker for the stream lifetime: a client may reconnect, nothing is ever published on these streams.
+
 ## Tests
 
 ```bash
