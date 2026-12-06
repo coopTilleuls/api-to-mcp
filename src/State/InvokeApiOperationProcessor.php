@@ -56,11 +56,11 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
             if (null === $action) {
                 $available = implode(', ', array_map(static fn (ResourceAction $a): string => $a->name, array_filter($resource->actions, static fn (ResourceAction $a): bool => $a->available)));
 
-                return self::error("{$data->action} is not an action {$data->uri} offers right now. Available actions: ".('' === $available ? 'none' : $available).'.');
+                return self::error("{$data->action} is not an action {$data->uri} offers right now. Available actions: " . ('' === $available ? 'none' : $available) . '.');
             }
 
             if (null === $action->target || null === $action->method) {
-                return self::error("{$action->name} is not available on {$data->uri} right now".(null === $action->reason ? '' : ": {$action->reason}"));
+                return self::error("{$action->name} is not available on {$data->uri} right now" . (null === $action->reason ? '' : ": {$action->reason}"));
             }
 
             return $this->send($action->method, $action->target, "{$action->name} on {$data->uri}", $data->payload, $action->inputSchema, $action->encodingType, $action->queryParameters, $action->queryStyles);
@@ -71,7 +71,7 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
         if (null === $described) {
             $available = implode(', ', array_map(static fn (OperationDescription $o): string => $o->method, $resource->operations));
 
-            return self::error("{$method} is not an operation of {$data->uri}. Available: ".('' === $available ? 'none' : $available).'.');
+            return self::error("{$method} is not an operation of {$data->uri}. Available: " . ('' === $available ? 'none' : $available) . '.');
         }
 
         if ('GET' === $method) {
@@ -118,7 +118,7 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
 
         $lines = array_map(static fn (array $v): string => \sprintf('- %s: %s', '' === $v['pointer'] ? '/' : $v['pointer'], $v['message']), $violations);
 
-        return self::error("Payload rejected for {$label}, nothing was sent upstream:\n".implode("\n", $lines));
+        return self::error("Payload rejected for {$label}, nothing was sent upstream:\n" . implode("\n", $lines));
     }
 
     /**

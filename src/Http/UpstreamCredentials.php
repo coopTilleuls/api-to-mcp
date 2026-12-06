@@ -55,6 +55,6 @@ final readonly class UpstreamCredentials implements UpstreamAuthorization
     {
         $value = $this->forCurrentCaller();
 
-        return null === $value ? '' : '.'.hash('xxh128', $value);
+        return null === $value ? '' : '.' . hash('xxh128', $value);
     }
 }

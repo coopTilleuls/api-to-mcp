@@ -33,7 +33,7 @@ final class ListenStreamTest extends WebTestCase
 
     public function testAListenStreamNothingCanBePublishedOnIsAcknowledgedThenCompletedAtOnce(): void
     {
-        $this->browser = static::createClient();
+        $this->browser = self::createClient();
 
         $started = microtime(true);
         $frames = $this->listen(7, self::EVERY_NOTIFICATION);
@@ -66,7 +66,7 @@ final class ListenStreamTest extends WebTestCase
 
     public function testAStringRequestIdIsTheSubscriptionId(): void
     {
-        $this->browser = static::createClient();
+        $this->browser = self::createClient();
 
         $frames = $this->listen('listen-1');
 
@@ -77,7 +77,7 @@ final class ListenStreamTest extends WebTestCase
 
     public function testAToolListRightAfterAListenIsAnswered(): void
     {
-        $this->browser = static::createClient();
+        $this->browser = self::createClient();
 
         $this->listen(1);
         $tools = $this->rpc(2, 'tools/list');
@@ -88,7 +88,7 @@ final class ListenStreamTest extends WebTestCase
 
     public function testAListenRequestOfAnotherRevisionIsStillRefused(): void
     {
-        $this->browser = static::createClient();
+        $this->browser = self::createClient();
 
         $this->rpc(1, 'subscriptions/listen', ['notifications' => new \stdClass()], revision: '2030-01-01');
 
@@ -102,12 +102,12 @@ final class ListenStreamTest extends WebTestCase
         }
         $key = TokenMint::rsaKey('key-1');
 
-        $this->browser = static::createClient();
+        $this->browser = self::createClient();
         $this->browser->disableReboot();
-        static::getContainer()->get('cache.app')->clear();
-        static::getContainer()->set('oauth.identity_provider.client', new MockHttpClient(static fn (string $method, string $url): JsonMockResponse => match ($url) {
-            self::ISSUER.'/.well-known/openid-configuration' => new JsonMockResponse(['issuer' => self::ISSUER, 'jwks_uri' => self::ISSUER.'/certs']),
-            self::ISSUER.'/certs' => new JsonMockResponse(['keys' => [$key->toPublic()->jsonSerialize()]]),
+        self::getContainer()->get('cache.app')->clear();
+        self::getContainer()->set('oauth.identity_provider.client', new MockHttpClient(static fn (string $method, string $url): JsonMockResponse => match ($url) {
+            self::ISSUER . '/.well-known/openid-configuration' => new JsonMockResponse(['issuer' => self::ISSUER, 'jwks_uri' => self::ISSUER . '/certs']),
+            self::ISSUER . '/certs' => new JsonMockResponse(['keys' => [$key->toPublic()->jsonSerialize()]]),
             default => new JsonMockResponse([], ['http_code' => 404]),
         }));
 
@@ -116,7 +116,7 @@ final class ListenStreamTest extends WebTestCase
         $this->assertStringStartsWith('Bearer ', $this->browser->getResponse()->headers->get('WWW-Authenticate', ''));
 
         $started = microtime(true);
-        $frames = $this->listen(2, authorization: 'Bearer '.$this->token($key));
+        $frames = $this->listen(2, authorization: 'Bearer ' . $this->token($key));
         $elapsed = microtime(true) - $started;
 
         $this->assertSame(Response::HTTP_OK, $this->browser->getResponse()->getStatusCode());

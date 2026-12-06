@@ -72,7 +72,7 @@ final class HalFormsFormat implements ResourceFormat
     {
         \assert($body instanceof \stdClass);
         $links = $body->_links ?? null;
-        $self = self::href(($links instanceof \stdClass ? $links->self ?? null : null)) ?? $uri;
+        $self = self::href($links instanceof \stdClass ? $links->self ?? null : null) ?? $uri;
 
         $resource = clone $body;
         unset($resource->_templates);
@@ -172,7 +172,7 @@ final class HalFormsFormat implements ResourceFormat
             $name = 'default' === $key ? (SnakeCase::of($title ?? '') ?: strtolower($method)) : (string) $key;
             $seen[$name] = ($seen[$name] ?? 0) + 1;
             if ($seen[$name] > 1) {
-                $name .= '_'.$seen[$name];
+                $name .= '_' . $seen[$name];
             }
 
             $actions[] = new ResourceAction(
@@ -294,7 +294,7 @@ final class HalFormsFormat implements ResourceFormat
                     continue;
                 }
 
-                $resourceLinks[] = new ResourceLink((string) $rel, $path, self::string($link->title ?? null) ?? 'Accepts query parameters: '.implode(', ', $variables));
+                $resourceLinks[] = new ResourceLink((string) $rel, $path, self::string($link->title ?? null) ?? 'Accepts query parameters: ' . implode(', ', $variables));
             }
         }
 

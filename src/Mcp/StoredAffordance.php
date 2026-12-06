@@ -16,8 +16,9 @@ namespace App\Mcp;
 final class StoredAffordance
 {
     /**
-     * @param list<string> $paramNames   search variables
-     * @param list<string> $advertisedBy resources whose representation advertised this operation inline
+     * @param array<string, mixed> $inputSchema
+     * @param list<string>         $paramNames   search variables
+     * @param list<string>         $advertisedBy resources whose representation advertised this operation inline
      */
     public function __construct(
         public readonly string $name,

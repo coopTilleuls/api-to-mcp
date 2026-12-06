@@ -16,8 +16,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
@@ -43,7 +43,7 @@ class OpenApiFormatWithoutLinksTest extends TestCase
 
     public function testReadRefusedByTheApiIsDescribedWithTheUpstreamStatus(): void
     {
-        $described = $this->describe('/api/v3/pet/findByStatus?status=bogus', CapturedResponse::mock(self::FIXTURES.'filtered-list-bad-query'));
+        $described = $this->describe('/api/v3/pet/findByStatus?status=bogus', CapturedResponse::mock(self::FIXTURES . 'filtered-list-bad-query'));
 
         $this->assertNull($described->resource);
         $this->assertSame(400, $described->upstream['status']);
@@ -66,8 +66,8 @@ class OpenApiFormatWithoutLinksTest extends TestCase
     public function testInputSchemasCarryQueryParametersAndTheJsonRequestBody(): void
     {
         $collection = self::byMethod($this->describe('/api/v3/pet', new MockResponse('', ['http_code' => 405])));
-        $member = self::byMethod($this->describe('/api/v3/pet/1', CapturedResponse::mock(self::FIXTURES.'member')));
-        $filtered = self::byMethod($this->describe('/api/v3/pet/findByStatus?status=sold', CapturedResponse::mock(self::FIXTURES.'filtered-list')));
+        $member = self::byMethod($this->describe('/api/v3/pet/1', CapturedResponse::mock(self::FIXTURES . 'member')));
+        $filtered = self::byMethod($this->describe('/api/v3/pet/findByStatus?status=sold', CapturedResponse::mock(self::FIXTURES . 'filtered-list')));
 
         $create = json_decode(json_encode($collection['POST']->inputSchema), true);
         $this->assertSame(['name', 'photoUrls'], $create['required']);
@@ -79,7 +79,7 @@ class OpenApiFormatWithoutLinksTest extends TestCase
         $this->assertSame($create['properties'], json_decode(json_encode($collection['PUT']->inputSchema), true)['properties']);
 
         $validator = new SchemaValidator();
-        $this->assertSame([], $validator->validateAgainstJsonSchema(CapturedResponse::requestPayload(self::FIXTURES.'created-member'), $collection['POST']->inputSchema));
+        $this->assertSame([], $validator->validateAgainstJsonSchema(CapturedResponse::requestPayload(self::FIXTURES . 'created-member'), $collection['POST']->inputSchema));
         $this->assertNotSame([], $validator->validateAgainstJsonSchema(['id' => 1], $collection['POST']->inputSchema), 'name and photoUrls are required');
 
         $this->assertSame(
@@ -99,7 +99,7 @@ class OpenApiFormatWithoutLinksTest extends TestCase
 
     public function testEntryPointListsEveryPathWithoutTemplateParameter(): void
     {
-        $described = $this->describe('/', CapturedResponse::mock(self::FIXTURES.'html-root'));
+        $described = $this->describe('/', CapturedResponse::mock(self::FIXTURES . 'html-root'));
 
         $this->assertSame('Swagger Petstore - OpenAPI 3.0', $described->resource->title);
         $this->assertSame([
@@ -117,17 +117,16 @@ class OpenApiFormatWithoutLinksTest extends TestCase
 
     public function testPlainTextLabelledAsJsonIsReadAsText(): void
     {
-        $read = $this->describe('/api/v3/user/login?username=user1', CapturedResponse::mock(self::FIXTURES.'read-plain-text-as-json'));
+        $read = $this->describe('/api/v3/user/login?username=user1', CapturedResponse::mock(self::FIXTURES . 'read-plain-text-as-json'));
 
         $this->assertStringStartsWith('Logged in user session: ', $read->resource);
         $this->assertNull($read->upstream);
         $this->assertSame(['GET'], array_keys(self::byMethod($read)));
-
     }
 
     public function testMissingMemberOfAReadablePathIsNotDescribed(): void
     {
-        $response = self::response('/api/v3/pet/999999', CapturedResponse::mock(self::FIXTURES.'missing-member-plain-text-as-json'));
+        $response = self::response('/api/v3/pet/999999', CapturedResponse::mock(self::FIXTURES . 'missing-member-plain-text-as-json'));
 
         $this->assertFalse($this->format()->supports($response, null));
     }
@@ -157,7 +156,7 @@ class OpenApiFormatWithoutLinksTest extends TestCase
 
     private function format(?string $document = null): OpenApiFormat
     {
-        $client = new MockHttpClient(static fn (): MockResponse => null === $document ? CapturedResponse::mock(self::FIXTURES.'document') : new MockResponse($document), 'https://localhost');
+        $client = new MockHttpClient(static fn (): MockResponse => null === $document ? CapturedResponse::mock(self::FIXTURES . 'document') : new MockResponse($document), 'https://localhost');
 
         return new OpenApiFormat(new OpenApiDocuments($client, new ArrayAdapter(), new NullLogger(), new UpstreamCredentials([], new RequestStack()), self::DOCUMENT_URL));
     }

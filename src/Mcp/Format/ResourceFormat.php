@@ -20,7 +20,13 @@ interface ResourceFormat
      */
     public static function mediaTypes(): array;
 
+    /**
+     * @param \stdClass|array<mixed>|null $body
+     */
     public function supports(ResponseInterface $response, \stdClass|array|null $body): bool;
 
+    /**
+     * @param \stdClass|array<mixed>|null $body
+     */
     public function describe(string $uri, ResponseInterface $response, \stdClass|array|null $body): DescribedResource;
 }

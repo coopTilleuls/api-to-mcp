@@ -36,7 +36,7 @@ final class TokenExchangeClientTest extends TestCase
         $this->assertSame(0, $this->requests[0]['options']['max_redirects']);
         $this->assertContains('Content-Type: application/x-www-form-urlencoded', $this->requests[0]['headers']);
         $this->assertContains('Accept: application/json', $this->requests[0]['headers']);
-        $this->assertContains('Authorization: Basic '.base64_encode('hydra-gateway:'.urlencode(self::SECRET)), $this->requests[0]['headers']);
+        $this->assertContains('Authorization: Basic ' . base64_encode('hydra-gateway:' . urlencode(self::SECRET)), $this->requests[0]['headers']);
 
         parse_str($this->requests[0]['body'], $form);
         $this->assertSame([
@@ -134,7 +134,7 @@ final class TokenExchangeClientTest extends TestCase
     public function testASubjectTokenTheAuthorizationServerNoLongerAcceptsIsItsOwnFailure(string $error, int $status): void
     {
         try {
-            $this->client(new JsonMockResponse(['error' => $error, 'error_description' => 'Token '.self::SUBJECT.' is not active'], ['http_code' => $status]))->exchange(self::SUBJECT, audience: 'api-platform');
+            $this->client(new JsonMockResponse(['error' => $error, 'error_description' => 'Token ' . self::SUBJECT . ' is not active'], ['http_code' => $status]))->exchange(self::SUBJECT, audience: 'api-platform');
             $this->fail('The exchange must fail.');
         } catch (SubjectTokenRefusedException $e) {
             $this->assertSame($error, $e->error);
@@ -173,7 +173,7 @@ final class TokenExchangeClientTest extends TestCase
      */
     public static function authorizationServerErrors(): iterable
     {
-        $echo = 'leaked '.self::SECRET.' '.self::SUBJECT;
+        $echo = 'leaked ' . self::SECRET . ' ' . self::SUBJECT;
 
         yield 'invalid_client' => [new JsonMockResponse(['error' => 'invalid_client', 'error_description' => $echo], ['http_code' => 401]), 'invalid_client', '"invalid_client" (HTTP 401)'];
         yield 'invalid_target' => [new JsonMockResponse(['error' => 'invalid_target', 'error_description' => $echo], ['http_code' => 400]), 'invalid_target', '"invalid_target" (HTTP 400)'];
@@ -181,9 +181,9 @@ final class TokenExchangeClientTest extends TestCase
         yield 'invalid_grant from a failing server' => [new JsonMockResponse(['error' => 'invalid_grant'], ['http_code' => 500]), 'invalid_grant', '"invalid_grant" (HTTP 500)'];
         yield 'an error code that is not one' => [new JsonMockResponse(['error' => $echo], ['http_code' => 400]), null, 'HTTP 400'];
         yield 'an error that is not a string' => [new JsonMockResponse(['error' => ['leaked']], ['http_code' => 400]), null, 'HTTP 400'];
-        yield 'HTML 500' => [new MockResponse('<h1>leaked '.self::SECRET.'</h1>', ['http_code' => 500]), null, 'HTTP 500'];
+        yield 'HTML 500' => [new MockResponse('<h1>leaked ' . self::SECRET . '</h1>', ['http_code' => 500]), null, 'HTTP 500'];
         yield 'a redirect' => [new MockResponse('', ['http_code' => 302, 'response_headers' => ['location' => 'https://evil.example.com/leaked']]), null, 'HTTP 302'];
-        yield 'a body that is not JSON' => [new MockResponse('leaked '.self::SUBJECT), null, 'not a JSON object'];
+        yield 'a body that is not JSON' => [new MockResponse('leaked ' . self::SUBJECT), null, 'not a JSON object'];
         yield 'a JSON list' => [new MockResponse('["leaked"]'), null, 'not a JSON object'];
     }
 
@@ -223,11 +223,11 @@ final class TokenExchangeClientTest extends TestCase
     private function assertNoSecretIn(\Throwable $e): void
     {
         for ($current = $e; null !== $current; $current = $current->getPrevious()) {
-            $text = $current->getMessage().$current->getTraceAsString();
+            $text = $current->getMessage() . $current->getTraceAsString();
             $this->assertStringNotContainsString(self::SUBJECT, $text);
             $this->assertStringNotContainsString(self::SECRET, $text);
             $this->assertStringNotContainsString(urlencode(self::SECRET), $text);
-            $this->assertStringNotContainsString(base64_encode('hydra-gateway:'.urlencode(self::SECRET)), $text);
+            $this->assertStringNotContainsString(base64_encode('hydra-gateway:' . urlencode(self::SECRET)), $text);
         }
     }
 

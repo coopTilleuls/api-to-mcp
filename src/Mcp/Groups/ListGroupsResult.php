@@ -16,6 +16,9 @@ final readonly class ListGroupsResult implements ResultInterface
     ) {
     }
 
+    /**
+     * @return array{groups: list<Group>, ttlMs: int, cacheScope: string}
+     */
     public function jsonSerialize(): array
     {
         return ['groups' => $this->groups, 'ttlMs' => 0, 'cacheScope' => 'private'];

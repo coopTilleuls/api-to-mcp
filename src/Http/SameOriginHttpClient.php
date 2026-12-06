@@ -29,6 +29,9 @@ final class SameOriginHttpClient implements HttpClientInterface
         $this->origin = $origin;
     }
 
+    /**
+     * @param array<string, mixed> $options
+     */
     public function request(string $method, string $url, array $options = []): ResponseInterface
     {
         if (!$this->isAllowed($url)) {
@@ -40,7 +43,7 @@ final class SameOriginHttpClient implements HttpClientInterface
 
     private function isAllowed(string $url): bool
     {
-        if (1 === preg_match('/[\x00-\x20\x7f\\\\]/', $url)) {
+        if (1 === preg_match('/[\x00-\x20\x7f\\\]/', $url)) {
             return false;
         }
 

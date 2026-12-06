@@ -42,11 +42,11 @@ class HalLinkProbeOriginTest extends KernelTestCase
         $described = static::getContainer()->get(HalFormsFormat::class)->describe('/orders/2', $response, $body);
 
         $this->assertSame(
-            [['complete', 'PUT', self::ORIGIN.'/orders/2/complete']],
+            [['complete', 'PUT', self::ORIGIN . '/orders/2/complete']],
             array_map(static fn (ResourceAction $action): array => [$action->name, $action->method, $action->target], $described->actions),
         );
         $this->assertContains(['rel' => 'cancel', 'uri' => self::ELSEWHERE], array_map(static fn (ResourceLink $link): array => $link->toArray(), $described->links));
         $this->assertNotContains(['OPTIONS', self::ELSEWHERE], $probed);
-        $this->assertContains(['OPTIONS', self::ORIGIN.'/orders/2/complete'], $probed);
+        $this->assertContains(['OPTIONS', self::ORIGIN . '/orders/2/complete'], $probed);
     }
 }

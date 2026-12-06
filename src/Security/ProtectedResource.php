@@ -23,7 +23,7 @@ final readonly class ProtectedResource
         }
 
         $this->host = strtolower($parts['host']);
-        $this->origin = $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
+        $this->origin = $parts['scheme'] . '://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '');
         $this->path = rtrim($parts['path'] ?? '', '/');
     }
 
@@ -34,11 +34,11 @@ final readonly class ProtectedResource
 
     public function metadataPath(): string
     {
-        return self::WELL_KNOWN.$this->path;
+        return self::WELL_KNOWN . $this->path;
     }
 
     public function metadataUrl(): string
     {
-        return $this->origin.$this->metadataPath();
+        return $this->origin . $this->metadataPath();
     }
 }

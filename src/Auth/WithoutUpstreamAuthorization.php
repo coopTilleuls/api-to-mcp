@@ -29,6 +29,6 @@ final readonly class WithoutUpstreamAuthorization implements UpstreamAuthorizati
     {
         $caller = $this->caller->get();
 
-        return null === $caller ? '' : '.'.$caller->identityHash();
+        return null === $caller ? '' : '.' . $caller->identityHash();
     }
 }

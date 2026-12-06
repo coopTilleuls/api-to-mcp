@@ -7,12 +7,12 @@ namespace App\Mcp;
 final readonly class DescribedResource
 {
     /**
-     * @param list<OperationDescription> $operations       operations on $uri itself, one per method
-     * @param list<OperationDescription> $memberOperations operations on each member URI of a collection
-     * @param list<ResourceAction>       $actions          named actions the resource offers right now, each with its own target
-     * @param list<ResourceLink>         $links            related resources the representation or the Link header of its response points to
-     * @param \stdClass|array|string|null $resource         the body as text when it is not JSON, null when the read was refused
-     * @param array{status: int, body: string}|null $upstream what the API answered when it refused the read
+     * @param list<OperationDescription>            $operations       operations on $uri itself, one per method
+     * @param list<OperationDescription>            $memberOperations operations on each member URI of a collection
+     * @param list<ResourceAction>                  $actions          named actions the resource offers right now, each with its own target
+     * @param list<ResourceLink>                    $links            related resources the representation or the Link header of its response points to
+     * @param \stdClass|array<mixed>|string|null    $resource         the body as text when it is not JSON, null when the read was refused
+     * @param array{status: int, body: string}|null $upstream         what the API answered when it refused the read
      */
     public function __construct(
         public string $uri,

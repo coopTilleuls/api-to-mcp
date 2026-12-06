@@ -68,6 +68,31 @@ bin/phpunit          # PHPUnit unit tests
 bash tests/e2e.sh    # E2E tests (full 3-phase discovery over HTTP)
 ```
 
+## Development
+
+```bash
+vendor/bin/php-cs-fixer fix                                # coding standard (.php-cs-fixer.dist.php)
+bin/console cache:warmup --env=test                        # the container PHPStan reads
+vendor/bin/phpstan analyse                                 # level 6 on src/ and tests/ (phpstan.dist.neon)
+vendor/bin/phpunit tests/Mcp/QueryStringTest.php           # one test file
+vendor/bin/phpunit --exclude-group live                    # everything that needs no upstream API
+node --test "eval/**/*.test.mjs"                           # the eval harness
+```
+
+The tests of the group `live` (12 tests of `tests/Functional/McpEndpointTest.php`) read and write a running
+[API Platform demo](https://github.com/api-platform/demo) at `https://localhost` (`.env.test`), with its fixtures loaded. The seeded fixtures
+are on the branch the workflow names (`DEMO_REPOSITORY`, `DEMO_REF`):
+
+```bash
+# in the demo
+docker compose up --wait
+docker compose exec -T -e FIXTURES_SEED=42 -e FOUNDRY_FAKER_SEED=42 -e FIXTURES_BOOK_LIMIT=75 php bin/console doctrine:fixtures:load --no-interaction
+# in the gateway
+vendor/bin/phpunit --group live
+```
+
+CI (`.github/workflows/ci.yml`) runs the first five commands on every push; the live tests only run when the workflow is started by hand.
+
 ## Experiment
 
 The reproducible benchmark (19 tasks, 4 tiers, two models, *k*=3 runs, two conditions) lives

@@ -40,14 +40,14 @@ final readonly class QueryParameterStyle
                 return null;
             }
 
-            return implode('&', array_map(static fn (string $key, string $item): string => rawurlencode($key).'='.$item, array_map(strval(...), array_keys($items)), $items));
+            return implode('&', array_map(static fn (string $key, string $item): string => rawurlencode($key) . '=' . $item, array_map(strval(...), array_keys($items)), $items));
         }
 
         if (!$isList) {
             $items = array_merge(...array_map(static fn (string $key, string $item): array => [rawurlencode($key), $item], array_map(strval(...), array_keys($items)), $items));
         }
 
-        return $name.'='.implode(match ($this->style) {
+        return $name . '=' . implode(match ($this->style) {
             QueryStyle::SpaceDelimited => '%20',
             QueryStyle::PipeDelimited => '%7C',
             default => ',',

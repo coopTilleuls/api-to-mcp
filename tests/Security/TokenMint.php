@@ -24,7 +24,7 @@ final class TokenMint
     }
 
     /**
-     * @param array<string, mixed> $claims
+     * @param array<mixed>         $claims a JWT payload is an object: a test may want a list
      * @param array<string, mixed> $header
      */
     public static function rs256(JWK $key, array $claims, array $header = []): string
@@ -32,7 +32,8 @@ final class TokenMint
         $jws = new JWSBuilder(new AlgorithmManager([new RS256()]))->create()
             ->withPayload(json_encode($claims, \JSON_THROW_ON_ERROR))
             ->addSignature($key, ['alg' => 'RS256', 'kid' => $key->get('kid'), 'typ' => 'JWT'] + $header)
-            ->build();
+            ->build()
+        ;
 
         return new CompactSerializer()->serialize($jws, 0);
     }
@@ -42,7 +43,7 @@ final class TokenMint
      */
     public static function unsigned(JWK $key, array $claims): string
     {
-        return self::base64Url(json_encode(['alg' => 'none', 'kid' => $key->get('kid'), 'typ' => 'JWT'], \JSON_THROW_ON_ERROR)).'.'.self::base64Url(json_encode($claims, \JSON_THROW_ON_ERROR)).'.';
+        return self::base64Url(json_encode(['alg' => 'none', 'kid' => $key->get('kid'), 'typ' => 'JWT'], \JSON_THROW_ON_ERROR)) . '.' . self::base64Url(json_encode($claims, \JSON_THROW_ON_ERROR)) . '.';
     }
 
     /**
@@ -56,7 +57,8 @@ final class TokenMint
         $jws = new JWSBuilder(new AlgorithmManager([new HS256()]))->create()
             ->withPayload(json_encode($claims, \JSON_THROW_ON_ERROR))
             ->addSignature($secret, ['alg' => 'HS256', 'kid' => $key->get('kid'), 'typ' => 'JWT'])
-            ->build();
+            ->build()
+        ;
 
         return new CompactSerializer()->serialize($jws, 0);
     }

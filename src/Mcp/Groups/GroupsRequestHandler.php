@@ -10,6 +10,9 @@ use Mcp\Schema\JsonRpc\Response;
 use Mcp\Server\Handler\Request\RequestHandlerInterface;
 use Mcp\Server\Session\SessionInterface;
 
+/**
+ * @implements RequestHandlerInterface<ListGroupsResult|GetGroupResult>
+ */
 final readonly class GroupsRequestHandler implements RequestHandlerInterface
 {
     public function __construct(

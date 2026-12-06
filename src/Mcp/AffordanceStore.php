@@ -30,6 +30,7 @@ final class AffordanceStore implements ResetInterface
     /** @var array<string, array<string, mixed>> in-memory cache (for stdio / same-process reads) */
     private array $affordancesCache = [];
     private ?string $docsUrlCache = null;
+    /** @var array<\stdClass>|null */
     private ?array $docsCacheCache = null;
     /** @var array<string, string>|null */
     private ?array $entrypointLinksCache = null;
@@ -124,12 +125,18 @@ final class AffordanceStore implements ResetInterface
         return $session?->get(self::KEY_ENTRYPOINT_LINKS);
     }
 
+    /**
+     * @param array<\stdClass> $expandedDocs
+     */
     public function saveDocsCache(SessionInterface $session, array $expandedDocs): void
     {
         $session->set(self::KEY_DOCS_CACHE, $expandedDocs);
         $this->docsCacheCache = $expandedDocs;
     }
 
+    /**
+     * @return array<\stdClass>|null
+     */
     public function getDocsCache(?SessionInterface $session): ?array
     {
         if (null !== $this->docsCacheCache) {

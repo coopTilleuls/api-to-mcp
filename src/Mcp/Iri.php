@@ -14,6 +14,6 @@ final class Iri
         $path = parse_url($iri, \PHP_URL_PATH) ?: '/';
         $query = parse_url($iri, \PHP_URL_QUERY);
 
-        return null === $query ? $path : $path.'?'.$query;
+        return null === $query ? $path : $path . '?' . $query;
     }
 }

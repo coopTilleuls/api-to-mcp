@@ -79,7 +79,7 @@ final readonly class ResourceDescriber
     private static function withHeaderLinks(DescribedResource $described, ResponseInterface $response): DescribedResource
     {
         $base = (string) $response->getInfo('url');
-        $key = static fn (string $rel, string $uri): string => strtolower($rel).' '.LinkHeader::absolute($uri, $base);
+        $key = static fn (string $rel, string $uri): string => strtolower($rel) . ' ' . LinkHeader::absolute($uri, $base);
         $links = $described->links;
         $known = [];
         foreach ($links as $index => $link) {

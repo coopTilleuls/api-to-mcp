@@ -4,16 +4,27 @@ declare(strict_types=1);
 
 namespace App\Tests\Mcp;
 
+use App\Auth\CurrentCaller;
+use App\Auth\WithoutUpstreamAuthorization;
+use App\JsonLd\Expander;
+use App\JsonLd\HttpClientDocumentLoader;
 use App\Mcp\AffordanceStore;
+use App\Mcp\ApiDocumentation;
 use App\Mcp\DiscoveryModeResolver;
 use App\Mcp\DynamicToolRegistry;
+use App\Mcp\Groups\ToolGroups;
+use App\Mcp\HydraResponseParser;
 use App\Mcp\RestoringRegistryDecorator;
 use App\Mcp\StoredAffordance;
 use Mcp\Capability\Registry;
 use Mcp\Server\Session\Session;
 use Mcp\Server\Session\SessionStoreInterface;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
 final class DynamicToolRegistryTest extends TestCase
 {
@@ -30,11 +41,21 @@ final class DynamicToolRegistryTest extends TestCase
         self::assertFalse($dynamic->registerAffordance($affordance, new Session($sessionStore)));
 
         $restoredRegistry = new Registry();
-        $restored = new RestoringRegistryDecorator($restoredRegistry, new DynamicToolRegistry($restoredRegistry, $store), new DiscoveryModeResolver());
+        $restored = new RestoringRegistryDecorator($restoredRegistry, new DynamicToolRegistry($restoredRegistry, $store), new DiscoveryModeResolver(), self::toolGroups());
         self::assertTrue($restored->hasTool('read_vehicle'));
         self::assertSame('read_vehicle', $restored->getTool('read_vehicle')->tool->name);
         $restored->unregisterTool('read_vehicle');
         self::assertFalse($restored->hasTool('read_vehicle'));
+    }
+
+    private static function toolGroups(): ToolGroups
+    {
+        $http = new MockHttpClient();
+        $expander = new Expander(new HttpClientDocumentLoader($http), 'https://localhost/');
+        $cache = new ArrayAdapter();
+        $credentials = new WithoutUpstreamAuthorization(new CurrentCaller(new TokenStorage()));
+
+        return new ToolGroups($http, new ApiDocumentation($http, $expander, $cache, new NullLogger(), $credentials), $expander, new HydraResponseParser(), $cache, new NullLogger(), $credentials);
     }
 
     public function testInlineOperationSeenOnAnotherResourceExtendsItsAdvertisingResources(): void

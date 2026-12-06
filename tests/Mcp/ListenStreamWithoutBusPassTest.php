@@ -6,7 +6,7 @@ namespace App\Tests\Mcp;
 
 use App\Mcp\ListenStreamWithoutBusPass;
 use Mcp\Server\Builder;
-use Mcp\Server\NotificationBus\InMemoryNotificationBus;
+use Mcp\Server\Subscription\InMemoryNotificationBus;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
@@ -32,7 +32,8 @@ final class ListenStreamWithoutBusPassTest extends TestCase
         $container = new ContainerBuilder();
         $builder = $container->register('mcp.server.default.builder', Builder::class)
             ->addMethodCall('setNotificationBus', [new Definition(InMemoryNotificationBus::class)])
-            ->addMethodCall('setSubscriptionLifetime', [30.0]);
+            ->addMethodCall('setSubscriptionLifetime', [30.0])
+        ;
 
         (new ListenStreamWithoutBusPass())->process($container);
 

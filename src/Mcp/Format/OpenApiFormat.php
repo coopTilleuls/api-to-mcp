@@ -106,7 +106,7 @@ final readonly class OpenApiFormat implements ResourceFormat
                 continue;
             }
 
-            $target = $prefix.PathTemplate::expand($other, $parameters);
+            $target = $prefix . PathTemplate::expand($other, $parameters);
             foreach (self::operations($item) as $method => $operation) {
                 if ('get' === $method) {
                     $childLinks[] = new ResourceLink($segment, $target);
@@ -114,7 +114,7 @@ final readonly class OpenApiFormat implements ResourceFormat
                 }
 
                 $operationId = \is_string($operation->operationId ?? null) ? $operation->operationId : null;
-                $actions[] = self::action($reader->describe($method, $operation, $item), null === $operationId ? $method.'_'.SnakeCase::of($segment) : SnakeCase::of($operationId), $target);
+                $actions[] = self::action($reader->describe($method, $operation, $item), null === $operationId ? $method . '_' . SnakeCase::of($segment) : SnakeCase::of($operationId), $target);
             }
         }
 
@@ -163,11 +163,11 @@ final readonly class OpenApiFormat implements ResourceFormat
 
     private static function entryPoint(string $uri, OpenApiDocument $document): DescribedResource
     {
-        $prefix = self::origin($uri).$document->basePath();
+        $prefix = self::origin($uri) . $document->basePath();
         $links = [];
         foreach (array_keys($document->paths()) as $template) {
             if (!str_contains($template, '{') && '/' !== $template) {
-                $links[] = new ResourceLink(ltrim($template, '/'), $prefix.$template);
+                $links[] = new ResourceLink(ltrim($template, '/'), $prefix . $template);
             }
         }
 
@@ -183,11 +183,11 @@ final readonly class OpenApiFormat implements ResourceFormat
     {
         $path = (string) (parse_url($uri, \PHP_URL_PATH) ?? '/');
         $basePath = $document->basePath();
-        if ('' !== $basePath && ($path === $basePath || str_starts_with($path, $basePath.'/'))) {
+        if ('' !== $basePath && ($path === $basePath || str_starts_with($path, $basePath . '/'))) {
             $path = substr($path, \strlen($basePath)) ?: '/';
         }
 
-        return [$path, self::origin($uri).$basePath];
+        return [$path, self::origin($uri) . $basePath];
     }
 
     private static function origin(string $uri): string
@@ -197,7 +197,7 @@ final readonly class OpenApiFormat implements ResourceFormat
             return '';
         }
 
-        return $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
+        return $parts['scheme'] . '://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '');
     }
 
     /**
@@ -230,6 +230,8 @@ final readonly class OpenApiFormat implements ResourceFormat
     }
 
     /**
+     * @param \stdClass|array<mixed> $body
+     *
      * @return list<\stdClass>|null the members of a collection-like body
      */
     private static function members(\stdClass|array $body): ?array
@@ -305,7 +307,7 @@ final readonly class OpenApiFormat implements ResourceFormat
             }
 
             $title = $member->title ?? $member->name ?? null;
-            $links[] = new ResourceLink('item', $prefix.PathTemplate::expand($template, [$parameter => $value] + $parameters), \is_string($title) ? $title : null);
+            $links[] = new ResourceLink('item', $prefix . PathTemplate::expand($template, [$parameter => $value] + $parameters), \is_string($title) ? $title : null);
         }
 
         return $links;
@@ -314,7 +316,8 @@ final readonly class OpenApiFormat implements ResourceFormat
     /**
      * OpenAPI links of the GET operation's successful responses, whose parameters are runtime expressions.
      *
-     * @param array<string, string> $parameters
+     * @param \stdClass|array<mixed> $body
+     * @param array<string, string>  $parameters
      *
      * @return array{list<ResourceLink>, list<ResourceAction>}
      */
@@ -344,12 +347,12 @@ final readonly class OpenApiFormat implements ResourceFormat
 
                 [, $method, $operation] = $target;
                 if ('get' === $method) {
-                    $links[] = new ResourceLink((string) $name, $prefix.$path);
+                    $links[] = new ResourceLink((string) $name, $prefix . $path);
                     continue;
                 }
 
                 $description = \is_string($link->description ?? null) ? $link->description : null;
-                $actions[] = self::action($reader->describe($method, $operation, $document->paths()[$target[0]]), SnakeCase::of((string) $name), $prefix.$path, $description);
+                $actions[] = self::action($reader->describe($method, $operation, $document->paths()[$target[0]]), SnakeCase::of((string) $name), $prefix . $path, $description);
             }
         }
 
@@ -357,7 +360,8 @@ final readonly class OpenApiFormat implements ResourceFormat
     }
 
     /**
-     * @param array<string, string> $parameters
+     * @param \stdClass|array<mixed> $body
+     * @param array<string, string>  $parameters
      *
      * @return array<string, scalar>|null null when one expression is not $response.body#/… or $request.path.…, or yields nothing
      */

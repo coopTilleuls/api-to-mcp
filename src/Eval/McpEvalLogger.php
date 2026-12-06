@@ -76,7 +76,7 @@ final class McpEvalLogger
 
         if ($result instanceof ListToolsResult) {
             $entry['tool_count'] = \count($result->tools);
-            $entry['tool_names'] = array_map(fn ($t) => $t->name, $result->tools);
+            $entry['tool_names'] = array_map(static fn ($t) => $t->name, $result->tools);
         }
 
         if ($result instanceof CallToolResult) {
@@ -85,14 +85,12 @@ final class McpEvalLogger
             // Log a truncated preview of the content to keep logs manageable
             $texts = [];
             foreach ($result->content as $c) {
-                if (method_exists($c, 'jsonSerialize')) {
-                    $serialized = $c->jsonSerialize();
-                    $text = $serialized['text'] ?? null;
-                    if (null !== $text && \strlen($text) > 500) {
-                        $text = substr($text, 0, 500).'…[truncated]';
-                    }
-                    $texts[] = $text;
+                $serialized = $c->jsonSerialize();
+                $text = $serialized['text'] ?? null;
+                if (null !== $text && \strlen($text) > 500) {
+                    $text = substr($text, 0, 500) . '…[truncated]';
                 }
+                $texts[] = $text;
             }
             $entry['content_preview'] = $texts;
         }
@@ -140,8 +138,8 @@ final class McpEvalLogger
 
         // Fallback 2: existing log file name on disk
         if (is_dir($this->evalDir)) {
-            foreach (glob($this->evalDir.'/*_'.$sessionId.'.ndjson') as $file) {
-                $name = basename($file, '_'.$sessionId.'.ndjson');
+            foreach (glob($this->evalDir . '/*_' . $sessionId . '.ndjson') as $file) {
+                $name = basename($file, '_' . $sessionId . '.ndjson');
                 $this->clientNames[$sessionId] = $name;
 
                 return $name;
@@ -151,6 +149,9 @@ final class McpEvalLogger
         return 'unknown';
     }
 
+    /**
+     * @param array<string, mixed> $entry
+     */
     private function write(string $sessionId, array $entry): void
     {
         if (!is_dir($this->evalDir)) {
@@ -160,7 +161,7 @@ final class McpEvalLogger
         $clientName = $entry['client'] ?? 'unknown';
         $file = \sprintf('%s/%s_%s.ndjson', $this->evalDir, $clientName, $sessionId);
 
-        file_put_contents($file, json_encode($entry, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE)."\n", \FILE_APPEND | \LOCK_EX);
+        file_put_contents($file, json_encode($entry, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE) . "\n", \FILE_APPEND | \LOCK_EX);
     }
 
     private function slugify(string $name): string

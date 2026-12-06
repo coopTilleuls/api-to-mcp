@@ -536,7 +536,7 @@ final class HydraResponseParser
         return new OperationDescription(
             method: 'GET',
             title: 'search',
-            description: 'Search '.$this->deriveResourceName($node).' by: '.implode(', ', array_keys($inputSchema['properties'])),
+            description: 'Search ' . $this->deriveResourceName($node) . ' by: ' . implode(', ', array_keys($inputSchema['properties'])),
             inputSchema: $inputSchema,
         );
     }
@@ -714,9 +714,9 @@ final class HydraResponseParser
         }
 
         return match ($iri) {
-            Vocab::XSD.'integer' => 'integer',
-            Vocab::XSD.'decimal', Vocab::XSD.'float', Vocab::XSD.'double' => 'number',
-            Vocab::XSD.'boolean' => 'boolean',
+            Vocab::XSD . 'integer' => 'integer',
+            Vocab::XSD . 'decimal', Vocab::XSD . 'float', Vocab::XSD . 'double' => 'number',
+            Vocab::XSD . 'boolean' => 'boolean',
             default => 'string',
         };
     }
@@ -755,8 +755,8 @@ final class HydraResponseParser
 
         return [
             new StoredAffordance(
-                name: 'search_'.$resourceName,
-                description: "Search {$resourceName} by: ".implode(', ', $paramNames),
+                name: 'search_' . $resourceName,
+                description: "Search {$resourceName} by: " . implode(', ', $paramNames),
                 inputSchema: $inputSchema,
                 type: 'search',
                 uri: $isEntrypointCollection ? $collectionUri : null,
@@ -901,6 +901,8 @@ final class HydraResponseParser
      * @param array<string, array<string, string>> $properties
      * @param string[]                             $required
      * @param array<string, string>                $targetParams name => description
+     *
+     * @return array<string, mixed>
      */
     private function assembleSchema(array $properties, array $required, string $method, array $targetParams): array
     {

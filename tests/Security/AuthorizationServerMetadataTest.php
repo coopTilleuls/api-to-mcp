@@ -20,10 +20,10 @@ final class AuthorizationServerMetadataTest extends TestCase
     public function testTheOpenIdDiscoveryDocumentIsReadFirst(): void
     {
         $issuer = 'https://idp.example.com/realms/demo';
-        $document = $this->metadata([$issuer.'/.well-known/openid-configuration' => new JsonMockResponse(['issuer' => $issuer, 'token_endpoint' => $issuer.'/token'])])->fetch($issuer);
+        $document = $this->metadata([$issuer . '/.well-known/openid-configuration' => new JsonMockResponse(['issuer' => $issuer, 'token_endpoint' => $issuer . '/token'])])->fetch($issuer);
 
-        $this->assertSame($issuer.'/token', $document['token_endpoint']);
-        $this->assertSame([$issuer.'/.well-known/openid-configuration'], $this->requested);
+        $this->assertSame($issuer . '/token', $document['token_endpoint']);
+        $this->assertSame([$issuer . '/.well-known/openid-configuration'], $this->requested);
     }
 
     /**
@@ -87,19 +87,19 @@ final class AuthorizationServerMetadataTest extends TestCase
         $issuer = 'https://idp.example.com/realms/demo';
 
         try {
-            $this->metadata([$issuer.'/.well-known/openid-configuration' => new MockResponse('', ['http_code' => 503])])->fetch($issuer);
+            $this->metadata([$issuer . '/.well-known/openid-configuration' => new MockResponse('', ['http_code' => 503])])->fetch($issuer);
             $this->fail('The fetch must fail.');
         } catch (ExceptionInterface) {
         }
 
-        $this->assertSame([$issuer.'/.well-known/openid-configuration'], $this->requested);
+        $this->assertSame([$issuer . '/.well-known/openid-configuration'], $this->requested);
     }
 
     #[DataProvider('endpoints')]
     public function testAnEndpointIsAnAbsoluteUrlNoWeakerThanTheIssuer(string $endpoint, ?string $refusal): void
     {
         $issuer = 'https://idp.example.com/realms/demo';
-        $metadata = $this->metadata([$issuer.'/.well-known/openid-configuration' => new JsonMockResponse(['issuer' => $issuer, 'token_endpoint' => $endpoint])]);
+        $metadata = $this->metadata([$issuer . '/.well-known/openid-configuration' => new JsonMockResponse(['issuer' => $issuer, 'token_endpoint' => $endpoint])]);
 
         if (null !== $refusal) {
             $this->expectException(\UnexpectedValueException::class);
@@ -124,7 +124,7 @@ final class AuthorizationServerMetadataTest extends TestCase
     public function testAMissingEndpointIsRefused(): void
     {
         $issuer = 'http://localhost:8080/realms/demo';
-        $metadata = $this->metadata([$issuer.'/.well-known/openid-configuration' => new JsonMockResponse(['issuer' => $issuer, 'jwks_uri' => 'http://localhost:8080/keys'])]);
+        $metadata = $this->metadata([$issuer . '/.well-known/openid-configuration' => new JsonMockResponse(['issuer' => $issuer, 'jwks_uri' => 'http://localhost:8080/keys'])]);
 
         $this->assertSame('http://localhost:8080/keys', $metadata->endpoint($issuer, 'jwks_uri'));
 
@@ -135,7 +135,7 @@ final class AuthorizationServerMetadataTest extends TestCase
     public function testAnEndpointTheServerDoesNotHaveIsNotAnError(): void
     {
         $issuer = 'https://idp.example.com/realms/demo';
-        $metadata = $this->metadata([$issuer.'/.well-known/openid-configuration' => new JsonMockResponse(['issuer' => $issuer, 'introspection_endpoint' => 'https://idp.example.com/introspect', 'revocation_endpoint' => null])]);
+        $metadata = $this->metadata([$issuer . '/.well-known/openid-configuration' => new JsonMockResponse(['issuer' => $issuer, 'introspection_endpoint' => 'https://idp.example.com/introspect', 'revocation_endpoint' => null])]);
 
         $this->assertSame('https://idp.example.com/introspect', $metadata->optionalEndpoint($issuer, 'introspection_endpoint'));
         $this->assertNull($metadata->optionalEndpoint($issuer, 'revocation_endpoint'));
@@ -146,7 +146,7 @@ final class AuthorizationServerMetadataTest extends TestCase
     public function testAnEndpointTheServerMayNotHaveIsHeldToTheSameRulesWhenItDoes(string $endpoint, ?string $refusal): void
     {
         $issuer = 'https://idp.example.com/realms/demo';
-        $metadata = $this->metadata([$issuer.'/.well-known/openid-configuration' => new JsonMockResponse(['issuer' => $issuer, 'introspection_endpoint' => $endpoint])]);
+        $metadata = $this->metadata([$issuer . '/.well-known/openid-configuration' => new JsonMockResponse(['issuer' => $issuer, 'introspection_endpoint' => $endpoint])]);
 
         if (null !== $refusal) {
             $this->expectException(\UnexpectedValueException::class);

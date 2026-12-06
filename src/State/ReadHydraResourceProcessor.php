@@ -6,6 +6,7 @@ namespace App\State;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
+use App\ApiResource\ReadHydraResource;
 use App\JsonLd\Expander;
 use App\JsonLd\JsonLdDocument;
 use App\JsonLd\Vocab;
@@ -25,7 +26,11 @@ use Mcp\Server\Session\SessionInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
+/**
+ * @implements ProcessorInterface<ReadHydraResource, CallToolResult>
+ */
 final class ReadHydraResourceProcessor implements ProcessorInterface
 {
     public function __construct(
@@ -150,7 +155,7 @@ final class ReadHydraResourceProcessor implements ProcessorInterface
     /**
      * Phase 1: Extract and cache the docs.jsonld URL from the Link header.
      */
-    private function cacheDocsUrl(SessionInterface $session, $response): void
+    private function cacheDocsUrl(SessionInterface $session, ResponseInterface $response): void
     {
         $docsUrl = ApiDocumentation::linkedFrom($response);
         if (null === $docsUrl) {
@@ -221,7 +226,7 @@ final class ReadHydraResourceProcessor implements ProcessorInterface
     /**
      * Get cached docs.jsonld or fetch it (from cached URL or response Link header).
      */
-    private function getOrFetchDocs(SessionInterface $session, $response): ?JsonLdDocument
+    private function getOrFetchDocs(SessionInterface $session, ResponseInterface $response): ?JsonLdDocument
     {
         // Try cache first
         $cached = $this->affordanceStore->getDocsCache($session);

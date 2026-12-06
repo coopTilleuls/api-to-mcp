@@ -14,6 +14,9 @@ final readonly class Group implements \JsonSerializable
     ) {
     }
 
+    /**
+     * @return array{name: string, title: string, description: string}
+     */
     public function jsonSerialize(): array
     {
         return ['name' => $this->name, 'title' => $this->title, 'description' => $this->description];

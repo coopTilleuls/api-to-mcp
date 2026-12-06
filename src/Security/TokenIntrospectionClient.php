@@ -34,7 +34,7 @@ final readonly class TokenIntrospectionClient
         try {
             $endpoint = \is_string($this->introspectionEndpoint) ? $this->introspectionEndpoint : ($this->introspectionEndpoint)();
         } catch (\Throwable $e) {
-            throw new TokenIntrospectionException('The introspection endpoint of the authorization server could not be found: '.$e->getMessage(), previous: $e);
+            throw new TokenIntrospectionException('The introspection endpoint of the authorization server could not be found: ' . $e->getMessage(), previous: $e);
         }
 
         try {
@@ -42,7 +42,7 @@ final readonly class TokenIntrospectionClient
                 'max_redirects' => 0,
                 'headers' => [
                     'Accept' => 'application/json',
-                    'Authorization' => 'Basic '.base64_encode(urlencode($this->clientId).':'.urlencode($this->clientSecret)),
+                    'Authorization' => 'Basic ' . base64_encode(urlencode($this->clientId) . ':' . urlencode($this->clientSecret)),
                 ],
                 'body' => ['token' => $token, 'token_type_hint' => $tokenTypeHint],
             ]);

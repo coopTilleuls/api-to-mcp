@@ -35,7 +35,7 @@ final readonly class CallerTokenHandler implements AccessTokenHandlerInterface
             $issuer,
             $badge->getUserIdentifier(),
             $accessToken,
-            new \DateTimeImmutable('@'.(int) $expiry),
+            new \DateTimeImmutable('@' . (int) $expiry),
             \is_array($scopes) ? array_values(array_filter($scopes, \is_string(...))) : [],
         );
 

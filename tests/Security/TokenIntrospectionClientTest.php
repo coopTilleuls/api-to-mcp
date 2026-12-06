@@ -32,7 +32,7 @@ final class TokenIntrospectionClientTest extends TestCase
         $this->assertSame(0, $this->requests[0]['options']['max_redirects']);
         $this->assertContains('Content-Type: application/x-www-form-urlencoded', $this->requests[0]['headers']);
         $this->assertContains('Accept: application/json', $this->requests[0]['headers']);
-        $this->assertContains('Authorization: Basic '.base64_encode('hydra-gateway:'.urlencode(self::SECRET)), $this->requests[0]['headers']);
+        $this->assertContains('Authorization: Basic ' . base64_encode('hydra-gateway:' . urlencode(self::SECRET)), $this->requests[0]['headers']);
 
         parse_str($this->requests[0]['body'], $form);
         $this->assertSame(['token' => self::TOKEN, 'token_type_hint' => 'access_token'], $form);
@@ -65,6 +65,7 @@ final class TokenIntrospectionClientTest extends TestCase
 
         $client->isActive(self::TOKEN);
 
+        // @phpstan-ignore method.impossibleType (PHPStan does not see the writes of the closure that captured the variable by reference)
         $this->assertSame(1, $resolved);
         $this->assertSame(self::ENDPOINT, $this->requests[0]['url']);
     }
@@ -87,12 +88,12 @@ final class TokenIntrospectionClientTest extends TestCase
      */
     public static function unusableAnswers(): iterable
     {
-        $echo = 'leaked '.self::SECRET.' '.self::TOKEN;
+        $echo = 'leaked ' . self::SECRET . ' ' . self::TOKEN;
 
         yield 'no "active"' => [new JsonMockResponse(['sub' => 'leaked', 'scope' => $echo]), 'no boolean "active"'];
         yield '"active" as a string' => [new JsonMockResponse(['active' => 'false', 'sub' => 'leaked']), 'no boolean "active"'];
         yield '"active" as a number' => [new JsonMockResponse(['active' => 0]), 'no boolean "active"'];
-        yield 'not JSON' => [new MockResponse('<h1>'.$echo.'</h1>'), 'not a JSON object'];
+        yield 'not JSON' => [new MockResponse('<h1>' . $echo . '</h1>'), 'not a JSON object'];
         yield 'a JSON list' => [new MockResponse('["leaked"]'), 'not a JSON object'];
         yield 'the client is refused' => [new JsonMockResponse(['error' => 'invalid_client', 'error_description' => $echo], ['http_code' => 401]), 'HTTP 401'];
         yield 'the client may not introspect' => [new JsonMockResponse(['error' => 'access_denied', 'error_description' => $echo], ['http_code' => 403]), 'HTTP 403'];
@@ -127,11 +128,11 @@ final class TokenIntrospectionClientTest extends TestCase
     private function assertNoSecretIn(\Throwable $e): void
     {
         for ($current = $e; null !== $current; $current = $current->getPrevious()) {
-            $text = $current->getMessage().$current->getTraceAsString();
+            $text = $current->getMessage() . $current->getTraceAsString();
             $this->assertStringNotContainsString(self::TOKEN, $text);
             $this->assertStringNotContainsString(self::SECRET, $text);
             $this->assertStringNotContainsString(urlencode(self::SECRET), $text);
-            $this->assertStringNotContainsString(base64_encode('hydra-gateway:'.urlencode(self::SECRET)), $text);
+            $this->assertStringNotContainsString(base64_encode('hydra-gateway:' . urlencode(self::SECRET)), $text);
         }
     }
 

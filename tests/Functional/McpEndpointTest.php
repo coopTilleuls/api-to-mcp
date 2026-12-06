@@ -7,6 +7,7 @@ namespace App\Tests\Functional;
 use App\Mcp\DiscoveryMode;
 use App\Mcp\DiscoveryModeResolver;
 use App\Tests\Fixtures\CapturedResponse;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -42,7 +43,9 @@ class McpEndpointTest extends WebTestCase
      * Handles both plain JSON and SSE (text/event-stream) responses.
      * For SSE, returns the last JSON-RPC response message found.
      *
-     * @return array{result?: array, error?: array, id: int, jsonrpc: string}
+     * @param array<string, mixed> $params
+     *
+     * @return array<string, mixed>
      */
     private function jsonRpc(?string $sessionId, int $id, string $method, array $params = []): array
     {
@@ -80,12 +83,16 @@ class McpEndpointTest extends WebTestCase
      * Parse SSE event stream and return the last JSON-RPC response (matching the given id).
      * Also captures all messages for assertion purposes in $this->lastSseMessages.
      *
-     * @var array<int, array>
+     * @var list<array<string, mixed>>
      */
     private array $lastSseMessages = [];
 
+    /** @var array<string, mixed> */
     private array $lastInitializeResult = [];
 
+    /**
+     * @return array<string, mixed>
+     */
     private function parseLastSseResponse(string $body, int $expectedId): array
     {
         $this->lastSseMessages = $this->parseSseEvents($body);
@@ -106,7 +113,7 @@ class McpEndpointTest extends WebTestCase
      *
      * Format: "event: message\ndata: {json}\n\n"
      *
-     * @return array<int, array>
+     * @return list<array<string, mixed>>
      */
     private function parseSseEvents(string $body): array
     {
@@ -136,6 +143,8 @@ class McpEndpointTest extends WebTestCase
 
     /**
      * Initialize an MCP session and return the session ID.
+     *
+     * @param array<string, mixed> $capabilities
      */
     private function initializeSession(array $capabilities = []): string
     {
@@ -187,7 +196,7 @@ class McpEndpointTest extends WebTestCase
     /**
      * Get the list of tools and return as an array keyed by tool name.
      *
-     * @return array<string, array>
+     * @return array<string, array<string, mixed>>
      */
     private function getToolsByName(string $sessionId, int $id = 200): array
     {
@@ -239,6 +248,8 @@ class McpEndpointTest extends WebTestCase
 
     /**
      * Extract text content from a tools/call response.
+     *
+     * @param array<string, mixed> $response
      */
     private function extractText(array $response): string
     {
@@ -254,6 +265,12 @@ class McpEndpointTest extends WebTestCase
         return implode("\n", $texts);
     }
 
+    /**
+     * @param array<string, mixed> $params
+     * @param array<string, mixed> $capabilities
+     *
+     * @return array<string, mixed>
+     */
     private function statelessRpc(int $id, string $method, array $params = [], array $capabilities = [], ?string $authorization = null): array
     {
         $params['_meta'] = [
@@ -302,6 +319,9 @@ class McpEndpointTest extends WebTestCase
         return json_decode($body, true);
     }
 
+    /**
+     * @return list<string>
+     */
     private function statelessToolNames(int $id): array
     {
         $names = array_column($this->statelessRpc($id, 'tools/list')['result']['tools'] ?? [], 'name');
@@ -310,11 +330,17 @@ class McpEndpointTest extends WebTestCase
         return $names;
     }
 
+    /**
+     * @param list<array<string, mixed>> $operations
+     *
+     * @return array<string, array<string, mixed>>
+     */
     private function operationsByMethod(array $operations): array
     {
         return array_column($operations, null, 'method');
     }
 
+    #[Group('live')]
     public function testStatelessToolListNeverChanges(): void
     {
         $expected = ['invoke_api_operation', 'read_api_resource'];
@@ -347,6 +373,7 @@ class McpEndpointTest extends WebTestCase
         $this->assertSame('object', $properties['payload']['type']);
     }
 
+    #[Group('live')]
     public function testStatelessCollectionReadReturnsOperationsWithSchemas(): void
     {
         $response = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books']]);
@@ -470,7 +497,7 @@ class McpEndpointTest extends WebTestCase
 
         $published = $this->statelessRpc(2, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/books/1', 'action' => 'publish', 'payload' => new \stdClass()]]);
 
-        $this->assertArrayHasKey('result', $published, 'An empty payload object is a valid payload: '.json_encode($published));
+        $this->assertArrayHasKey('result', $published, 'An empty payload object is a valid payload: ' . json_encode($published));
         $this->assertFalse($published['result']['isError'] ?? false, json_encode($published));
         $this->assertContains(['POST', 'https://localhost/books/1/publication'], $calls);
 
@@ -776,6 +803,7 @@ class McpEndpointTest extends WebTestCase
     /**
      * Read-only, against the local API Platform demo with the jsonapi format enabled.
      */
+    #[Group('live')]
     public function testStatelessJsonApiServedByApiPlatformIsNavigatedFromItsEntrypoint(): void
     {
         $_SERVER['UPSTREAM_ACCEPT'] = 'application/vnd.api+json';
@@ -799,7 +827,7 @@ class McpEndpointTest extends WebTestCase
         $this->assertFalse($member['result']['isError'] ?? false, json_encode($member));
         $book = $member['result']['structuredContent'];
         $this->assertSame($collection['resource']['data'][0]['attributes']['title'], $book['resource']['data']['attributes']['title']);
-        $this->assertSame([['rel' => 'reviews', 'uri' => $members[0]['uri'].'/reviews']], $book['links']);
+        $this->assertSame([['rel' => 'reviews', 'uri' => $members[0]['uri'] . '/reviews']], $book['links']);
         $this->assertSame(['GET'], array_column($book['operations'], 'method'));
 
         $page = $read(4, '/books?page%5Bpage%5D=2');
@@ -810,6 +838,7 @@ class McpEndpointTest extends WebTestCase
         $this->assertStringStartsWith('Error fetching /books/00000000-0000-7000-8000-000000000000: HTTP 404 from the API: ', $missing['result']['content'][0]['text']);
     }
 
+    #[Group('live')]
     public function testStatelessJsonApiServedByApiPlatformTakesItsOperationsFromTheConfiguredOpenApiDocument(): void
     {
         $_SERVER['UPSTREAM_ACCEPT'] = 'application/vnd.api+json';
@@ -826,7 +855,7 @@ class McpEndpointTest extends WebTestCase
         $book = $read(2, $collection['resource']['data'][0]['links']['self']);
         $this->assertSame(['GET', 'PATCH', 'DELETE'], array_column($book['operations'], 'method'));
         $this->assertSame(['data'], array_keys($this->operationsByMethod($book['operations'])['PATCH']['inputSchema']['properties']));
-        $this->assertContains(['rel' => 'reviews', 'uri' => $collection['resource']['data'][0]['links']['self'].'/reviews'], $book['links']);
+        $this->assertContains(['rel' => 'reviews', 'uri' => $collection['resource']['data'][0]['links']['self'] . '/reviews'], $book['links']);
     }
 
     /**
@@ -1301,9 +1330,11 @@ class McpEndpointTest extends WebTestCase
         $response = $this->statelessRpc(2, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => 'http://169.254.169.254/latest/meta-data']]);
 
         $this->assertTrue($response['result']['isError'] ?? isset($response['error']), json_encode($response));
+        // @phpstan-ignore method.alreadyNarrowedType (PHPStan does not see the writes of the closure that captured the variable by reference)
         $this->assertSame(['https://localhost/books'], $requests);
     }
 
+    #[Group('live')]
     public function testStatelessInvocationRejectsInvalidPayloadWithoutUpstreamCall(): void
     {
         $before = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books']]);
@@ -1457,6 +1488,7 @@ class McpEndpointTest extends WebTestCase
         }, 'https://localhost');
     }
 
+    #[Group('live')]
     public function testStatelessInvocationUpdatesMember(): void
     {
         $collection = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books?title=Hyperion']]);
@@ -1484,6 +1516,7 @@ class McpEndpointTest extends WebTestCase
     // Test: Phase 1 — Entrypoint registers no tools
     // =========================================================================
 
+    #[Group('live')]
     public function testPhase1EntrypointNoToolsRegistered(): void
     {
         $sid = $this->initializeSession();
@@ -1509,6 +1542,7 @@ class McpEndpointTest extends WebTestCase
     // Test: Phase 2 — Collection visit discovers dynamic tools
     // =========================================================================
 
+    #[Group('live')]
     public function testPhase2CollectionDiscoversDynamicTools(): void
     {
         $sid = $this->initializeSession();
@@ -1532,7 +1566,7 @@ class McpEndpointTest extends WebTestCase
         ]));
 
         $body = $this->browser->getInternalResponse()->getContent();
-        $this->assertStringContainsString('"method":"notifications\\/tools\\/list_changed"', $body, 'Clients only refetch tools/list on this notification');
+        $this->assertStringContainsString('"method":"notifications\/tools\/list_changed"', $body, 'Clients only refetch tools/list on this notification');
 
         // tools/list should now have CRUD tools for books
         $tools = $this->getToolsByName($sid, 3);
@@ -1540,11 +1574,12 @@ class McpEndpointTest extends WebTestCase
         $this->assertArrayHasKey('search_books', $tools, 'search_books discovered');
 
         // Check for at least some CRUD tools
-        $bookTools = array_filter(array_keys($tools), fn ($name) => str_contains($name, 'book'));
+        $bookTools = array_filter(array_keys($tools), static fn ($name) => str_contains($name, 'book'));
         $this->assertGreaterThanOrEqual(3, \count($bookTools), 'At least 3 book-related tools discovered');
     }
 
     // A FrankenPHP worker keeps the kernel between requests and only resets services; disableReboot() does the same.
+    #[Group('live')]
     public function testDynamicToolsDoNotLeakAcrossSessionsInWorkerMode(): void
     {
         $this->browser->disableReboot();
@@ -1798,13 +1833,16 @@ class McpEndpointTest extends WebTestCase
         }, 'https://localhost');
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private static function bookReviewsDocs(bool $phantomEntrypointReview, bool $memberAssertion = false): array
     {
         $entrypointCollections = $phantomEntrypointReview ? ['Book', 'Review'] : ['Book'];
         $entrypointLink = static fn (string $class): array => [
             '@type' => 'SupportedProperty',
             'property' => [
-                '@id' => '#Entrypoint/'.lcfirst($class),
+                '@id' => '#Entrypoint/' . lcfirst($class),
                 '@type' => 'Link',
                 'domain' => '#Entrypoint',
                 ...$memberAssertion ? [
@@ -2152,6 +2190,7 @@ class McpEndpointTest extends WebTestCase
 
         $this->assertArrayNotHasKey('error', $read, json_encode($read));
         $this->assertSame([], array_filter($this->lastSseMessages, static fn (array $message): bool => 'notifications/tools/list_changed' === ($message['method'] ?? null)));
+        // @phpstan-ignore method.alreadyNarrowedType (PHPStan does not see the writes of the closure that captured the variable by reference)
         $this->assertSame([], array_filter($calls, static fn (array $call): bool => str_contains($call[1], 'docs.jsonld')), 'No docs fetch for a plain read');
         $this->assertNotContains('https://localhost/', array_column($calls, 1), 'No entrypoint fetch to route a registered tool');
     }
@@ -2219,6 +2258,7 @@ class McpEndpointTest extends WebTestCase
     // Test: T4.1 — Collection discovery via entrypoint
     // =========================================================================
 
+    #[Group('live')]
     public function testT41CollectionDiscovery(): void
     {
         $sid = $this->initializeSession();
@@ -2239,6 +2279,7 @@ class McpEndpointTest extends WebTestCase
     // Test: T2.2 — Delete mutation
     // =========================================================================
 
+    #[Group('live')]
     public function testT22DeleteMutation(): void
     {
         $sid = $this->initializeSession();
@@ -2294,6 +2335,7 @@ class McpEndpointTest extends WebTestCase
     // Test: T2.3 — Update mutation
     // =========================================================================
 
+    #[Group('live')]
     public function testT23UpdateMutation(): void
     {
         $sid = $this->initializeSession();
@@ -2328,7 +2370,7 @@ class McpEndpointTest extends WebTestCase
                 'condition' => 'https://schema.org/NewCondition',
             ],
         ]);
-        $this->assertArrayNotHasKey('error', $patchResult, 'patch_book must not return an error: '.json_encode($patchResult['error'] ?? null));
+        $this->assertArrayNotHasKey('error', $patchResult, 'patch_book must not return an error: ' . json_encode($patchResult['error'] ?? null));
 
         // Verify update
         $verifyResult = $this->jsonRpc($sid, 4, 'tools/call', [

@@ -41,12 +41,12 @@ class HalLinkProbeTest extends TestCase
 
         $this->assertSame('IN_PROGRESS', $described->resource->status);
         $this->assertSame(
-            [['cancel', 'DELETE', self::ORIGIN.'/orders/2/cancel'], ['complete', 'PUT', self::ORIGIN.'/orders/2/complete']],
+            [['cancel', 'DELETE', self::ORIGIN . '/orders/2/cancel'], ['complete', 'PUT', self::ORIGIN . '/orders/2/complete']],
             array_map(static fn (ResourceAction $action): array => [$action->name, $action->method, $action->target], $described->actions),
         );
         $this->assertSame('{"type":"object","properties":{}}', json_encode($described->actions[0]->inputSchema));
         $this->assertSame('application/json', $described->actions[1]->encodingType);
-        $this->assertSame([['rel' => 'orders', 'uri' => self::ORIGIN.'/orders']], self::links($described));
+        $this->assertSame([['rel' => 'orders', 'uri' => self::ORIGIN . '/orders']], self::links($described));
         $this->assertSame(['GET'], self::methods($described));
         $this->assertEqualsCanonicalizing(['/orders/2', '/orders', '/orders/2/cancel', '/orders/2/complete'], $this->probed);
     }
@@ -57,7 +57,7 @@ class HalLinkProbeTest extends TestCase
 
         $this->assertSame('COMPLETED', $described->resource->status);
         $this->assertSame([], $described->actions);
-        $this->assertSame([['rel' => 'orders', 'uri' => self::ORIGIN.'/orders']], self::links($described));
+        $this->assertSame([['rel' => 'orders', 'uri' => self::ORIGIN . '/orders']], self::links($described));
     }
 
     public function testOwnOperationsComeFromAllowAndEmbeddedMembersAreNotProbed(): void
@@ -109,19 +109,19 @@ class HalLinkProbeTest extends TestCase
 
         $item = $this->describe('employee', '/employees/1', $format, 'HalFormsDefaultTemplates/', $origin);
 
-        $this->assertSame($origin.'/employees/1', $item->uri);
+        $this->assertSame($origin . '/employees/1', $item->uri);
         $this->assertSame(
-            [['put', 'PUT', $origin.'/employees/1'], ['deleteEmployee', 'DELETE', $origin.'/employees/1']],
+            [['put', 'PUT', $origin . '/employees/1'], ['deleteEmployee', 'DELETE', $origin . '/employees/1']],
             array_map(static fn (ResourceAction $action): array => [$action->name, $action->method, $action->target], $item->actions),
         );
         $this->assertSame(['firstName', 'id', 'lastName', 'role'], array_keys($item->actions[0]->inputSchema['properties']));
-        $this->assertSame([['rel' => 'employees', 'uri' => $origin.'/employees']], self::links($item));
+        $this->assertSame([['rel' => 'employees', 'uri' => $origin . '/employees']], self::links($item));
         $this->assertSame(['GET'], self::methods($item));
 
         $collection = $this->describe('employees', '/employees', $format, 'HalFormsDefaultTemplates/', $origin, ['http://127.0.0.1:18400' => $origin]);
 
-        $this->assertSame($origin.'/employees', $collection->uri);
-        $this->assertSame([['post', 'POST', $origin.'/employees']], array_map(static fn (ResourceAction $action): array => [$action->name, $action->method, $action->target], $collection->actions));
+        $this->assertSame($origin . '/employees', $collection->uri);
+        $this->assertSame([['post', 'POST', $origin . '/employees']], array_map(static fn (ResourceAction $action): array => [$action->name, $action->method, $action->target], $collection->actions));
         $this->assertCount(2, $collection->resource->_embedded->employees);
         $this->assertSame([], $this->probed);
     }
@@ -147,7 +147,7 @@ class HalLinkProbeTest extends TestCase
     private function describe(string $capture, string $uri, ?HalFormsFormat $format = null, string $fixtures = 'HalStateDependentLinks/', string $origin = self::ORIGIN, array $replace = self::CAPTURE_HOST): DescribedResource
     {
         $format ??= $this->format();
-        $response = new MockHttpClient(CapturedResponse::mock($fixtures.$capture, $replace), $origin)->request('GET', $uri);
+        $response = new MockHttpClient(CapturedResponse::mock($fixtures . $capture, $replace), $origin)->request('GET', $uri);
         $body = json_decode($response->getContent());
         $this->assertTrue($format->supports($response, $body));
 

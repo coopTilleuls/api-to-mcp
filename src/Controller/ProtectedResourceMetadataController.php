@@ -22,7 +22,7 @@ final readonly class ProtectedResourceMetadataController
     }
 
     #[Route(self::ROOT, name: 'oauth_protected_resource_metadata_root', methods: ['GET'])]
-    #[Route(self::ROOT.'/{path}', name: 'oauth_protected_resource_metadata', requirements: ['path' => '.+'], methods: ['GET'])]
+    #[Route(self::ROOT . '/{path}', name: 'oauth_protected_resource_metadata', requirements: ['path' => '.+'], methods: ['GET'])]
     public function __invoke(Request $request): JsonResponse
     {
         if (AuthMode::OAuth !== $this->config->mode) {

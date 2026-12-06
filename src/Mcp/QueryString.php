@@ -36,6 +36,6 @@ final class QueryString
 
     public static function append(string $uri, string $query): string
     {
-        return '' === $query ? $uri : $uri.(str_contains($uri, '?') ? '&' : '?').$query;
+        return '' === $query ? $uri : $uri . (str_contains($uri, '?') ? '&' : '?') . $query;
     }
 }

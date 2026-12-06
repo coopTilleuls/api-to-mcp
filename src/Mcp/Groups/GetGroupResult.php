@@ -17,6 +17,9 @@ final readonly class GetGroupResult implements ResultInterface
     ) {
     }
 
+    /**
+     * @return array{tools: list<Tool>, ttlMs: int, cacheScope: string}
+     */
     public function jsonSerialize(): array
     {
         return ['tools' => $this->tools, 'ttlMs' => 0, 'cacheScope' => 'private'];

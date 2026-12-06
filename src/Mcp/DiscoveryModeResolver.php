@@ -23,7 +23,7 @@ final class DiscoveryModeResolver
     private DiscoveryMode $current;
 
     public function __construct(
-        #[Autowire(env: 'enum:'.DiscoveryMode::class.':HYDRA_LEGACY_DISCOVERY')]
+        #[Autowire(env: 'enum:' . DiscoveryMode::class . ':HYDRA_LEGACY_DISCOVERY')]
         private readonly DiscoveryMode $legacyMode = DiscoveryMode::Dynamic,
     ) {
         $this->current = $legacyMode;

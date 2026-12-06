@@ -49,7 +49,7 @@ final readonly class OpenApiDocuments
     private function load(string $url): ?OpenApiDocument
     {
         try {
-            $json = $this->cache->get('openapi_doc.'.hash('xxh128', $url).$this->credentials->cacheScope(), function (ItemInterface $item) use ($url): string {
+            $json = $this->cache->get('openapi_doc.' . hash('xxh128', $url) . $this->credentials->cacheScope(), function (ItemInterface $item) use ($url): string {
                 $item->expiresAfter($this->ttl);
                 $content = $this->client->request('GET', $url, ['headers' => ['Accept' => self::ACCEPT]])->getContent();
                 $document = str_starts_with(ltrim($content), '{')

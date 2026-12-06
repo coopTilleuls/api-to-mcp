@@ -89,7 +89,7 @@ class UpstreamAcceptTest extends TestCase
         $this->assertSame('*/*;q=0.1', array_pop($parts));
         $this->assertCount(12, $parts);
         foreach ($parts as $part) {
-            $this->assertStringNotContainsString('q=0.1', $part.',');
+            $this->assertStringNotContainsString('q=0.1', $part . ',');
             $this->assertGreaterThan(0.1, (float) (explode(';q=', $part)[1] ?? 1));
         }
     }
@@ -108,6 +108,6 @@ class UpstreamAcceptTest extends TestCase
         $client->request('GET', '/openapi.json', ['headers' => ['Accept' => 'application/yaml']]);
         $client->request('GET', '/context', ['headers' => ['accept: application/ld+json']]);
 
-        $this->assertSame([['Accept: '.self::NEGOTIATED], ['Accept: application/yaml'], ['accept: application/ld+json']], $sent);
+        $this->assertSame([['Accept: ' . self::NEGOTIATED], ['Accept: application/yaml'], ['accept: application/ld+json']], $sent);
     }
 }

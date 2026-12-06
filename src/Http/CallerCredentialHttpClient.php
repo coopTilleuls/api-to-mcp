@@ -20,6 +20,9 @@ final class CallerCredentialHttpClient implements HttpClientInterface
         $this->client = $client;
     }
 
+    /**
+     * @param array<string, mixed> $options
+     */
     public function request(string $method, string $url, array $options = []): ResponseInterface
     {
         if (self::carriesAuthorization($options) || null === $credential = $this->credentials->forCurrentCaller()) {

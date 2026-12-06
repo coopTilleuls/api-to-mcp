@@ -11,7 +11,7 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
  */
 final class LinkHeader
 {
-    private const string PARAMETER = ';\s*([^\s=;,"<>]+)(?:\s*=\s*(?:"((?:[^"\\\\]|\\\\.)*)"|([^\s;,"]*)))?';
+    private const string PARAMETER = ';\s*([^\s=;,"<>]+)(?:\s*=\s*(?:"((?:[^"\\\]|\\\.)*)"|([^\s;,"]*)))?';
 
     /**
      * @return list<WebLink> targets resolved against the request URI; a link whose anchor is another resource is left out
@@ -22,12 +22,12 @@ final class LinkHeader
         $links = [];
 
         foreach ($response->getHeaders(false)['link'] ?? [] as $header) {
-            preg_match_all('/<([^>]*)>((?:\s*'.self::PARAMETER.')*)/', $header, $values, \PREG_SET_ORDER);
+            preg_match_all('/<([^>]*)>((?:\s*' . self::PARAMETER . ')*)/', $header, $values, \PREG_SET_ORDER);
             foreach ($values as [, $target, $parameters]) {
                 $attributes = [];
-                preg_match_all('/'.self::PARAMETER.'/', $parameters, $pairs, \PREG_SET_ORDER | \PREG_UNMATCHED_AS_NULL);
+                preg_match_all('/' . self::PARAMETER . '/', $parameters, $pairs, \PREG_SET_ORDER | \PREG_UNMATCHED_AS_NULL);
                 foreach ($pairs as $pair) {
-                    $attributes[strtolower($pair[1])] ??= null !== $pair[2] ? preg_replace('/\\\\(.)/', '$1', $pair[2]) : (string) $pair[3];
+                    $attributes[strtolower($pair[1])] ??= null !== $pair[2] ? preg_replace('/\\\(.)/', '$1', $pair[2]) : (string) $pair[3];
                 }
 
                 if (isset($attributes['anchor']) && self::resolve($attributes['anchor'], $base) !== self::resolve('', $base)) {
@@ -71,16 +71,16 @@ final class LinkHeader
             return "{$scheme}:{$reference}";
         }
 
-        $origin = $scheme.'://'.($parts['host'] ?? '').(isset($parts['port']) ? ':'.$parts['port'] : '');
+        $origin = $scheme . '://' . ($parts['host'] ?? '') . (isset($parts['port']) ? ':' . $parts['port'] : '');
         $path = $parts['path'] ?? '/';
-        $query = isset($parts['query']) ? '?'.$parts['query'] : '';
+        $query = isset($parts['query']) ? '?' . $parts['query'] : '';
 
-        return $origin.match ($reference[0] ?? '') {
-            '' => $path.$query,
-            '#' => $path.$query.$reference,
-            '?' => $path.$reference,
+        return $origin . match ($reference[0] ?? '') {
+            '' => $path . $query,
+            '#' => $path . $query . $reference,
+            '?' => $path . $reference,
             '/' => $reference,
-            default => self::withoutDotSegments(substr($path, 0, (int) strrpos($path, '/') + 1).$reference),
+            default => self::withoutDotSegments(substr($path, 0, (int) strrpos($path, '/') + 1) . $reference),
         };
     }
 
@@ -98,6 +98,6 @@ final class LinkHeader
             }
         }
 
-        return implode('/', $kept).$rest;
+        return implode('/', $kept) . $rest;
     }
 }

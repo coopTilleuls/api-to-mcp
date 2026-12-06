@@ -1,0 +1,9 @@
+parameters:
+    level: 6
+    paths:
+        - src/
+        - tests/
+    symfony:
+        # The test container: tests/ fetches services that only exist under when@test.
+        # Build it with: bin/console cache:warmup --env=test
+        containerXmlPath: var/cache/test/App_KernelTestDebugContainer.xml

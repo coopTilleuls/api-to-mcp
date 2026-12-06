@@ -13,6 +13,17 @@ use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 final class SameOriginHttpClientTest extends TestCase
 {
+    #[DataProvider('allowedUrls')]
+    public function testAllowsSameOrigin(string $url, string $expected): void
+    {
+        $requested = [];
+        $client = $this->client($requested);
+
+        $client->request('GET', $url);
+
+        $this->assertSame([$expected], $requested);
+    }
+
     /**
      * @return iterable<string, array{string, string}>
      */
@@ -25,17 +36,6 @@ final class SameOriginHttpClientTest extends TestCase
         yield 'host case insensitive' => ['https://LOCALHOST/books/1', 'https://localhost/books/1'];
     }
 
-    #[DataProvider('allowedUrls')]
-    public function testAllowsSameOrigin(string $url, string $expected): void
-    {
-        $requested = [];
-        $client = $this->client($requested);
-
-        $client->request('GET', $url);
-
-        $this->assertSame([$expected], $requested);
-    }
-
     public function testAllowsSameOriginOnCustomPort(): void
     {
         $requested = [];
@@ -45,21 +45,6 @@ final class SameOriginHttpClientTest extends TestCase
         $client->request('GET', '/books');
 
         $this->assertSame(['http://localhost:8080/books', 'http://localhost:8080/books'], $requested);
-    }
-
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function rejectedUrls(): iterable
-    {
-        yield 'another host' => ['https://evil.example/x'];
-        yield 'another port' => ['https://localhost:8443/x'];
-        yield 'another scheme' => ['http://localhost/x'];
-        yield 'protocol relative' => ['//evil.example/x'];
-        yield 'userinfo trick' => ['https://localhost@evil.example/'];
-        yield 'metadata endpoint' => ['http://169.254.169.254/latest/meta-data'];
-        yield 'backslash trick' => ['https://evil.example\\@localhost/'];
-        yield 'file scheme' => ['file:///etc/passwd'];
     }
 
     #[DataProvider('rejectedUrls')]
@@ -76,6 +61,21 @@ final class SameOriginHttpClientTest extends TestCase
         }
 
         $this->assertSame([], $requested, 'No request may reach the inner client.');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function rejectedUrls(): iterable
+    {
+        yield 'another host' => ['https://evil.example/x'];
+        yield 'another port' => ['https://localhost:8443/x'];
+        yield 'another scheme' => ['http://localhost/x'];
+        yield 'protocol relative' => ['//evil.example/x'];
+        yield 'userinfo trick' => ['https://localhost@evil.example/'];
+        yield 'metadata endpoint' => ['http://169.254.169.254/latest/meta-data'];
+        yield 'backslash trick' => ['https://evil.example\@localhost/'];
+        yield 'file scheme' => ['file:///etc/passwd'];
     }
 
     public function testRejectsAnotherOriginWhenBaseUsesDefaultPortImplicitly(): void

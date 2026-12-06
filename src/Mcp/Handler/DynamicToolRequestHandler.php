@@ -23,6 +23,8 @@ use Psr\Log\NullLogger;
  * Handles all dynamically discovered tools (search + operation).
  * Implements RequestHandlerInterface so it intercepts CallToolRequest
  * before the SDK's CallToolHandler — no container resolution needed.
+ *
+ * @implements RequestHandlerInterface<CallToolResult>
  */
 final class DynamicToolRequestHandler implements RequestHandlerInterface
 {
@@ -55,7 +57,7 @@ final class DynamicToolRequestHandler implements RequestHandlerInterface
         }
 
         try {
-            return new Response($request->getId(), new CallToolResult([new TextContent($this->invoker->invoke($config, $request->arguments ?? []))]));
+            return new Response($request->getId(), new CallToolResult([new TextContent($this->invoker->invoke($config, $request->arguments))]));
         } catch (\Throwable $e) {
             $this->logger->error('Dynamic tool error', [
                 'tool' => $request->name,

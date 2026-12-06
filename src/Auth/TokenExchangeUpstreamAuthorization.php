@@ -53,7 +53,7 @@ final readonly class TokenExchangeUpstreamAuthorization implements UpstreamAutho
 
         $token = ($this->exchange)()->cached($caller->token, $this->target()) ?? $this->issue($caller);
 
-        return 'Bearer '.$token->accessToken;
+        return 'Bearer ' . $token->accessToken;
     }
 
     public function renew(#[\SensitiveParameter] string $refused): ?string
@@ -65,20 +65,20 @@ final readonly class TokenExchangeUpstreamAuthorization implements UpstreamAutho
         }
 
         $cached = ($this->exchange)()->cached($caller->token, $this->target());
-        if (null !== $cached && 'Bearer '.$cached->accessToken !== $refused) {
-            return 'Bearer '.$cached->accessToken;
+        if (null !== $cached && 'Bearer ' . $cached->accessToken !== $refused) {
+            return 'Bearer ' . $cached->accessToken;
         }
 
         ($this->exchange)()->forget($caller->token, $this->target());
 
-        return 'Bearer '.$this->issue($caller)->accessToken;
+        return 'Bearer ' . $this->issue($caller)->accessToken;
     }
 
     public function cacheScope(): string
     {
         $caller = $this->caller->get();
 
-        return null === $caller ? '' : '.'.$caller->identityHash();
+        return null === $caller ? '' : '.' . $caller->identityHash();
     }
 
     private function issue(AuthenticatedCaller $caller): IssuedToken
@@ -112,7 +112,7 @@ final readonly class TokenExchangeUpstreamAuthorization implements UpstreamAutho
 
             $this->logger->error('No token could be obtained for the upstream API.', $context);
 
-            throw $this->failed(new UpstreamAuthorizationFailed('The gateway could not obtain a token for the upstream API. '.$e->getMessage(), false));
+            throw $this->failed(new UpstreamAuthorizationFailed('The gateway could not obtain a token for the upstream API. ' . $e->getMessage(), false));
         }
 
         if (hash_equals($caller->token, $issued->accessToken)) {
@@ -122,7 +122,7 @@ final readonly class TokenExchangeUpstreamAuthorization implements UpstreamAutho
             throw $this->failed(new UpstreamAuthorizationFailed('The gateway could not obtain a token for the upstream API. The authorization server issued no new token.', false));
         }
 
-        $this->requests->getMainRequest()?->attributes->set(self::ISSUED_ATTRIBUTE, [...$this->issuedForThisRequest(), self::fingerprint('Bearer '.$issued->accessToken)]);
+        $this->requests->getMainRequest()?->attributes->set(self::ISSUED_ATTRIBUTE, [...$this->issuedForThisRequest(), self::fingerprint('Bearer ' . $issued->accessToken)]);
 
         return $issued;
     }

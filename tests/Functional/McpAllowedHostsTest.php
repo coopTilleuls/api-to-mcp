@@ -95,7 +95,7 @@ final class McpAllowedHostsTest extends WebTestCase
     private function request(string $host): void
     {
         self::ensureKernelShutdown();
-        $this->browser = static::createClient();
+        $this->browser = self::createClient();
         $this->browser->request('POST', '/mcp', [], [], [
             'CONTENT_TYPE' => 'application/json',
             'HTTP_ACCEPT' => 'application/json, text/event-stream',

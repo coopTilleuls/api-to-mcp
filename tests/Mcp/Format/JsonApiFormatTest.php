@@ -123,7 +123,7 @@ class JsonApiFormatTest extends TestCase
 
     public function testWriteBodyIsTheJsonApiOneWhenTheOperationDeclaresSeveralMediaTypes(): void
     {
-        $document = file_get_contents(__DIR__.'/../../Fixtures/JsonApiWriteBodies/openapi.json');
+        $document = file_get_contents(__DIR__ . '/../../Fixtures/JsonApiWriteBodies/openapi.json');
         $collection = $this->describe('/articles', 'articles', self::SERVICE_DESC, $document);
         $member = $this->describe('/articles/1', 'article', self::SERVICE_DESC, $document);
 
@@ -138,7 +138,7 @@ class JsonApiFormatTest extends TestCase
 
     public function testErrorDocumentIsReadable(): void
     {
-        $response = self::response('/articles/404', CapturedResponse::mock(self::FIXTURES.'missing-article'));
+        $response = self::response('/articles/404', CapturedResponse::mock(self::FIXTURES . 'missing-article'));
         $format = $this->format();
 
         $this->assertTrue($format->supports($response, null));
@@ -200,7 +200,7 @@ class JsonApiFormatTest extends TestCase
     {
         $described = $this->describeCapture(self::BOOK, 'book');
 
-        $this->assertSame([['rel' => 'reviews', 'uri' => self::BOOK.'/reviews']], self::links($described), 'The relationship carries identifiers only, no links');
+        $this->assertSame([['rel' => 'reviews', 'uri' => self::BOOK . '/reviews']], self::links($described), 'The relationship carries identifiers only, no links');
         $this->assertSame('Hyperion', $described->resource->data->attributes->title);
         $this->assertSame(['GET'], array_keys(self::byMethod($described)), 'Its Link header names the Hydra documentation, no OpenAPI document');
         $this->assertSame([], $described->actions);
@@ -208,7 +208,7 @@ class JsonApiFormatTest extends TestCase
 
     public function testApiPlatformErrorIsAProblemDocumentThisFormatDoesNotRead(): void
     {
-        $response = self::response('/books/00000000-0000-7000-8000-000000000000', CapturedResponse::mock(self::API_PLATFORM.'missing-book'));
+        $response = self::response('/books/00000000-0000-7000-8000-000000000000', CapturedResponse::mock(self::API_PLATFORM . 'missing-book'));
 
         $this->assertSame(404, $response->getStatusCode());
         $this->assertFalse($this->format()->supports($response, null), 'application/problem+json, although application/vnd.api+json was asked');
@@ -250,8 +250,8 @@ class JsonApiFormatTest extends TestCase
      */
     private function describe(string $uri, string $fixture, array $headers = [], ?string $document = null): DescribedResource
     {
-        $captured = CapturedResponse::mock(self::FIXTURES.$fixture, self::HOST);
-        $mock = new MockResponse(CapturedResponse::body(self::FIXTURES.$fixture, self::HOST), ['response_headers' => ['Content-Type: application/vnd.api+json', ...$headers]]);
+        $captured = CapturedResponse::mock(self::FIXTURES . $fixture, self::HOST);
+        $mock = new MockResponse(CapturedResponse::body(self::FIXTURES . $fixture, self::HOST), ['response_headers' => ['Content-Type: application/vnd.api+json', ...$headers]]);
         $response = self::response($uri, [] === $headers ? $captured : $mock);
         $body = json_decode($response->getContent());
         $format = $this->format($document);
@@ -262,7 +262,7 @@ class JsonApiFormatTest extends TestCase
 
     private function describeCapture(string $uri, string $fixture): DescribedResource
     {
-        $response = self::response($uri, CapturedResponse::mock(self::API_PLATFORM.$fixture));
+        $response = self::response($uri, CapturedResponse::mock(self::API_PLATFORM . $fixture));
         $body = json_decode($response->getContent());
         $format = $this->format();
         $this->assertTrue($format->supports($response, $body));

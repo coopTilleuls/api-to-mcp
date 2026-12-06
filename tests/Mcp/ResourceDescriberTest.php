@@ -119,7 +119,7 @@ class ResourceDescriberTest extends TestCase
 
         $links = self::links(new ResourceDescriber($client, [$format])->describe('/articles'));
 
-        $this->assertSame(1, \count(array_filter($links, static fn (array $link): bool => 'next' === $link['rel'])));
+        $this->assertCount(1, array_filter($links, static fn (array $link): bool => 'next' === $link['rel']));
         $this->assertContains(['rel' => 'next', 'uri' => 'https://localhost/articles?page[number]=2'], $links);
         $this->assertSame(['rel' => 'help', 'uri' => '/help'], end($links));
     }

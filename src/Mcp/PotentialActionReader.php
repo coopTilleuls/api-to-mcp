@@ -23,17 +23,17 @@ final class PotentialActionReader
         $actions = [];
         $seen = [];
 
-        foreach ($doc->first()?->all(self::SCHEMA.'potentialAction') ?? [] as $node) {
+        foreach ($doc->first()?->all(self::SCHEMA . 'potentialAction') ?? [] as $node) {
             $name = self::name($node);
             $seen[$name] = ($seen[$name] ?? 0) + 1;
             if ($seen[$name] > 1) {
-                $name .= '_'.$seen[$name];
+                $name .= '_' . $seen[$name];
             }
 
-            $description = $node->value(self::SCHEMA.'description');
-            $target = $node->first(self::SCHEMA.'target');
-            $url = $target?->value(self::SCHEMA.'urlTemplate');
-            $method = $target?->value(self::SCHEMA.'httpMethod');
+            $description = $node->value(self::SCHEMA . 'description');
+            $target = $node->first(self::SCHEMA . 'target');
+            $url = $target?->value(self::SCHEMA . 'urlTemplate');
+            $method = $target?->value(self::SCHEMA . 'httpMethod');
             if (!\is_string($url) || !\is_string($method)) {
                 $actions[] = ResourceAction::unavailable($name, \is_string($description) ? $description : null);
 
@@ -41,7 +41,7 @@ final class PotentialActionReader
             }
 
             $method = strtoupper($method);
-            $encodingType = $target->value(self::SCHEMA.'encodingType');
+            $encodingType = $target->value(self::SCHEMA . 'encodingType');
 
             $actions[] = new ResourceAction(
                 name: $name,
@@ -83,7 +83,7 @@ final class PotentialActionReader
         $properties = [];
         $required = [];
 
-        foreach ([$action, $action->first(self::SCHEMA.'result'), $action->first(self::SCHEMA.'object')] as $node) {
+        foreach ([$action, $action->first(self::SCHEMA . 'result'), $action->first(self::SCHEMA . 'object')] as $node) {
             foreach (array_keys(get_object_vars($node?->raw() ?? new \stdClass())) as $key) {
                 if (!str_ends_with($key, self::INPUT_SUFFIX)) {
                     continue;

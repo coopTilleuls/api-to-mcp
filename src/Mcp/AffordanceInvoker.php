@@ -30,6 +30,9 @@ final readonly class AffordanceInvoker
         };
     }
 
+    /**
+     * @param array<string, mixed> $arguments
+     */
     private function search(StoredAffordance $config, array $arguments): string
     {
         $query = [];
@@ -44,6 +47,9 @@ final readonly class AffordanceInvoker
         ])->getContent();
     }
 
+    /**
+     * @param array<string, mixed> $arguments
+     */
     private function operation(StoredAffordance $config, array $arguments): string
     {
         $contentType = 'PATCH' === $config->method ? 'application/merge-patch+json' : 'application/ld+json';
@@ -68,6 +74,9 @@ final readonly class AffordanceInvoker
         return $this->hydraClient->request($config->method, $target, $options)->getContent();
     }
 
+    /**
+     * @param array<string, mixed> $arguments
+     */
     private function target(StoredAffordance $config, array $arguments): string
     {
         if (null !== $config->link) {
@@ -111,6 +120,9 @@ final readonly class AffordanceInvoker
         return $target;
     }
 
+    /**
+     * @param array<string, mixed> $arguments
+     */
     private function argument(array $arguments, string $name): string
     {
         $value = $arguments[$name] ?? null;

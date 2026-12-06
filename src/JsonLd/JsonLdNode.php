@@ -106,6 +106,8 @@ final class JsonLdNode
      * When a document's @context uses @vocab, compact terms expand to the @vocab
      * namespace instead of the expected Hydra IRI. This method first tries an exact
      * match, then falls back to matching by local name.
+     *
+     * @return array<mixed>
      */
     private function resolveProperty(string $iri): array
     {

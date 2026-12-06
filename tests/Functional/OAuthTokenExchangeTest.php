@@ -89,7 +89,7 @@ final class OAuthTokenExchangeTest extends WebTestCase
         $this->assertCount(1, $this->issued);
         $this->assertContains('POST', array_column($this->upstreamRequests, 'method'));
         foreach ($this->upstreamRequests as $request) {
-            $this->assertSame(['Authorization: Bearer '.$this->issued[0]], self::authorizations($request), $request['method'].' '.$request['url']);
+            $this->assertSame(['Authorization: Bearer ' . $this->issued[0]], self::authorizations($request), $request['method'] . ' ' . $request['url']);
         }
         $this->assertNoRequestCarries($token, $this->upstreamRequests);
         $this->assertNoRequestCarries(self::CLIENT_SECRET, $this->upstreamRequests);
@@ -105,13 +105,13 @@ final class OAuthTokenExchangeTest extends WebTestCase
             'requested_token_type' => 'urn:ietf:params:oauth:token-type:access_token',
             'audience' => 'api-platform',
         ], $form);
-        $this->assertSame(['Authorization: Basic '.base64_encode('hydra-gateway:'.self::CLIENT_SECRET)], self::authorizations($exchanges[0]));
+        $this->assertSame(['Authorization: Basic ' . base64_encode('hydra-gateway:' . self::CLIENT_SECRET)], self::authorizations($exchanges[0]));
 
         $others = array_values(array_filter($this->identityProviderRequests, static fn (array $request): bool => self::TOKEN_ENDPOINT !== $request['url']));
         $this->assertNotSame([], $others);
         $this->assertNoRequestCarries($token, $others);
         $this->assertNoRequestCarries(self::CLIENT_SECRET, $others);
-        $this->assertNoRequestCarries(base64_encode('hydra-gateway:'.self::CLIENT_SECRET), $others);
+        $this->assertNoRequestCarries(base64_encode('hydra-gateway:' . self::CLIENT_SECRET), $others);
         $this->assertSame([], $this->introspections());
     }
 
@@ -150,7 +150,7 @@ final class OAuthTokenExchangeTest extends WebTestCase
         $this->assertFalse($published['result']['isError'] ?? false, json_encode($published));
         $posts = array_values(array_filter($this->upstreamRequests, static fn (array $request): bool => 'POST' === $request['method']));
         $this->assertSame(['https://localhost/books/1/publication'], array_column($posts, 'url'));
-        $this->assertSame(['Authorization: Bearer '.$this->issued[0]], self::authorizations($posts[0]));
+        $this->assertSame(['Authorization: Bearer ' . $this->issued[0]], self::authorizations($posts[0]));
 
         $this->upstreamRequests = [];
         $refused = $this->rpc('tools/call', self::PUBLISH_BOOK, $bob);
@@ -158,37 +158,37 @@ final class OAuthTokenExchangeTest extends WebTestCase
         $this->assertTrue($refused['result']['isError'] ?? false, 'The upstream API does not offer "publish" to bob.');
         $this->assertNotContains('https://localhost/books/1/publication', array_column($this->upstreamRequests, 'url'));
         foreach ($this->upstreamRequests as $request) {
-            $this->assertSame(['Authorization: Bearer '.$this->issued[1]], self::authorizations($request));
+            $this->assertSame(['Authorization: Bearer ' . $this->issued[1]], self::authorizations($request));
         }
     }
 
     public function testAnExchangedTokenIsKeptAcrossRequestsForItsLifetime(): void
     {
-        static::mockTime();
+        self::mockTime();
         $this->boot();
         $token = $this->token(['exp' => time() + 3600]);
 
         $this->rpc('tools/call', self::READ_BOOK, $token);
-        static::mockTime('+269 seconds');
+        self::mockTime('+269 seconds');
         $this->rpc('tools/call', self::READ_BOOK, $token);
         $this->assertCount(1, $this->exchanges());
 
-        static::mockTime('+1 second');
+        self::mockTime('+1 second');
         $read = $this->rpc('tools/call', self::READ_BOOK, $token);
 
         $this->assertFalse($read['result']['isError'] ?? false, json_encode($read));
         $this->assertCount(2, $this->exchanges());
-        $this->assertContains('Authorization: Bearer '.$this->issued[1], self::authorizations(end($this->upstreamRequests)));
+        $this->assertContains('Authorization: Bearer ' . $this->issued[1], self::authorizations(end($this->upstreamRequests)));
     }
 
     public function testAnExchangedTokenIsNotKeptLongerThanTheInboundOne(): void
     {
-        static::mockTime();
+        self::mockTime();
         $this->boot();
         $token = $this->token(['exp' => time() + 100]);
 
         $this->rpc('tools/call', self::READ_BOOK, $token);
-        static::mockTime('+70 seconds');
+        self::mockTime('+70 seconds');
         $this->rpc('tools/call', self::READ_BOOK, $token);
 
         $this->assertSame(200, $this->browser->getResponse()->getStatusCode());
@@ -206,7 +206,7 @@ final class OAuthTokenExchangeTest extends WebTestCase
         $this->assertGreaterThan(1, \count($this->upstreamRequests));
         $this->assertCount(1, $this->exchanges());
         foreach ($this->upstreamRequests as $request) {
-            $this->assertSame(['Authorization: Bearer '.$this->issued[0]], self::authorizations($request), $request['method'].' '.$request['url']);
+            $this->assertSame(['Authorization: Bearer ' . $this->issued[0]], self::authorizations($request), $request['method'] . ' ' . $request['url']);
         }
 
         $this->upstreamRequests = [];
@@ -216,7 +216,7 @@ final class OAuthTokenExchangeTest extends WebTestCase
         $this->assertNotSame([], $this->upstreamRequests);
         $this->assertCount(2, $this->exchanges());
         foreach ($this->upstreamRequests as $request) {
-            $this->assertSame(['Authorization: Bearer '.$this->issued[1]], self::authorizations($request), $request['method'].' '.$request['url']);
+            $this->assertSame(['Authorization: Bearer ' . $this->issued[1]], self::authorizations($request), $request['method'] . ' ' . $request['url']);
         }
     }
 
@@ -263,13 +263,13 @@ final class OAuthTokenExchangeTest extends WebTestCase
         $this->assertFalse($read['result']['isError'] ?? false, json_encode($read));
         $this->assertCount(2, $this->issued);
         $book = array_values(array_filter($this->upstreamRequests, static fn (array $request): bool => 'https://localhost/books/1' === $request['url']));
-        $this->assertSame([['Authorization: Bearer '.$this->issued[0]], ['Authorization: Bearer '.$this->issued[1]]], array_map(self::authorizations(...), $book));
+        $this->assertSame([['Authorization: Bearer ' . $this->issued[0]], ['Authorization: Bearer ' . $this->issued[1]]], array_map(self::authorizations(...), $book));
 
         $this->upstreamRequests = [];
         $this->rpc('tools/call', self::READ_BOOK, $token);
 
         $this->assertCount(2, $this->issued, 'The new token replaced the refused one.');
-        $this->assertNotContains('Authorization: Bearer '.$this->issued[0], array_merge(...array_map(self::authorizations(...), $this->upstreamRequests)));
+        $this->assertNotContains('Authorization: Bearer ' . $this->issued[0], array_merge(...array_map(self::authorizations(...), $this->upstreamRequests)));
     }
 
     public function testATokenExchangedForThisRequestIsNotExchangedAgainWhenTheUpstreamRefusesIt(): void
@@ -301,6 +301,9 @@ final class OAuthTokenExchangeTest extends WebTestCase
         $this->assertCount(2, array_keys(array_column($this->upstreamRequests, 'url'), 'https://localhost/books/1', true));
     }
 
+    /**
+     * @param array<string, mixed> $params
+     */
     #[DataProvider('subjectTokenRefusals')]
     public function testASubjectTokenTheAuthorizationServerRefusesIsChallengedLikeAnInvalidToken(string $method, array $params, string $error): void
     {
@@ -357,7 +360,7 @@ final class OAuthTokenExchangeTest extends WebTestCase
      */
     public static function authorizationServerFailures(): iterable
     {
-        yield 'invalid_client' => [static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_client', 'error_description' => 'leaked '.self::CLIENT_SECRET], ['http_code' => 401]), 'invalid_client'];
+        yield 'invalid_client' => [static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_client', 'error_description' => 'leaked ' . self::CLIENT_SECRET], ['http_code' => 401]), 'invalid_client'];
         yield 'invalid_target' => [static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_target', 'error_description' => 'leaked'], ['http_code' => 400]), 'invalid_target'];
         yield 'invalid_request' => [static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_request', 'error_description' => 'leaked'], ['http_code' => 400]), 'invalid_request', 1];
         yield 'access_denied' => [static fn (): MockResponse => new JsonMockResponse(['error' => 'access_denied', 'error_description' => 'leaked'], ['http_code' => 403]), 'access_denied'];
@@ -366,6 +369,9 @@ final class OAuthTokenExchangeTest extends WebTestCase
         yield 'not a bearer token' => [static fn (): MockResponse => new JsonMockResponse(['access_token' => 'leaked', 'token_type' => 'N_A']), 'Bearer'];
     }
 
+    /**
+     * @param array<string, mixed> $params
+     */
     #[DataProvider('ambiguousRefusals')]
     public function testAnExchangeRefusedAsInvalidRequestIsSettledByIntrospectingTheSubjectToken(string $method, array $params): void
     {
@@ -389,7 +395,7 @@ final class OAuthTokenExchangeTest extends WebTestCase
         $this->assertSame('POST', $introspections[0]['method']);
         parse_str($introspections[0]['body'], $form);
         $this->assertSame(['token' => $token, 'token_type_hint' => 'access_token'], $form);
-        $this->assertSame(['Authorization: Basic '.base64_encode('hydra-gateway:'.self::CLIENT_SECRET)], self::authorizations($introspections[0]));
+        $this->assertSame(['Authorization: Basic ' . base64_encode('hydra-gateway:' . self::CLIENT_SECRET)], self::authorizations($introspections[0]));
 
         $others = array_values(array_filter($this->identityProviderRequests, static fn (array $request): bool => !\in_array($request['url'], [self::TOKEN_ENDPOINT, self::INTROSPECTION_ENDPOINT], true)));
         $this->assertNoRequestCarries($token, $others);
@@ -578,12 +584,12 @@ final class OAuthTokenExchangeTest extends WebTestCase
     {
         $this->boot();
         $token = $this->token();
-        $secrets = [self::CLIENT_SECRET, base64_encode('hydra-gateway:'.self::CLIENT_SECRET)];
+        $secrets = [self::CLIENT_SECRET, base64_encode('hydra-gateway:' . self::CLIENT_SECRET)];
         $responses = '';
         $attempt = function (string $inbound) use (&$secrets, &$responses): void {
             $secrets = [...$secrets, $inbound, ...array_filter(explode('.', $inbound), static fn (string $part): bool => \strlen($part) > 16)];
             $this->rpc('tools/call', self::READ_BOOK, $inbound);
-            $responses .= $this->browser->getResponse()->getContent()."\n";
+            $responses .= $this->browser->getResponse()->getContent() . "\n";
         };
 
         $attempt(TokenMint::rs256(TokenMint::rsaKey('key-1'), self::claims()));
@@ -591,26 +597,26 @@ final class OAuthTokenExchangeTest extends WebTestCase
         $attempt($this->token(['iat' => time() - 900, 'exp' => time() - 600]));
         $this->assertSame(401, $this->browser->getResponse()->getStatusCode(), 'expired');
 
-        $this->exchangeFailure = static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_grant', 'error_description' => 'leaked '.$token], ['http_code' => 400]);
+        $this->exchangeFailure = static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_grant', 'error_description' => 'leaked ' . $token], ['http_code' => 400]);
         $attempt($token);
         $this->assertSame(401, $this->browser->getResponse()->getStatusCode(), 'exchange invalid_grant');
 
-        $this->exchangeFailure = static fn (): MockResponse => new MockResponse('leaked '.$token.' '.self::CLIENT_SECRET, ['http_code' => 500]);
+        $this->exchangeFailure = static fn (): MockResponse => new MockResponse('leaked ' . $token . ' ' . self::CLIENT_SECRET, ['http_code' => 500]);
         $attempt($token);
         $this->assertSame(503, $this->browser->getResponse()->getStatusCode(), 'exchange 500');
 
-        $this->exchangeFailure = static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_request', 'error_description' => 'leaked '.$token], ['http_code' => 400]);
+        $this->exchangeFailure = static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_request', 'error_description' => 'leaked ' . $token], ['http_code' => 400]);
         $secrets[] = 'introspected-claim-value';
-        $this->introspection = static fn (): MockResponse => new JsonMockResponse(['active' => false, 'sub' => 'introspected-claim-value', 'echo' => $token.' '.self::CLIENT_SECRET]);
+        $this->introspection = static fn (): MockResponse => new JsonMockResponse(['active' => false, 'sub' => 'introspected-claim-value', 'echo' => $token . ' ' . self::CLIENT_SECRET]);
         $attempt($token);
         $this->assertSame(401, $this->browser->getResponse()->getStatusCode(), 'exchange invalid_request, inactive');
-        $this->introspection = static fn (): MockResponse => new JsonMockResponse(['active' => true, 'sub' => 'introspected-claim-value', 'echo' => $token.' '.self::CLIENT_SECRET]);
+        $this->introspection = static fn (): MockResponse => new JsonMockResponse(['active' => true, 'sub' => 'introspected-claim-value', 'echo' => $token . ' ' . self::CLIENT_SECRET]);
         $attempt($token);
         $this->assertSame(503, $this->browser->getResponse()->getStatusCode(), 'exchange invalid_request, active');
-        $this->introspection = static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_client', 'error_description' => 'introspected-claim-value '.$token.' '.self::CLIENT_SECRET], ['http_code' => 401]);
+        $this->introspection = static fn (): MockResponse => new JsonMockResponse(['error' => 'invalid_client', 'error_description' => 'introspected-claim-value ' . $token . ' ' . self::CLIENT_SECRET], ['http_code' => 401]);
         $attempt($token);
         $this->assertSame(503, $this->browser->getResponse()->getStatusCode(), 'exchange invalid_request, introspection refused');
-        $this->introspection = static fn (): MockResponse => new MockResponse('introspected-claim-value '.$token.' '.self::CLIENT_SECRET);
+        $this->introspection = static fn (): MockResponse => new MockResponse('introspected-claim-value ' . $token . ' ' . self::CLIENT_SECRET);
         $attempt($token);
         $this->assertSame(503, $this->browser->getResponse()->getStatusCode(), 'exchange invalid_request, introspection not JSON');
         $this->assertCount(4, $this->introspections());
@@ -624,7 +630,7 @@ final class OAuthTokenExchangeTest extends WebTestCase
         $attempt($token);
         $this->assertCount(3, $this->issued, 'upstream 401 after the retry');
 
-        $logs = static::getContainer()->get(RecordingLogger::class)->lines;
+        $logs = self::getContainer()->get(RecordingLogger::class)->lines;
         foreach (['Refused an access token.', 'no longer accepts the token of the caller', 'No token could be obtained for the upstream API.', '"introspection":"inactive"', '"introspection":"active"', 'refused the token introspection (HTTP 401)'] as $expected) {
             $this->assertStringContainsString($expected, implode("\n", $logs));
         }
@@ -638,11 +644,11 @@ final class OAuthTokenExchangeTest extends WebTestCase
 
     private function boot(): void
     {
-        $this->browser = static::createClient();
+        $this->browser = self::createClient();
         $this->browser->disableReboot();
-        static::getContainer()->get('cache.app')->clear();
-        static::getContainer()->set('hydra.client.scoping', $this->upstream());
-        static::getContainer()->set('oauth.identity_provider.client', new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
+        self::getContainer()->get('cache.app')->clear();
+        self::getContainer()->set('hydra.client.scoping', $this->upstream());
+        self::getContainer()->set('oauth.identity_provider.client', new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
             $this->identityProviderRequests[] = ['method' => $method, 'url' => $url, 'headers' => $options['headers'], 'body' => \is_string($options['body'] ?? null) ? $options['body'] : ''];
 
             return match ($url) {
@@ -708,7 +714,7 @@ final class OAuthTokenExchangeTest extends WebTestCase
         $needles = [$secret, ...array_filter(explode('.', $secret), static fn (string $part): bool => \strlen($part) > 16)];
 
         foreach ($requests as $request) {
-            $haystack = $request['method'].' '.$request['url']."\n".implode("\n", $request['headers'])."\n\n".$request['body'];
+            $haystack = $request['method'] . ' ' . $request['url'] . "\n" . implode("\n", $request['headers']) . "\n\n" . $request['body'];
             foreach ($needles as $needle) {
                 $this->assertStringNotContainsString($needle, $haystack);
                 $this->assertStringNotContainsString($needle, urldecode($haystack));
@@ -738,6 +744,8 @@ final class OAuthTokenExchangeTest extends WebTestCase
      * @param array<string, mixed> $params
      *
      * @return array<string, mixed>
+     *
+     * @phpstan-impure the upstream and the authorization server it reaches record what they receive
      */
     private function rpc(string $method, array $params = [], ?string $token = null): array
     {
@@ -751,7 +759,7 @@ final class OAuthTokenExchangeTest extends WebTestCase
             $headers['HTTP_MCP_NAME'] = $params['name'];
         }
         if (null !== $token) {
-            $headers['HTTP_AUTHORIZATION'] = 'Bearer '.$token;
+            $headers['HTTP_AUTHORIZATION'] = 'Bearer ' . $token;
         }
 
         $this->browser->request('POST', '/mcp', [], [], $headers, json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $params], \JSON_THROW_ON_ERROR));

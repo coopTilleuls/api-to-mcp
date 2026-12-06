@@ -24,7 +24,7 @@ final class HydraClientChainTest extends KernelTestCase
     public function testSameOriginCheckIsTheOutermostDecoratorAndTheCredentialIsAddedBelowIt(): void
     {
         $chain = [];
-        for ($client = static::getContainer()->get('hydra.client'); null !== $client; $client = self::inner($client)) {
+        for ($client = self::getContainer()->get('hydra.client'); null !== $client; $client = self::inner($client)) {
             $chain[] = $client::class;
         }
 
@@ -36,15 +36,15 @@ final class HydraClientChainTest extends KernelTestCase
     {
         $_SERVER['UPSTREAM_CREDENTIALS'] = json_encode(['gw-admin' => 'Bearer upstream-admin']);
         $requests = [];
-        static::getContainer()->set('hydra.client.scoping', new MockHttpClient(static function (string $method, string $url, array $options) use (&$requests): MockResponse {
+        self::getContainer()->set('hydra.client.scoping', new MockHttpClient(static function (string $method, string $url, array $options) use (&$requests): MockResponse {
             $requests[] = $url;
 
             return new MockResponse('{}');
         }, 'https://localhost'));
-        static::getContainer()->get(RequestStack::class)->push(Request::create('/mcp', server: ['HTTP_AUTHORIZATION' => 'Bearer gw-admin']));
+        self::getContainer()->get(RequestStack::class)->push(Request::create('/mcp', server: ['HTTP_AUTHORIZATION' => 'Bearer gw-admin']));
 
         try {
-            static::getContainer()->get('hydra.client')->request('GET', 'http://169.254.169.254/latest/meta-data');
+            self::getContainer()->get('hydra.client')->request('GET', 'http://169.254.169.254/latest/meta-data');
             $this->fail('The request to another origin must be refused.');
         } catch (TransportExceptionInterface) {
         }

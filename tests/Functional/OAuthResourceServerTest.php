@@ -23,7 +23,7 @@ final class OAuthResourceServerTest extends WebTestCase
     private const string RESOURCE = 'https://gw.example.com/mcp';
     private const string CHALLENGE = 'Bearer resource_metadata="https://gw.example.com/.well-known/oauth-protected-resource/mcp"';
     private const string INVALID_TOKEN = 'Bearer error="invalid_token", resource_metadata="https://gw.example.com/.well-known/oauth-protected-resource/mcp"';
-    private const array ENVIRONMENT = ['GATEWAY_AUTH' => 'oauth', 'OAUTH_ISSUER' => self::ISSUER, 'OAUTH_RESOURCE' => self::RESOURCE, 'OAUTH_AUDIENCE' => self::RESOURCE.',hydra-gateway', 'UPSTREAM_AUTH' => 'none'];
+    private const array ENVIRONMENT = ['GATEWAY_AUTH' => 'oauth', 'OAUTH_ISSUER' => self::ISSUER, 'OAUTH_RESOURCE' => self::RESOURCE, 'OAUTH_AUDIENCE' => self::RESOURCE . ',hydra-gateway', 'UPSTREAM_AUTH' => 'none'];
     private const array READ_BOOK = ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books/1']];
 
     private static JWK $key;
@@ -53,11 +53,11 @@ final class OAuthResourceServerTest extends WebTestCase
         }
         $this->publishedKeys = [self::$key];
 
-        $this->browser = static::createClient();
+        $this->browser = self::createClient();
         $this->browser->disableReboot();
-        static::getContainer()->get('cache.app')->clear();
-        static::getContainer()->set('hydra.client.scoping', $this->upstream());
-        static::getContainer()->set('oauth.identity_provider.client', new MockHttpClient(function (string $method, string $url): JsonMockResponse {
+        self::getContainer()->get('cache.app')->clear();
+        self::getContainer()->set('hydra.client.scoping', $this->upstream());
+        self::getContainer()->set('oauth.identity_provider.client', new MockHttpClient(function (string $method, string $url): JsonMockResponse {
             $this->identityProviderRequests[] = $url;
             if ($this->identityProviderDown) {
                 return new JsonMockResponse([], ['http_code' => 503]);
@@ -80,6 +80,9 @@ final class OAuthResourceServerTest extends WebTestCase
         parent::tearDown();
     }
 
+    /**
+     * @param array<string, mixed> $params
+     */
     #[DataProvider('withoutCredentials')]
     public function testARequestWithoutBearerTokenIsChallengedBeforeAnyUpstreamCall(string $method, array $params, ?string $authorization): void
     {
@@ -107,7 +110,7 @@ final class OAuthResourceServerTest extends WebTestCase
         $this->rpc('tools/list');
         $this->assertSame('WWW-Authenticate', $this->browser->getResponse()->headers->get('Access-Control-Expose-Headers'));
 
-        $this->rpc('tools/list', authorization: 'Bearer '.$this->expiredToken());
+        $this->rpc('tools/list', authorization: 'Bearer ' . $this->expiredToken());
         $this->assertSame('WWW-Authenticate', $this->browser->getResponse()->headers->get('Access-Control-Expose-Headers'));
     }
 
@@ -115,14 +118,14 @@ final class OAuthResourceServerTest extends WebTestCase
     {
         $this->identityProviderDown = true;
 
-        $this->rpc('tools/call', self::READ_BOOK, 'Bearer '.$this->token());
+        $this->rpc('tools/call', self::READ_BOOK, 'Bearer ' . $this->token());
 
         $this->assertSame(503, $this->browser->getResponse()->getStatusCode());
         $this->assertFalse($this->browser->getResponse()->headers->has('WWW-Authenticate'));
         $this->assertSame([], $this->upstreamRequests);
 
         $this->identityProviderDown = false;
-        $this->rpc('tools/list', authorization: 'Bearer '.$this->token());
+        $this->rpc('tools/list', authorization: 'Bearer ' . $this->token());
         $this->assertSame(200, $this->browser->getResponse()->getStatusCode());
     }
 
@@ -138,11 +141,11 @@ final class OAuthResourceServerTest extends WebTestCase
     {
         $this->host = 'gw.example.com';
 
-        $this->rpc('tools/list', authorization: 'Bearer '.$this->token());
+        $this->rpc('tools/list', authorization: 'Bearer ' . $this->token());
         $this->assertSame(200, $this->browser->getResponse()->getStatusCode());
 
         $this->host = 'localhost';
-        $this->rpc('tools/list', authorization: 'Bearer '.$this->token());
+        $this->rpc('tools/list', authorization: 'Bearer ' . $this->token());
         $this->assertSame(200, $this->browser->getResponse()->getStatusCode());
     }
 
@@ -150,14 +153,14 @@ final class OAuthResourceServerTest extends WebTestCase
     {
         $this->host = 'evil.example.net';
 
-        $this->rpc('tools/list', authorization: 'Bearer '.$this->token());
+        $this->rpc('tools/list', authorization: 'Bearer ' . $this->token());
 
         $this->assertSame(403, $this->browser->getResponse()->getStatusCode());
     }
 
     public function testAValidTokenReachesTheTools(): void
     {
-        $read = $this->rpc('tools/call', self::READ_BOOK, 'Bearer '.$this->token());
+        $read = $this->rpc('tools/call', self::READ_BOOK, 'Bearer ' . $this->token());
 
         $this->assertSame(200, $this->browser->getResponse()->getStatusCode());
         $this->assertFalse($read['result']['isError'] ?? false, json_encode($read));
@@ -167,7 +170,7 @@ final class OAuthResourceServerTest extends WebTestCase
 
     public function testAnAuthenticatedRequestDoesNotAuthenticateTheNextOne(): void
     {
-        $this->rpc('tools/list', authorization: 'Bearer '.$this->token());
+        $this->rpc('tools/list', authorization: 'Bearer ' . $this->token());
         $this->assertSame(200, $this->browser->getResponse()->getStatusCode());
 
         $this->rpc('tools/list');
@@ -178,7 +181,7 @@ final class OAuthResourceServerTest extends WebTestCase
 
     public function testATokenWhoseAudienceIsTheResourceUriIsAccepted(): void
     {
-        $this->rpc('tools/list', authorization: 'Bearer '.$this->token(['aud' => [self::RESOURCE, 'account']]));
+        $this->rpc('tools/list', authorization: 'Bearer ' . $this->token(['aud' => [self::RESOURCE, 'account']]));
 
         $this->assertSame(200, $this->browser->getResponse()->getStatusCode());
     }
@@ -186,7 +189,7 @@ final class OAuthResourceServerTest extends WebTestCase
     #[DataProvider('refusedTokens')]
     public function testARefusedTokenIsAnInvalidTokenAndNothingGoesUpstream(string $forgery): void
     {
-        $this->rpc('tools/call', self::READ_BOOK, 'Bearer '.$this->{$forgery}());
+        $this->rpc('tools/call', self::READ_BOOK, 'Bearer ' . $this->{$forgery}());
 
         $this->assertSame(401, $this->browser->getResponse()->getStatusCode());
         $this->assertSame(self::INVALID_TOKEN, $this->browser->getResponse()->headers->get('WWW-Authenticate'));
@@ -211,13 +214,13 @@ final class OAuthResourceServerTest extends WebTestCase
 
     public function testARotatedKeyCostsOneFetchOfTheKeySet(): void
     {
-        $this->rpc('tools/list', authorization: 'Bearer '.$this->token());
+        $this->rpc('tools/list', authorization: 'Bearer ' . $this->token());
         $this->publishedKeys = [self::$rotated];
 
-        $this->rpc('tools/list', authorization: 'Bearer '.TokenMint::rs256(self::$rotated, self::claims()));
+        $this->rpc('tools/list', authorization: 'Bearer ' . TokenMint::rs256(self::$rotated, self::claims()));
         $this->assertSame(200, $this->browser->getResponse()->getStatusCode());
 
-        $this->rpc('tools/list', authorization: 'Bearer '.TokenMint::rs256(TokenMint::rsaKey('stranger'), self::claims()));
+        $this->rpc('tools/list', authorization: 'Bearer ' . TokenMint::rs256(TokenMint::rsaKey('stranger'), self::claims()));
         $this->assertSame(401, $this->browser->getResponse()->getStatusCode());
 
         $this->assertSame([self::DISCOVERY, self::JWKS_URI, self::DISCOVERY, self::JWKS_URI], $this->identityProviderRequests);
@@ -227,7 +230,7 @@ final class OAuthResourceServerTest extends WebTestCase
     {
         $attacker = TokenMint::rsaKey('attacker');
 
-        $this->rpc('tools/list', authorization: 'Bearer '.TokenMint::rs256($attacker, self::claims(), ['jku' => 'https://evil.example.com/jwks.json']));
+        $this->rpc('tools/list', authorization: 'Bearer ' . TokenMint::rs256($attacker, self::claims(), ['jku' => 'https://evil.example.com/jwks.json']));
 
         $this->assertSame(401, $this->browser->getResponse()->getStatusCode());
         $this->assertNotSame([], $this->identityProviderRequests);
@@ -238,8 +241,8 @@ final class OAuthResourceServerTest extends WebTestCase
     {
         $token = $this->token();
 
-        $read = $this->rpc('tools/call', self::READ_BOOK, 'Bearer '.$token);
-        $published = $this->rpc('tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/books/1', 'action' => 'publish', 'payload' => new \stdClass()]], 'Bearer '.$token);
+        $read = $this->rpc('tools/call', self::READ_BOOK, 'Bearer ' . $token);
+        $published = $this->rpc('tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/books/1', 'action' => 'publish', 'payload' => new \stdClass()]], 'Bearer ' . $token);
 
         $this->assertFalse($read['result']['isError'] ?? false, json_encode($read));
         $this->assertFalse($published['result']['isError'] ?? false, json_encode($published));
@@ -252,9 +255,9 @@ final class OAuthResourceServerTest extends WebTestCase
     {
         $token = $this->token(['scope' => 'openid books:read', 'exp' => $expiry = time() + 300]);
 
-        $this->rpc('tools/list', authorization: 'Bearer '.$token);
+        $this->rpc('tools/list', authorization: 'Bearer ' . $token);
 
-        $caller = static::getContainer()->get('security.token_storage')->getToken()?->getUser();
+        $caller = self::getContainer()->get('security.token_storage')->getToken()?->getUser();
         $this->assertInstanceOf(AuthenticatedCaller::class, $caller);
         $this->assertSame(self::ISSUER, $caller->issuer);
         $this->assertSame('alice', $caller->subject);
@@ -262,7 +265,7 @@ final class OAuthResourceServerTest extends WebTestCase
         $this->assertSame($token, $caller->token);
         $this->assertSame($expiry, $caller->expiresAt->getTimestamp());
         $this->assertSame(['openid', 'books:read'], $caller->scopes);
-        $this->assertStringNotContainsString($token, print_r($caller, true).var_export($caller->__debugInfo(), true));
+        $this->assertStringNotContainsString($token, print_r($caller, true) . var_export($caller->__debugInfo(), true));
     }
 
     public function testApiDocumentationIsCachedPerSubjectNotPerToken(): void
@@ -271,7 +274,7 @@ final class OAuthResourceServerTest extends WebTestCase
         $this->assertNotSame($tokens[0], $tokens[2]);
 
         foreach ($tokens as $token) {
-            $read = $this->rpc('tools/call', self::READ_BOOK, 'Bearer '.$token);
+            $read = $this->rpc('tools/call', self::READ_BOOK, 'Bearer ' . $token);
             $this->assertFalse($read['result']['isError'] ?? false, json_encode($read));
         }
 
@@ -330,7 +333,7 @@ final class OAuthResourceServerTest extends WebTestCase
         $this->assertSame(401, $this->browser->getResponse()->getStatusCode());
         $this->assertNoCorsGrant();
 
-        $this->rpc('tools/call', self::READ_BOOK, 'Bearer '.$this->token());
+        $this->rpc('tools/call', self::READ_BOOK, 'Bearer ' . $this->token());
         $this->assertSame(403, $this->browser->getResponse()->getStatusCode());
         $this->assertNoCorsGrant();
         $this->assertSame([], $this->upstreamRequests);
@@ -358,15 +361,15 @@ final class OAuthResourceServerTest extends WebTestCase
         $this->assertGrantedTo('https://app.example.com');
         $this->assertSame('WWW-Authenticate', $this->browser->getResponse()->headers->get('Access-Control-Expose-Headers'));
 
-        $result = $this->rpc('tools/call', self::READ_BOOK, 'Bearer '.$this->token());
+        $result = $this->rpc('tools/call', self::READ_BOOK, 'Bearer ' . $this->token());
         $this->assertSame(200, $this->browser->getResponse()->getStatusCode());
         $this->assertFalse($result['result']['isError'] ?? false);
         $this->assertGrantedTo('https://app.example.com');
         $this->assertSame('Mcp-Session-Id, WWW-Authenticate', $this->browser->getResponse()->headers->get('Access-Control-Expose-Headers'));
 
         $this->identityProviderDown = true;
-        static::getContainer()->get('cache.app')->clear();
-        $this->rpc('tools/list', authorization: 'Bearer '.$this->token());
+        self::getContainer()->get('cache.app')->clear();
+        $this->rpc('tools/list', authorization: 'Bearer ' . $this->token());
         $this->assertSame(503, $this->browser->getResponse()->getStatusCode());
         $this->assertGrantedTo('https://app.example.com');
     }
@@ -385,7 +388,7 @@ final class OAuthResourceServerTest extends WebTestCase
         $this->assertSame(401, $this->browser->getResponse()->getStatusCode());
         $this->assertSame('*', $this->browser->getResponse()->headers->get('Access-Control-Allow-Origin'));
 
-        $this->rpc('tools/list', authorization: 'Bearer '.$this->token());
+        $this->rpc('tools/list', authorization: 'Bearer ' . $this->token());
         $this->assertSame(200, $this->browser->getResponse()->getStatusCode());
         $this->assertSame('*', $this->browser->getResponse()->headers->get('Access-Control-Allow-Origin'));
         $this->assertFalse($this->browser->getResponse()->headers->has('Access-Control-Allow-Credentials'));
@@ -418,7 +421,7 @@ final class OAuthResourceServerTest extends WebTestCase
         $needles = [$inboundToken, ...array_filter(explode('.', $inboundToken), static fn (string $part): bool => \strlen($part) > 16)];
 
         foreach ($this->upstreamRequests as $request) {
-            $haystack = $request['method'].' '.$request['url']."\n".implode("\n", $request['headers'])."\n\n".$request['body'];
+            $haystack = $request['method'] . ' ' . $request['url'] . "\n" . implode("\n", $request['headers']) . "\n\n" . $request['body'];
             foreach ($needles as $needle) {
                 $this->assertStringNotContainsString($needle, $haystack);
                 $this->assertStringNotContainsString($needle, urldecode($haystack));

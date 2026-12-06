@@ -38,7 +38,7 @@ final readonly class UpstreamTokenExchangeFactory
         return new CachedTokenExchange(
             new TokenExchangeClient(
                 $this->identityProviderClient,
-                $settings->tokenEndpoint ?? fn (): string => $this->cache->get('oauth_token_endpoint.'.hash('xxh128', $issuer), function (ItemInterface $item) use ($issuer): string {
+                $settings->tokenEndpoint ?? fn (): string => $this->cache->get('oauth_token_endpoint.' . hash('xxh128', $issuer), function (ItemInterface $item) use ($issuer): string {
                     $item->expiresAfter(self::ENDPOINT_TTL);
 
                     return new AuthorizationServerMetadata($this->identityProviderClient)->endpoint($issuer, 'token_endpoint');
@@ -61,7 +61,7 @@ final readonly class UpstreamTokenExchangeFactory
             $this->identityProviderClient,
             $settings->introspectionEndpoint ?? function () use ($issuer): string {
                 // An authorization server without the endpoint is remembered as well, as an empty string: it is asked on a failure path.
-                $endpoint = $this->cache->get('oauth_introspection_endpoint.'.hash('xxh128', $issuer), function (ItemInterface $item) use ($issuer): string {
+                $endpoint = $this->cache->get('oauth_introspection_endpoint.' . hash('xxh128', $issuer), function (ItemInterface $item) use ($issuer): string {
                     $item->expiresAfter(self::ENDPOINT_TTL);
 
                     return new AuthorizationServerMetadata($this->identityProviderClient)->optionalEndpoint($issuer, 'introspection_endpoint') ?? '';

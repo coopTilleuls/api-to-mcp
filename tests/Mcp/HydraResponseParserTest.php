@@ -178,7 +178,7 @@ class HydraResponseParserTest extends TestCase
 
         // Should find the POST operation from Entrypoint's supportedProperty
         // Tool name comes from hydra:title ("postBook" → "post_book"), not from HTTP method
-        $postAffordances = array_filter($affordances, fn ($a) => 'post_book' === $a->name);
+        $postAffordances = array_filter($affordances, static fn ($a) => 'post_book' === $a->name);
         $this->assertNotEmpty($postAffordances);
 
         $postBook = reset($postAffordances);

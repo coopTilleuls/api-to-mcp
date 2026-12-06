@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Http;
 
 use App\Http\CallerCredentialHttpClient;
-use App\Http\UpstreamAuthorization;
 use App\Http\UpstreamCredentials;
+use App\Tests\Fixtures\RenewableAuthorization;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -61,7 +61,7 @@ final class CallerCredentialHttpClientTest extends TestCase
     public function testARefusedCredentialIsRenewedAndTheRequestSentAgainOnce(): void
     {
         $sent = [];
-        $authorization = $this->renewable(['Bearer old' => 'Bearer new', 'Bearer new' => 'Bearer newer']);
+        $authorization = new RenewableAuthorization(['Bearer old' => 'Bearer new', 'Bearer new' => 'Bearer newer']);
         $client = new CallerCredentialHttpClient(new MockHttpClient(static function (string $method, string $url, array $options) use (&$sent): MockResponse {
             $sent[] = [$method, $url, $options['body'] ?? '', ...array_values(array_filter($options['headers'], static fn (string $line): bool => str_starts_with($line, 'Authorization:')))];
 
@@ -82,7 +82,7 @@ final class CallerCredentialHttpClientTest extends TestCase
     public function testASecondRefusalIsTheAnswer(): void
     {
         $sent = 0;
-        $authorization = $this->renewable(['Bearer old' => 'Bearer new', 'Bearer new' => 'Bearer newer']);
+        $authorization = new RenewableAuthorization(['Bearer old' => 'Bearer new', 'Bearer new' => 'Bearer newer']);
         $client = new CallerCredentialHttpClient(new MockHttpClient(static function () use (&$sent): MockResponse {
             ++$sent;
 
@@ -100,7 +100,7 @@ final class CallerCredentialHttpClientTest extends TestCase
     public function testARefusalWithoutAnotherCredentialIsTheAnswer(): void
     {
         $sent = 0;
-        $authorization = $this->renewable([]);
+        $authorization = new RenewableAuthorization([]);
         $client = new CallerCredentialHttpClient(new MockHttpClient(static function () use (&$sent): MockResponse {
             ++$sent;
 
@@ -116,7 +116,7 @@ final class CallerCredentialHttpClientTest extends TestCase
 
     public function testAnotherStatusIsNotARefusedCredential(): void
     {
-        $authorization = $this->renewable(['Bearer old' => 'Bearer new']);
+        $authorization = new RenewableAuthorization(['Bearer old' => 'Bearer new']);
         $client = new CallerCredentialHttpClient(new MockHttpClient(new MockResponse('forbidden', ['http_code' => 403]), 'https://localhost'), $authorization);
 
         $this->assertSame(403, $client->request('GET', '/books')->getStatusCode());
@@ -125,46 +125,11 @@ final class CallerCredentialHttpClientTest extends TestCase
 
     public function testAnAuthorizationOfTheRequestIsNotRenewed(): void
     {
-        $authorization = $this->renewable(['Bearer old' => 'Bearer new']);
+        $authorization = new RenewableAuthorization(['Bearer old' => 'Bearer new']);
         $client = new CallerCredentialHttpClient(new MockHttpClient(new MockResponse('refused', ['http_code' => 401]), 'https://localhost'), $authorization);
 
         $this->assertSame(401, $client->request('GET', '/books', ['headers' => ['Authorization' => 'Bearer explicit']])->getStatusCode());
         $this->assertSame([], $authorization->refused);
-    }
-
-    /**
-     * @param array<string, string> $renewals refused value => the next one
-     */
-    private function renewable(array $renewals): UpstreamAuthorization
-    {
-        return new class($renewals) implements UpstreamAuthorization {
-            /** @var list<string> */
-            public array $refused = [];
-
-            /**
-             * @param array<string, string> $renewals
-             */
-            public function __construct(private readonly array $renewals)
-            {
-            }
-
-            public function forCurrentCaller(): string
-            {
-                return 'Bearer old';
-            }
-
-            public function renew(#[\SensitiveParameter] string $refused): ?string
-            {
-                $this->refused[] = $refused;
-
-                return $this->renewals[$refused] ?? null;
-            }
-
-            public function cacheScope(): string
-            {
-                return '';
-            }
-        };
     }
 
     /**

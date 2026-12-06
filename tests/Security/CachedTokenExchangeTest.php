@@ -25,7 +25,7 @@ final class CachedTokenExchangeTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->clock = new MockClock(new \DateTimeImmutable('@'.self::NOW));
+        $this->clock = new MockClock(new \DateTimeImmutable('@' . self::NOW));
         $this->pool = new ArrayAdapter();
     }
 
@@ -59,7 +59,7 @@ final class CachedTokenExchangeTest extends TestCase
     public function testATokenDoesNotOutliveTheSubjectTokenItWasIssuedFor(): void
     {
         $exchange = $this->exchange();
-        $exchange->issue('alice-token-1', new \DateTimeImmutable('@'.(self::NOW + 100)), self::target());
+        $exchange->issue('alice-token-1', new \DateTimeImmutable('@' . (self::NOW + 100)), self::target());
 
         $this->clock->sleep(69);
         $this->assertNotNull($exchange->cached('alice-token-1', self::target()));
@@ -190,7 +190,7 @@ final class CachedTokenExchangeTest extends TestCase
 
     private static function inAnHour(): \DateTimeImmutable
     {
-        return new \DateTimeImmutable('@'.(self::NOW + 3600));
+        return new \DateTimeImmutable('@' . (self::NOW + 3600));
     }
 
     private function exchange(string $issuer = 'https://idp.example.com/realms/demo'): CachedTokenExchange
@@ -199,7 +199,7 @@ final class CachedTokenExchangeTest extends TestCase
             parse_str($options['body'], $form);
             $this->exchanges[] = $form;
 
-            return new JsonMockResponse(array_filter(['access_token' => 'exchanged-'.\count($this->exchanges), 'token_type' => 'Bearer', 'expires_in' => $this->expiresIn]));
+            return new JsonMockResponse(array_filter(['access_token' => 'exchanged-' . \count($this->exchanges), 'token_type' => 'Bearer', 'expires_in' => $this->expiresIn]));
         });
 
         return new CachedTokenExchange(new TokenExchangeClient($http, 'https://idp.example.com/token', 'hydra-gateway', 's3cr3t'), $this->pool, $issuer, $this->clock);

@@ -18,7 +18,7 @@ final class CapturedResponse
      */
     public static function mock(string $name, array $replace = []): MockResponse
     {
-        $lines = preg_split('/\r?\n/', trim((string) file_get_contents(__DIR__."/{$name}.headers"))) ?: [];
+        $lines = preg_split('/\r?\n/', trim((string) file_get_contents(__DIR__ . "/{$name}.headers"))) ?: [];
         $status = (int) (explode(' ', (string) array_shift($lines))[1] ?? 0);
 
         $headers = [];
@@ -37,7 +37,7 @@ final class CapturedResponse
      */
     public static function body(string $name, array $replace = []): string
     {
-        return strtr((string) file_get_contents(__DIR__."/{$name}.body"), $replace);
+        return strtr((string) file_get_contents(__DIR__ . "/{$name}.body"), $replace);
     }
 
     /**
@@ -45,7 +45,7 @@ final class CapturedResponse
      */
     public static function requestPayload(string $name): array
     {
-        $parts = preg_split('/\r?\n\r?\n/', (string) file_get_contents(__DIR__."/{$name}.request"), 2) ?: [];
+        $parts = preg_split('/\r?\n\r?\n/', (string) file_get_contents(__DIR__ . "/{$name}.request"), 2) ?: [];
 
         return json_decode($parts[1] ?? '', true, 512, \JSON_THROW_ON_ERROR);
     }

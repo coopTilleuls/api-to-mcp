@@ -59,7 +59,7 @@ final class UpstreamCredentialsTest extends TestCase
         $admin = $this->credentials(self::MAP, 'Bearer gw-admin')->cacheScope();
         $reader = $this->credentials(self::MAP, 'Bearer gw-reader')->cacheScope();
 
-        $this->assertSame('.'.hash('xxh128', 'Bearer upstream-admin'), $admin);
+        $this->assertSame('.' . hash('xxh128', 'Bearer upstream-admin'), $admin);
         $this->assertNotSame($admin, $reader);
         $this->assertStringNotContainsString('upstream-admin', $admin);
     }

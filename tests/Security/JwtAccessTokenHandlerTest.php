@@ -86,7 +86,7 @@ final class JwtAccessTokenHandlerTest extends TestCase
     public static function refusedClaims(): iterable
     {
         yield 'another issuer' => [['iss' => 'https://evil.example.com']];
-        yield 'issuer with a trailing slash' => [['iss' => self::ISSUER.'/']];
+        yield 'issuer with a trailing slash' => [['iss' => self::ISSUER . '/']];
         yield 'no issuer' => [['iss' => null]];
         yield 'expired' => [['exp' => self::NOW - 31]];
         yield 'no expiry' => [['exp' => null]];
@@ -276,7 +276,7 @@ final class JwtAccessTokenHandlerTest extends TestCase
 
             public function log(mixed $level, string|\Stringable $message, array $context = []): void
             {
-                $this->records[] = [(string) $level, $message.json_encode($context)];
+                $this->records[] = [(string) $level, $message . json_encode($context)];
             }
         };
         $this->answers[$url] = $answer;
@@ -286,7 +286,7 @@ final class JwtAccessTokenHandlerTest extends TestCase
             $this->handler(logger: $logger)->getUserBadgeFrom($token);
             $this->fail('The token cannot be validated.');
         } catch (AuthenticationServiceException $e) {
-            $this->assertStringNotContainsString($token, $e->getMessage().$e->getTraceAsString());
+            $this->assertStringNotContainsString($token, $e->getMessage() . $e->getTraceAsString());
         }
 
         $this->assertSame(['error'], array_column($logger->records, 0));
@@ -346,7 +346,7 @@ final class JwtAccessTokenHandlerTest extends TestCase
 
             public function log(mixed $level, string|\Stringable $message, array $context = []): void
             {
-                $this->records[] = [(string) $level, $message.json_encode($context)];
+                $this->records[] = [(string) $level, $message . json_encode($context)];
             }
         };
         $token = TokenMint::rs256(self::$key, self::claims(['exp' => 10]));
@@ -355,7 +355,7 @@ final class JwtAccessTokenHandlerTest extends TestCase
             $this->handler(logger: $logger)->getUserBadgeFrom($token);
             $this->fail('An expired token must be refused.');
         } catch (BadCredentialsException $e) {
-            $this->assertStringNotContainsString($token, $e->getMessage().$e->getTraceAsString());
+            $this->assertStringNotContainsString($token, $e->getMessage() . $e->getTraceAsString());
         }
 
         $this->assertSame(['notice'], array_column($logger->records, 0));
@@ -400,7 +400,7 @@ final class JwtAccessTokenHandlerTest extends TestCase
             algorithms: AsymmetricSignatureAlgorithms::manager($algorithms),
             requiredClaims: $requiredClaims,
             logger: $logger,
-            clock: new MockClock(new \DateTimeImmutable('@'.self::NOW)),
+            clock: new MockClock(new \DateTimeImmutable('@' . self::NOW)),
         );
     }
 }

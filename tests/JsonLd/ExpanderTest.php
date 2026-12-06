@@ -6,7 +6,6 @@ namespace App\Tests\JsonLd;
 
 use App\JsonLd\Expander;
 use App\JsonLd\HttpClientDocumentLoader;
-use App\JsonLd\JsonLdDocument;
 use App\JsonLd\JsonLdNode;
 use App\JsonLd\Vocab;
 use PHPUnit\Framework\TestCase;
@@ -105,7 +104,6 @@ class ExpanderTest extends TestCase
 
         $doc = $this->expander->expand($docsJsonLd);
 
-        $this->assertInstanceOf(JsonLdDocument::class, $doc);
         $this->assertCount(1, $doc->all());
 
         $node = $doc->first();

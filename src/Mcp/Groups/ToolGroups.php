@@ -197,7 +197,7 @@ final class ToolGroups implements ResetInterface
         }
 
         try {
-            $stored = $this->cache->get('hydra_searches.'.hash('xxh128', $url).$this->credentials->cacheScope(), function (ItemInterface $item) use ($url, $links): array {
+            $stored = $this->cache->get('hydra_searches.' . hash('xxh128', $url) . $this->credentials->cacheScope(), function (ItemInterface $item) use ($url, $links): array {
                 $item->expiresAfter($this->ttl);
                 $collection = json_decode($this->hydraClient->request('GET', $url)->getContent(), false, 512, \JSON_THROW_ON_ERROR);
                 $expanded = $this->expander->expand(clone $collection);

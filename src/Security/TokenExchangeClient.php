@@ -46,7 +46,7 @@ final readonly class TokenExchangeClient
         try {
             $endpoint = \is_string($this->tokenEndpoint) ? $this->tokenEndpoint : ($this->tokenEndpoint)();
         } catch (\Throwable $e) {
-            throw new TokenExchangeException('The token endpoint of the authorization server could not be found: '.$e->getMessage(), previous: $e);
+            throw new TokenExchangeException('The token endpoint of the authorization server could not be found: ' . $e->getMessage(), previous: $e);
         }
 
         try {
@@ -54,7 +54,7 @@ final readonly class TokenExchangeClient
                 'max_redirects' => 0,
                 'headers' => [
                     'Accept' => 'application/json',
-                    'Authorization' => 'Basic '.base64_encode(urlencode($this->clientId).':'.urlencode($this->clientSecret)),
+                    'Authorization' => 'Basic ' . base64_encode(urlencode($this->clientId) . ':' . urlencode($this->clientSecret)),
                 ],
                 'body' => array_filter([
                     'grant_type' => self::GRANT_TYPE,

@@ -25,7 +25,7 @@ final class ProtectedResourceMetadataTest extends WebTestCase
         $_SERVER['OAUTH_ISSUER'] = self::ISSUER;
         $_SERVER['OAUTH_RESOURCE'] = self::RESOURCE;
         $_SERVER['UPSTREAM_AUTH'] = 'none';
-        $browser = static::createClient();
+        $browser = self::createClient();
 
         $browser->request('GET', $path);
 
@@ -36,7 +36,7 @@ final class ProtectedResourceMetadataTest extends WebTestCase
             ['resource' => self::RESOURCE, 'authorization_servers' => [self::ISSUER], 'bearer_methods_supported' => ['header']],
             json_decode($browser->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR),
         );
-        $this->assertStringContainsString('"resource":"'.self::RESOURCE.'"', $browser->getResponse()->getContent());
+        $this->assertStringContainsString('"resource":"' . self::RESOURCE . '"', $browser->getResponse()->getContent());
     }
 
     /**
@@ -54,7 +54,7 @@ final class ProtectedResourceMetadataTest extends WebTestCase
         $_SERVER['OAUTH_ISSUER'] = self::ISSUER;
         $_SERVER['OAUTH_RESOURCE'] = self::RESOURCE;
         $_SERVER['UPSTREAM_AUTH'] = 'none';
-        $browser = static::createClient();
+        $browser = self::createClient();
 
         $browser->request('GET', '/.well-known/oauth-protected-resource/other');
 
@@ -65,7 +65,7 @@ final class ProtectedResourceMetadataTest extends WebTestCase
     public function testThereIsNoMetadataDocumentOutsideOAuthMode(string $path): void
     {
         $_SERVER['UPSTREAM_CREDENTIALS'] = '{"gw-admin":"Bearer upstream-admin"}';
-        $browser = static::createClient();
+        $browser = self::createClient();
 
         $browser->request('GET', $path);
 
@@ -79,7 +79,7 @@ final class ProtectedResourceMetadataTest extends WebTestCase
         $_SERVER['OAUTH_ISSUER'] = self::ISSUER;
         $_SERVER['OAUTH_RESOURCE'] = self::RESOURCE;
         $_SERVER['UPSTREAM_AUTH'] = 'none';
-        $browser = static::createClient();
+        $browser = self::createClient();
 
         $browser->request('GET', $path);
 
@@ -87,7 +87,7 @@ final class ProtectedResourceMetadataTest extends WebTestCase
     }
 
     /**
-     * @return iterable<string, array{string}>
+     * @return iterable<array{string}>
      */
     public static function authorizationServerPaths(): iterable
     {

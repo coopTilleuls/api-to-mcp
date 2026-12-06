@@ -86,7 +86,7 @@ final class GatewayAuthConfigTest extends TestCase
     {
         $config = self::config(...self::EXCHANGE);
 
-        $this->assertStringNotContainsString('s3cr3t-value', print_r($config, true).print_r($config->exchange(), true).var_export($config->exchange()->__debugInfo(), true));
+        $this->assertStringNotContainsString('s3cr3t-value', print_r($config, true) . print_r($config->exchange(), true) . var_export($config->exchange()->__debugInfo(), true));
     }
 
     public function testThereAreNoExchangeSettingsWithoutTheExchange(): void

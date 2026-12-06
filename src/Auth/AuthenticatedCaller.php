@@ -38,7 +38,7 @@ final readonly class AuthenticatedCaller implements UserInterface
      */
     public function identityHash(): string
     {
-        return hash('xxh128', $this->issuer."\0".$this->subject);
+        return hash('xxh128', $this->issuer . "\0" . $this->subject);
     }
 
     /**

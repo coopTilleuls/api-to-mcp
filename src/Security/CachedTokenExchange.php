@@ -83,6 +83,6 @@ final class CachedTokenExchange implements ResetInterface
 
     private function key(#[\SensitiveParameter] string $subjectToken, TokenExchangeTarget $target): string
     {
-        return 'token_exchange.'.hash('sha256', implode("\0", [$this->issuer, $subjectToken, $target->audience, $target->resource, $target->scope]));
+        return 'token_exchange.' . hash('sha256', implode("\0", [$this->issuer, $subjectToken, $target->audience, $target->resource, $target->scope]));
     }
 }

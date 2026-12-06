@@ -15,7 +15,7 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 final readonly class AudienceTokenHandler implements AccessTokenHandlerInterface
 {
     /**
-     * @param non-empty-list<string> $audiences
+     * @param list<string> $audiences
      */
     public function __construct(private AccessTokenHandlerInterface $verifier, private array $audiences)
     {

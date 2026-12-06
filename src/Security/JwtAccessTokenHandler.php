@@ -46,7 +46,7 @@ final readonly class JwtAccessTokenHandler implements AccessTokenHandlerInterfac
     private string $cacheKey;
 
     /**
-     * @param array<string, mixed> $requiredClaims   claim name => the exact value an accepted token carries
+     * @param array<string, mixed> $requiredClaims  claim name => the exact value an accepted token carries
      * @param int                  $refetchCooldown seconds between two key fetches forced by an unknown "kid"
      */
     public function __construct(
@@ -61,7 +61,7 @@ final readonly class JwtAccessTokenHandler implements AccessTokenHandlerInterfac
         private ?LoggerInterface $logger = null,
         private ClockInterface $clock = new Clock(),
     ) {
-        $this->cacheKey = 'jwt_access_token_keys.'.hash('xxh128', $issuer);
+        $this->cacheKey = 'jwt_access_token_keys.' . hash('xxh128', $issuer);
     }
 
     public function getUserBadgeFrom(#[\SensitiveParameter] string $accessToken): UserBadge
@@ -105,7 +105,7 @@ final readonly class JwtAccessTokenHandler implements AccessTokenHandlerInterfac
         }
 
         $coolingDown = true;
-        $this->cache->get($this->cacheKey.'.refetched', function (ItemInterface $item) use (&$coolingDown): bool {
+        $this->cache->get($this->cacheKey . '.refetched', function (ItemInterface $item) use (&$coolingDown): bool {
             $item->expiresAfter($this->refetchCooldown);
             $coolingDown = false;
 

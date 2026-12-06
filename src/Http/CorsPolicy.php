@@ -69,6 +69,6 @@ final readonly class CorsPolicy
     {
         $path = $request->getPathInfo();
 
-        return $path === $this->path || str_starts_with($path, rtrim($this->path, '/').'/');
+        return $path === $this->path || str_starts_with($path, rtrim($this->path, '/') . '/');
     }
 }

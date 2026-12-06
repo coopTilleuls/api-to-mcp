@@ -61,13 +61,13 @@ final readonly class JsonApiFormat implements ResourceFormat
         }
 
         // The description finds the members of a list by their id, which JSON:API does not make a URL.
-        $describedLinks = array_filter($described?->links ?? [], static fn (ResourceLink $link): bool => 'item' !== $link->rel);
+        $describedLinks = array_filter($described->links ?? [], static fn (ResourceLink $link): bool => 'item' !== $link->rel);
 
         return new DescribedResource(
             uri: $uri,
             resource: $body,
             operations: $described?->operations ?: [new OperationDescription('GET', null, '', ['type' => 'object', 'properties' => new \stdClass()])],
-            actions: $described?->actions ?? [],
+            actions: $described->actions ?? [],
             links: [...$links, ...array_values($describedLinks)],
         );
     }
@@ -123,7 +123,7 @@ final readonly class JsonApiFormat implements ResourceFormat
             $source = $error->source->pointer ?? $error->source->parameter ?? null;
             $line = implode(': ', array_filter([$error->title ?? null, $error->detail ?? null], \is_string(...)));
             if ('' !== $line) {
-                $lines[] = $line.(\is_string($source) ? " ({$source})" : '');
+                $lines[] = $line . (\is_string($source) ? " ({$source})" : '');
             }
         }
 
@@ -135,6 +135,6 @@ final readonly class JsonApiFormat implements ResourceFormat
             }
         }
 
-        return new \RuntimeException("HTTP {$response->getStatusCode()} from the API: ".implode('; ', $lines));
+        return new \RuntimeException("HTTP {$response->getStatusCode()} from the API: " . implode('; ', $lines));
     }
 }

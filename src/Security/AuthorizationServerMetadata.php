@@ -27,7 +27,7 @@ final readonly class AuthorizationServerMetadata
     public function fetch(string $issuer): array
     {
         try {
-            $document = $this->client->request('GET', rtrim($issuer, '/').'/.well-known/openid-configuration', ['max_redirects' => 0])->toArray();
+            $document = $this->client->request('GET', rtrim($issuer, '/') . '/.well-known/openid-configuration', ['max_redirects' => 0])->toArray();
         } catch (ClientExceptionInterface) {
             $document = $this->client->request('GET', self::oauthLocation($issuer), ['max_redirects' => 0])->toArray();
         }
@@ -81,6 +81,6 @@ final readonly class AuthorizationServerMetadata
         $path = (string) parse_url($issuer, \PHP_URL_PATH);
         $origin = '' === $path ? $issuer : substr($issuer, 0, -\strlen($path));
 
-        return $origin.'/.well-known/oauth-authorization-server'.rtrim($path, '/');
+        return $origin . '/.well-known/oauth-authorization-server' . rtrim($path, '/');
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App;
 
 use App\Http\CorsPolicy;
@@ -39,17 +41,21 @@ class Kernel extends BaseKernel implements CompilerPassInterface
         (new ListenStreamWithoutBusPass())->process($container);
 
         $container->getDefinition('mcp.server.default.builder')
-            ->addMethodCall('enableExtension', [new Definition(GroupsExtension::class)]);
+            ->addMethodCall('enableExtension', [new Definition(GroupsExtension::class)])
+        ;
 
         // The transport refuses a foreign Host (DNS rebinding protection) unless it is localhost, MCP_ALLOWED_HOSTS or the host of OAUTH_RESOURCE.
         $container->getDefinition('mcp.server.default.middleware_factory')
-            ->replaceArgument(0, (new Definition('array'))->setFactory([new Reference(AllowedHosts::class), 'hosts']));
+            ->replaceArgument(0, (new Definition('array'))->setFactory([new Reference(AllowedHosts::class), 'hosts']))
+        ;
 
         // The transport refuses a foreign Origin (DNS rebinding protection) unless it is one a browser may call from.
         $container->getDefinition('mcp.server.default.middleware_factory')
-            ->replaceArgument(1, (new Definition('array'))->setFactory([new Reference(CorsPolicy::class), 'origins']));
+            ->replaceArgument(1, (new Definition('array'))->setFactory([new Reference(CorsPolicy::class), 'origins']))
+        ;
 
         $container->getDefinition('api_platform.mcp.handler')
-            ->setArgument('$schemaValidator', new Reference(EmptyObjectSchemaValidator::class));
+            ->setArgument('$schemaValidator', new Reference(EmptyObjectSchemaValidator::class))
+        ;
     }
 }

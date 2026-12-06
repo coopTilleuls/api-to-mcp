@@ -20,6 +20,8 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Calls a scoped tool by name. Loading its group first is not required: discovery is not access control.
+ *
+ * @implements RequestHandlerInterface<CallToolResult>
  */
 final readonly class GroupToolRequestHandler implements RequestHandlerInterface
 {
@@ -47,7 +49,7 @@ final readonly class GroupToolRequestHandler implements RequestHandlerInterface
         $tool = $this->groups->find($request->name) ?? throw new \LogicException('supports() found it.');
 
         try {
-            return new Response($request->getId(), new CallToolResult([new TextContent($this->invoker->invoke($tool, $request->arguments ?? []))]));
+            return new Response($request->getId(), new CallToolResult([new TextContent($this->invoker->invoke($tool, $request->arguments))]));
         } catch (\Throwable $e) {
             $this->logger->error('Scoped tool error', ['tool' => $request->name, 'exception' => $e->getMessage()]);
 

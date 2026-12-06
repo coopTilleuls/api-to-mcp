@@ -1,0 +1,169 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request: ~
+  workflow_dispatch:
+    inputs:
+      demo_repository:
+        description: Repository of the API the live tests run against
+        default: soyuka/demo
+      demo_ref:
+        description: Branch, tag or commit of that repository
+        default: gateway-eval
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PHP_VERSION: '8.4'
+  NODE_VERSION: '26'
+  # The demo API is not in this repository: functional-live checks it out next to the gateway.
+  DEMO_REPOSITORY: ${{ inputs.demo_repository || 'soyuka/demo' }}
+  DEMO_REF: ${{ inputs.demo_ref || 'gateway-eval' }}
+
+jobs:
+  cs:
+    name: Coding standard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          coverage: none
+          tools: composer:v2
+      - id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ env.PHP_VERSION }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-${{ env.PHP_VERSION }}-
+      - run: composer install --prefer-dist --no-progress --no-interaction --no-scripts
+      - run: vendor/bin/php-cs-fixer fix --dry-run --diff --ansi
+
+  phpstan:
+    name: PHPStan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          coverage: none
+          tools: composer:v2
+      - id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ env.PHP_VERSION }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-${{ env.PHP_VERSION }}-
+      - run: composer install --prefer-dist --no-progress --no-interaction
+      # phpstan.dist.neon reads the debug container of the test environment.
+      - run: bin/console cache:warmup --env=test
+      - run: vendor/bin/phpstan analyse --no-progress --ansi
+
+  unit:
+    name: Tests without an upstream API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          coverage: none
+          tools: composer:v2
+      - id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ env.PHP_VERSION }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-${{ env.PHP_VERSION }}-
+      - run: composer install --prefer-dist --no-progress --no-interaction
+      - run: bin/console lint:container
+      - run: bin/console lint:container --env=prod
+      - run: vendor/bin/phpunit --exclude-group live
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # No package.json: the eval harness only uses Node's standard library.
+      - run: node --test "eval/**/*.test.mjs"
+
+  # Never run when this file was written: the repository had no remote yet and the demo branch was still being prepared.
+  # Started by hand only, so that an untried job is neither a red cross on every push nor a green one nobody can trust.
+  # Once it has passed, drop the "if" to run it on every push.
+  functional-live:
+    name: Tests against the demo API
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: gateway
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ env.DEMO_REPOSITORY }}
+          ref: ${{ env.DEMO_REF }}
+          path: demo
+      - name: Start the demo (API on https://localhost, self-signed certificate)
+        working-directory: demo
+        run: docker compose up --wait --wait-timeout 900
+      - name: Wait for the API
+        run: curl --insecure --fail --silent --show-error --retry 30 --retry-delay 5 --retry-all-errors --output /dev/null https://localhost/docs
+      - name: Load the fixtures the tests and the eval harness expect
+        working-directory: demo
+        run: docker compose exec -T -e FIXTURES_SEED=42 -e FOUNDRY_FAKER_SEED=42 -e FIXTURES_BOOK_LIMIT=75 php bin/console doctrine:fixtures:load --no-interaction
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          coverage: none
+          tools: composer:v2
+      - id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ env.PHP_VERSION }}-${{ hashFiles('gateway/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-${{ env.PHP_VERSION }}-
+      - working-directory: gateway
+        run: composer install --prefer-dist --no-progress --no-interaction
+      # .env.test points the gateway at https://localhost with UPSTREAM_TLS_VERIFY=false.
+      - working-directory: gateway
+        run: vendor/bin/phpunit --group live
+      - name: Demo logs
+        if: failure()
+        working-directory: demo
+        run: |
+          docker compose ps
+          docker compose logs --tail 200
+
+  # Self-contained (Keycloak, the gateway built from the Dockerfile, a small upstream), but never run in CI when this file was written:
+  # it runs on every push and does not fail the workflow until it has been seen green. Then drop "continue-on-error".
+  oauth-example:
+    name: OAuth example with Keycloak
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: examples/oauth-keycloak
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker compose up -d --build --wait
+      - run: ./check.sh
+      - name: Logs
+        if: failure()
+        run: |
+          docker compose ps
+          docker compose logs --tail 200
+      - if: always()
+        run: docker compose down -v

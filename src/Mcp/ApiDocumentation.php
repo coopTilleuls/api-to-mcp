@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Mcp;
 
-use App\JsonLd\Expander;
 use App\Http\UpstreamAuthorization;
+use App\JsonLd\Expander;
 use App\JsonLd\JsonLdDocument;
 use App\Mcp\Format\LinkHeader;
 use Psr\Log\LoggerInterface;
@@ -42,7 +42,7 @@ final readonly class ApiDocumentation
         }
 
         try {
-            $expanded = $this->cache->get('hydra_docs.'.hash('xxh128', $url).$this->credentials->cacheScope(), function (ItemInterface $item) use ($url): string {
+            $expanded = $this->cache->get('hydra_docs.' . hash('xxh128', $url) . $this->credentials->cacheScope(), function (ItemInterface $item) use ($url): string {
                 $item->expiresAfter($this->ttl);
                 $compact = json_decode($this->hydraClient->request('GET', $url)->getContent(), false, 512, \JSON_THROW_ON_ERROR);
 

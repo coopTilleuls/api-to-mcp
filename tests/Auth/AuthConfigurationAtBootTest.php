@@ -34,7 +34,7 @@ final class AuthConfigurationAtBootTest extends KernelTestCase
 
     public function testNothingConfiguredBoots(): void
     {
-        $this->assertSame(AuthMode::None, static::getContainer()->get(GatewayAuthConfig::class)->mode);
+        $this->assertSame(AuthMode::None, self::getContainer()->get(GatewayAuthConfig::class)->mode);
     }
 
     public function testOAuthSettingsComeFromTheEnvironment(): void
@@ -45,7 +45,7 @@ final class AuthConfigurationAtBootTest extends KernelTestCase
         $_SERVER['OAUTH_AUDIENCE'] = 'hydra-gateway,account';
         $_SERVER['UPSTREAM_AUTH'] = 'none';
 
-        $config = static::getContainer()->get(GatewayAuthConfig::class);
+        $config = self::getContainer()->get(GatewayAuthConfig::class);
 
         $this->assertSame(AuthMode::OAuth, $config->mode);
         $this->assertSame(['hydra-gateway', 'account'], $config->audiences);
@@ -76,7 +76,7 @@ final class AuthConfigurationAtBootTest extends KernelTestCase
         $_SERVER['UPSTREAM_SCOPE'] = 'books:read';
         $_SERVER['OAUTH_INTROSPECTION_ENDPOINT'] = 'https://idp.example.com/introspect';
 
-        $config = static::getContainer()->get(GatewayAuthConfig::class);
+        $config = self::getContainer()->get(GatewayAuthConfig::class);
 
         $this->assertSame(UpstreamAuthMode::Exchange, $config->upstream);
         $this->assertSame('hydra-gateway', $config->exchange()->clientId);
@@ -106,6 +106,6 @@ final class AuthConfigurationAtBootTest extends KernelTestCase
         self::bootKernel();
         $_SERVER['UPSTREAM_CREDENTIALS'] = '{"gw-admin":"Bearer upstream-admin"}';
 
-        $this->assertSame(AuthMode::Static, static::getContainer()->get(GatewayAuthConfig::class)->mode);
+        $this->assertSame(AuthMode::Static, self::getContainer()->get(GatewayAuthConfig::class)->mode);
     }
 }

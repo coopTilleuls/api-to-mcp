@@ -65,7 +65,7 @@ final class PathTemplate
             $segments[] = null === $name ? $segment : rawurlencode((string) $parameters[$name]);
         }
 
-        return '/'.implode('/', $segments);
+        return '/' . implode('/', $segments);
     }
 
     /**

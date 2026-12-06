@@ -70,11 +70,11 @@ final readonly class OperationReader
             $parameter = $this->document->dereference($parameter);
             $name = $parameter->name ?? null;
             $in = $parameter->in ?? null;
-            if (!\is_string($name) || !\is_string($in) || isset($seen[$in.' '.$name])) {
+            if (!\is_string($name) || !\is_string($in) || isset($seen[$in . ' ' . $name])) {
                 continue;
             }
 
-            $seen[$in.' '.$name] = true;
+            $seen[$in . ' ' . $name] = true;
             if ('query' !== $in) {
                 continue;
             }
