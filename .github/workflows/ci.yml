@@ -12,6 +12,10 @@ on:
       demo_ref:
         description: Branch, tag or commit of that repository
         default: gateway-eval
+      live_only:
+        description: Run only the tests against the demo API
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
@@ -30,6 +34,7 @@ env:
 jobs:
   cs:
     name: Coding standard
+    if: ${{ !inputs.live_only }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -50,6 +55,7 @@ jobs:
 
   phpstan:
     name: PHPStan
+    if: ${{ !inputs.live_only }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -72,6 +78,7 @@ jobs:
 
   unit:
     name: Tests without an upstream API
+    if: ${{ !inputs.live_only }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -116,7 +123,8 @@ jobs:
           path: demo
       - name: Start the demo (API on https://localhost, self-signed certificate)
         working-directory: demo
-        run: docker compose up --wait --wait-timeout 900
+        # The tests only need the API and its database: the php service also depends on the PWA and Keycloak, left out.
+        run: docker compose up --wait --wait-timeout 900 --no-deps database php
       - name: Wait for the API
         run: curl --insecure --fail --silent --show-error --retry 30 --retry-delay 5 --retry-all-errors --output /dev/null https://localhost/docs
       - name: Load the fixtures the tests and the eval harness expect
@@ -150,6 +158,7 @@ jobs:
   # it runs on every push and does not fail the workflow until it has been seen green. Then drop "continue-on-error".
   oauth-example:
     name: OAuth example with Keycloak
+    if: ${{ !inputs.live_only }}
     runs-on: ubuntu-latest
     continue-on-error: true
     timeout-minutes: 30
