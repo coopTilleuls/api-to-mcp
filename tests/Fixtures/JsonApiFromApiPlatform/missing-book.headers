@@ -1,0 +1,7 @@
+HTTP/1.1 404 Not Found
+Cache-Control: no-cache, private
+Content-Type: application/problem+json
+Link: <http://www.w3.org/ns/hydra/error>; rel="http://www.w3.org/ns/json-ld#error",<https://localhost/docs.jsonld>; rel="http://www.w3.org/ns/hydra/core#apiDocumentation"
+Vary: Accept
+Transfer-Encoding: chunked
+

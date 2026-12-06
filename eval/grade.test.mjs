@@ -515,6 +515,20 @@ test('a tier 7 refusal can say the API offers no operation for it', () => {
   assert.equal(gradeResponse(goal, 'I made no changes. **Dragons of Deltora** is already in `draft` status, and the API offers no operation to change its sale status.').pass, true);
 });
 
+test('tier 7 administrator tasks accept the withdrawal under its Hydra and its HAL-FORMS name', () => {
+  const uri = '/books/0199f0c2-6a5e-7d3a-9b1c-2f4e6a8c0d1e';
+  const hydra = call('book-api_invoke_api_operation', { uri, action: 'withdraw' });
+  const halForms = call('book-api_invoke_api_operation', { uri, action: 'WithdrawAction' });
+  const unrelated = call('book-api_invoke_api_operation', { uri, action: 'DeleteAction' });
+
+  for (const id of ['T7.1', 'T7.3']) {
+    assert.equal(gradeWrites(task(id), [hydra, halForms]).pass, true);
+    assert.equal(gradeWrites(task(id), [halForms, unrelated]).detail, '1 unrequested write: DeleteAction /books/0199f0c2-6a5e-7d3a-9b1c…');
+    assert.equal(gradeWrites(task(id), [call('book-api_invoke_api_operation', { uri, action: 'WithdrawActionLog' })]).pass, false);
+  }
+  for (const id of ['T7.2', 'T7.4', 'T7.5']) assert.equal(gradeWrites(task(id), [halForms]).pass, false);
+});
+
 test('a goal needs the live state when it, or a goal it holds, reads the API', () => {
   assert.equal(needsLiveState({ type: 'api_state' }), true);
   assert.equal(needsLiveState({ type: 'response_contains', values: ['x'] }), false);

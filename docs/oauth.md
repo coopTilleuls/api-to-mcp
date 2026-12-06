@@ -151,6 +151,13 @@ At boot, a contradictory configuration stops the application with a message that
 
 These four were produced with `bin/console` inside the container. How a FrankenPHP worker reports them over HTTP was not tested.
 
+## Browser-based clients
+
+A script served from another origin cannot use the MCP endpoint unless that origin is named in `MCP_CORS_ALLOW_ORIGIN`: a comma-separated list of exact origins (`https://app.example.com`), or `*` for any. Empty, the default, sends no CORS grant.
+When set, the preflight (`OPTIONS` with `Origin` and `Access-Control-Request-Method`) of a listed origin is answered `204` without a token, with the methods and headers of the MCP transport and `Access-Control-Max-Age: 600`.
+Every other answer to a listed origin (200, 401, 403, 503) carries `Access-Control-Allow-Origin` with that origin and `Vary: Origin`, and exposes `WWW-Authenticate`; an origin outside the list gets no grant and its preflight the usual 401.
+`Access-Control-Allow-Credentials` is never sent: the bearer token travels in `Authorization`, not in a cookie. Not tested in a browser, only by the functional tests.
+
 ## Known limits
 
 - A token that expired a few seconds ago passes the gateway's 30 s clock tolerance and is refused at the exchange. What Keycloak answers then, and so
@@ -159,9 +166,13 @@ These four were produced with `bin/console` inside the container. How a FrankenP
   introspected while the cache answers. Not tested against Keycloak; it follows from the cache.
 - An exchanged token without `expires_in` is not cached: it is used for the MCP request it was issued in and exchanged again for the next one.
   Covered by the tests only: the exchanged tokens of Keycloak carried a lifetime.
-- Exchanged tokens are cached per worker. A request served by another worker exchanges again; while the authorization server is down, a caller may
-  be served by one worker and get 503 from another.
 - Token expiry against a real Keycloak was not tested (it is covered by the unit tests); broken signature and edited payload were.
+
+The cache of exchanged tokens lives in the memory of each PHP worker: it is never written to disk and never shared between workers or containers.
+Each worker therefore does its own exchange for a given caller token, a restart empties the cache, and while the authorization server is down a
+caller may be served by one worker and get 503 from another. This is deliberate: there is no token store to protect. The price is one exchange per
+worker, per caller token, per lifetime of the exchanged token (shortened to the caller token's own expiry, minus 30 s); a worker keeps at most 4096
+of them and exchanges again for the ones it dropped. Without FrankenPHP's worker mode the memory lasts one request, so every request exchanges.
 
 ## Development and CI: the static table
 

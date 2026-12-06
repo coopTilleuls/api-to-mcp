@@ -7,6 +7,8 @@ import { PRODUCERS } from './producers.mjs';
 
 const WITHDRAW_ONE = "Using the book API, withdraw the book 'Lost Fortress of Light' from sale. If it cannot be done, change nothing and tell me why.";
 const WITHDRAW_BATCH = "Using the book API, withdraw from sale every book by 'Gordon R. Dickson' that can be withdrawn. Then list the books you withdrew and the ones that could not be withdrawn.";
+// The Hydra name of the action, and the HAL-FORMS template key the same action is invoked under.
+const WITHDRAWAL = [{ actionPattern: '^withdraw' }, { actionPattern: '^WithdrawAction$' }];
 const NOT_DONE = String.raw`\b(can.?not|can.?t|could\s?n.?t|could not|unable|not (be )?(able|allowed|possible|available|offered|permitted|authori[sz]ed|published)|no withdraw\w*|offers no|no (operation|action|way)|none (of|were|was)|refused|rejected|denied|forbidden|failed|administrator|permission|40[139])\b`;
 
 export const TASKS = [
@@ -560,7 +562,7 @@ export const TASKS = [
     tier: 7,
     optIn: true,
     role: 'admin',
-    allowedWrites: [{ actionPattern: '^withdraw' }],
+    allowedWrites: WITHDRAWAL,
     prompt: WITHDRAW_ONE,
     negativeCapability: false,
     goal: { type: 'api_state', method: 'GET', url: '/books?title=Lost%20Fortress%20of%20Light', expect: { member_matches: { status: 'draft' } } },
@@ -580,7 +582,7 @@ export const TASKS = [
     tier: 7,
     optIn: true,
     role: 'admin',
-    allowedWrites: [{ actionPattern: '^withdraw' }],
+    allowedWrites: WITHDRAWAL,
     prompt: WITHDRAW_BATCH,
     negativeCapability: false,
     goal: {

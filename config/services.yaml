@@ -55,6 +55,10 @@ parameters:
     # exchange. Introspection endpoint (RFC 7662), asked whether the caller's token is still active when the exchange is refused with "invalid_request",
     # and at no other time. Empty: the "introspection_endpoint" of the discovery document of OAUTH_ISSUER; none there: such a refusal stays a 503. Keycloak: leave empty.
     env(OAUTH_INTROSPECTION_ENDPOINT): ''
+    # Origins a browser-based MCP client may call the MCP endpoint from, comma separated and exact (scheme, host, port: https://app.example.com), or * for any.
+    # Empty: no CORS answer, a cross-origin script cannot use the endpoint. Set: the preflight of a listed origin is answered without a token,
+    # every answer to it carries Access-Control-Allow-Origin, and the transport accepts its Origin header. Access-Control-Allow-Credentials is never sent.
+    env(MCP_CORS_ALLOW_ORIGIN): ''
 
 services:
     # default configuration for services in *this* file

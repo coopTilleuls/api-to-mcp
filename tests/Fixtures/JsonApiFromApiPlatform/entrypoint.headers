@@ -1,0 +1,11 @@
+HTTP/1.1 200 OK
+Cache-Control: public
+Content-Type: application/vnd.api+json
+Etag: "764336263aaea902"
+Link: <https://localhost/docs.jsonld>; rel="http://www.w3.org/ns/hydra/core#apiDocumentation"
+Vary: Accept
+Vary: Content-Type
+Vary: Authorization
+Vary: Origin
+Content-Length: 204
+

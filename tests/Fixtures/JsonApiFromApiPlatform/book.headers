@@ -1,0 +1,14 @@
+HTTP/1.1 200 OK
+Accept-Patch: application/merge-patch+json, application/vnd.api+json
+Allow: OPTIONS, HEAD, GET, PATCH, DELETE
+Cache-Control: public
+Content-Type: application/vnd.api+json
+Etag: "d2535c674bef760c"
+Link: <https://localhost/docs.jsonld>; rel="http://www.w3.org/ns/hydra/core#apiDocumentation"
+Link: <https://localhost:443/.well-known/mercure>; rel="mercure"
+Vary: Accept
+Vary: Content-Type
+Vary: Authorization
+Vary: Origin
+Transfer-Encoding: chunked
+

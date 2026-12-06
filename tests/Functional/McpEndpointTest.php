@@ -774,6 +774,62 @@ class McpEndpointTest extends WebTestCase
     }
 
     /**
+     * Read-only, against the local API Platform demo with the jsonapi format enabled.
+     */
+    public function testStatelessJsonApiServedByApiPlatformIsNavigatedFromItsEntrypoint(): void
+    {
+        $_SERVER['UPSTREAM_ACCEPT'] = 'application/vnd.api+json';
+        $this->browser->disableReboot();
+        $read = fn (int $id, string $uri): array => $this->statelessRpc($id, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => $uri]]);
+
+        $entrypoint = $read(1, '/');
+        $this->assertFalse($entrypoint['result']['isError'] ?? false, json_encode($entrypoint));
+        $this->assertContains(['rel' => 'book', 'uri' => 'https://localhost/books'], $entrypoint['result']['structuredContent']['links']);
+
+        $collection = $read(2, 'https://localhost/books')['result']['structuredContent'];
+        $this->assertContains(['rel' => 'next', 'uri' => '/books?page%5Bpage%5D=2'], $collection['links']);
+        $this->assertSame(['GET'], array_column($collection['operations'], 'method'), 'The demo names no OpenAPI document in a Link header');
+        $this->assertArrayNotHasKey('memberOperations', $collection);
+
+        $members = array_values(array_filter($collection['links'], static fn (array $link): bool => 'item' === $link['rel']));
+        $this->assertCount(\count($collection['resource']['data']), $members);
+        $this->assertSame($collection['resource']['data'][0]['links']['self'], $members[0]['uri']);
+
+        $member = $read(3, $members[0]['uri']);
+        $this->assertFalse($member['result']['isError'] ?? false, json_encode($member));
+        $book = $member['result']['structuredContent'];
+        $this->assertSame($collection['resource']['data'][0]['attributes']['title'], $book['resource']['data']['attributes']['title']);
+        $this->assertSame([['rel' => 'reviews', 'uri' => $members[0]['uri'].'/reviews']], $book['links']);
+        $this->assertSame(['GET'], array_column($book['operations'], 'method'));
+
+        $page = $read(4, '/books?page%5Bpage%5D=2');
+        $this->assertSame(2, $page['result']['structuredContent']['resource']['meta']['currentPage']);
+
+        $missing = $read(5, '/books/00000000-0000-7000-8000-000000000000');
+        $this->assertTrue($missing['result']['isError'] ?? false);
+        $this->assertStringStartsWith('Error fetching /books/00000000-0000-7000-8000-000000000000: HTTP 404 from the API: ', $missing['result']['content'][0]['text']);
+    }
+
+    public function testStatelessJsonApiServedByApiPlatformTakesItsOperationsFromTheConfiguredOpenApiDocument(): void
+    {
+        $_SERVER['UPSTREAM_ACCEPT'] = 'application/vnd.api+json';
+        $_SERVER['OPENAPI_DOCUMENT_URL'] = 'https://localhost/docs.jsonopenapi';
+        $this->browser->disableReboot();
+        $read = fn (int $id, string $uri): array => $this->statelessRpc($id, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => $uri]])['result']['structuredContent'];
+
+        $collection = $read(1, '/books');
+        $operations = $this->operationsByMethod($collection['operations']);
+        $this->assertSame(['GET', 'POST'], array_keys($operations));
+        $this->assertSame(['data'], array_keys($operations['POST']['inputSchema']['properties']), 'The JSON:API body, among the media types the operation accepts');
+        $this->assertArrayHasKey('title', $operations['POST']['inputSchema']['properties']['data']['properties']['attributes']['properties']);
+
+        $book = $read(2, $collection['resource']['data'][0]['links']['self']);
+        $this->assertSame(['GET', 'PATCH', 'DELETE'], array_column($book['operations'], 'method'));
+        $this->assertSame(['data'], array_keys($this->operationsByMethod($book['operations'])['PATCH']['inputSchema']['properties']));
+        $this->assertContains(['rel' => 'reviews', 'uri' => $collection['resource']['data'][0]['links']['self'].'/reviews'], $book['links']);
+    }
+
+    /**
      * A third-party OpenAPI 3.0 API replayed from captures: no links, the document comes from OPENAPI_DOCUMENT_URL.
      *
      * @param list<array{string, string, array<string, mixed>}> $calls

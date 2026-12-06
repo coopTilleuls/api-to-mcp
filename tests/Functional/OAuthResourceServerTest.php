@@ -37,6 +37,7 @@ final class OAuthResourceServerTest extends WebTestCase
     /** @var list<array{method: string, url: string, headers: list<string>, body: string}> */
     private array $upstreamRequests = [];
     private bool $identityProviderDown = false;
+    private ?string $origin = null;
 
     public static function setUpBeforeClass(): void
     {
@@ -74,6 +75,7 @@ final class OAuthResourceServerTest extends WebTestCase
         foreach (self::ENVIRONMENT as $name => $value) {
             unset($_SERVER[$name]);
         }
+        unset($_SERVER['MCP_CORS_ALLOW_ORIGIN']);
         parent::tearDown();
     }
 
@@ -258,6 +260,136 @@ final class OAuthResourceServerTest extends WebTestCase
     /**
      * Every later outbound mode keeps this assertion: whatever the gateway sends upstream, it is never what the client sent to the gateway.
      */
+    public function testWithoutAllowedOriginsAPreflightIsChallengedAndNoAnswerNamesAnOrigin(): void
+    {
+        $this->origin = 'https://app.example.com';
+
+        $this->preflight();
+        $this->assertSame(401, $this->browser->getResponse()->getStatusCode());
+        $this->assertNoCorsGrant();
+
+        $this->rpc('tools/list');
+        $this->assertSame(401, $this->browser->getResponse()->getStatusCode());
+        $this->assertNoCorsGrant();
+        $this->assertFalse($this->browser->getResponse()->headers->has('Vary'));
+    }
+
+    public function testAPreflightFromAnAllowedOriginIsAnsweredWithoutAuthentication(): void
+    {
+        $_SERVER['MCP_CORS_ALLOW_ORIGIN'] = 'https://other.example.com, https://app.example.com';
+        $this->origin = 'https://app.example.com';
+
+        $this->preflight('authorization, content-type, mcp-protocol-version, mcp-method, mcp-param-uri');
+
+        $response = $this->browser->getResponse();
+        $this->assertSame(204, $response->getStatusCode());
+        $this->assertSame('https://app.example.com', $response->headers->get('Access-Control-Allow-Origin'));
+        $this->assertSame(['Origin'], $response->getVary());
+        $this->assertSame('GET, POST, DELETE', $response->headers->get('Access-Control-Allow-Methods'));
+        $this->assertSame('Accept, Authorization, Content-Type, Last-Event-ID, Mcp-Protocol-Version, Mcp-Session-Id, Mcp-Method, Mcp-Name, mcp-param-uri', $response->headers->get('Access-Control-Allow-Headers'));
+        $this->assertSame('Mcp-Session-Id, WWW-Authenticate', $response->headers->get('Access-Control-Expose-Headers'));
+        $this->assertSame('600', $response->headers->get('Access-Control-Max-Age'));
+        $this->assertFalse($response->headers->has('Access-Control-Allow-Credentials'));
+        $this->assertFalse($response->headers->has('WWW-Authenticate'));
+        $this->assertSame([], $this->upstreamRequests);
+        $this->assertSame([], $this->identityProviderRequests);
+    }
+
+    public function testAnOriginOutsideTheListIsNotGrantedAnything(): void
+    {
+        $_SERVER['MCP_CORS_ALLOW_ORIGIN'] = 'https://app.example.com';
+        $this->origin = 'https://evil.example.com';
+
+        $this->preflight();
+        $this->assertSame(401, $this->browser->getResponse()->getStatusCode());
+        $this->assertNoCorsGrant();
+
+        $this->rpc('tools/list');
+        $this->assertSame(401, $this->browser->getResponse()->getStatusCode());
+        $this->assertNoCorsGrant();
+
+        $this->rpc('tools/call', self::READ_BOOK, 'Bearer '.$this->token());
+        $this->assertSame(403, $this->browser->getResponse()->getStatusCode());
+        $this->assertNoCorsGrant();
+        $this->assertSame([], $this->upstreamRequests);
+    }
+
+    public function testAnOptionsRequestThatIsNotAPreflightStaysProtected(): void
+    {
+        $_SERVER['MCP_CORS_ALLOW_ORIGIN'] = 'https://app.example.com';
+
+        $this->browser->request('OPTIONS', '/mcp', server: ['HTTP_ORIGIN' => 'https://app.example.com']);
+        $this->assertSame(401, $this->browser->getResponse()->getStatusCode());
+
+        $this->browser->request('OPTIONS', '/mcp', server: ['HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'POST']);
+        $this->assertSame(401, $this->browser->getResponse()->getStatusCode());
+    }
+
+    public function testEveryAnswerToAnAllowedOriginNamesIt(): void
+    {
+        $_SERVER['MCP_CORS_ALLOW_ORIGIN'] = 'https://app.example.com';
+        $this->origin = 'https://app.example.com';
+
+        $this->rpc('tools/list');
+        $this->assertSame(401, $this->browser->getResponse()->getStatusCode());
+        $this->assertSame(self::CHALLENGE, $this->browser->getResponse()->headers->get('WWW-Authenticate'));
+        $this->assertGrantedTo('https://app.example.com');
+        $this->assertSame('WWW-Authenticate', $this->browser->getResponse()->headers->get('Access-Control-Expose-Headers'));
+
+        $result = $this->rpc('tools/call', self::READ_BOOK, 'Bearer '.$this->token());
+        $this->assertSame(200, $this->browser->getResponse()->getStatusCode());
+        $this->assertFalse($result['result']['isError'] ?? false);
+        $this->assertGrantedTo('https://app.example.com');
+        $this->assertSame('Mcp-Session-Id, WWW-Authenticate', $this->browser->getResponse()->headers->get('Access-Control-Expose-Headers'));
+
+        $this->identityProviderDown = true;
+        static::getContainer()->get('cache.app')->clear();
+        $this->rpc('tools/list', authorization: 'Bearer '.$this->token());
+        $this->assertSame(503, $this->browser->getResponse()->getStatusCode());
+        $this->assertGrantedTo('https://app.example.com');
+    }
+
+    public function testAWildcardGrantsAnyOriginWithoutReflectingIt(): void
+    {
+        $_SERVER['MCP_CORS_ALLOW_ORIGIN'] = '*';
+        $this->origin = 'https://anything.example.org';
+
+        $this->preflight();
+        $this->assertSame(204, $this->browser->getResponse()->getStatusCode());
+        $this->assertSame('*', $this->browser->getResponse()->headers->get('Access-Control-Allow-Origin'));
+        $this->assertFalse($this->browser->getResponse()->headers->has('Access-Control-Allow-Credentials'));
+
+        $this->rpc('tools/list');
+        $this->assertSame(401, $this->browser->getResponse()->getStatusCode());
+        $this->assertSame('*', $this->browser->getResponse()->headers->get('Access-Control-Allow-Origin'));
+
+        $this->rpc('tools/list', authorization: 'Bearer '.$this->token());
+        $this->assertSame(200, $this->browser->getResponse()->getStatusCode());
+        $this->assertSame('*', $this->browser->getResponse()->headers->get('Access-Control-Allow-Origin'));
+        $this->assertFalse($this->browser->getResponse()->headers->has('Access-Control-Allow-Credentials'));
+    }
+
+    private function preflight(string $requestedHeaders = 'authorization, content-type'): void
+    {
+        $this->browser->request('OPTIONS', '/mcp', server: ['HTTP_ORIGIN' => $this->origin, 'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'POST', 'HTTP_ACCESS_CONTROL_REQUEST_HEADERS' => $requestedHeaders]);
+    }
+
+    private function assertNoCorsGrant(): void
+    {
+        $headers = $this->browser->getResponse()->headers;
+        $this->assertFalse($headers->has('Access-Control-Allow-Origin'));
+        $this->assertFalse($headers->has('Access-Control-Allow-Credentials'));
+        $this->assertFalse($headers->has('Access-Control-Max-Age'));
+    }
+
+    private function assertGrantedTo(string $origin): void
+    {
+        $response = $this->browser->getResponse();
+        $this->assertSame($origin, $response->headers->get('Access-Control-Allow-Origin'));
+        $this->assertSame(['Origin'], $response->getVary());
+        $this->assertFalse($response->headers->has('Access-Control-Allow-Credentials'));
+    }
+
     private function assertNoUpstreamRequestCarries(string $inboundToken): void
     {
         $this->assertNotSame([], $this->upstreamRequests);
@@ -364,6 +496,9 @@ final class OAuthResourceServerTest extends WebTestCase
         }
         if (null !== $authorization) {
             $headers['HTTP_AUTHORIZATION'] = $authorization;
+        }
+        if (null !== $this->origin) {
+            $headers['HTTP_ORIGIN'] = $this->origin;
         }
 
         $this->browser->request('POST', '/mcp', [], [], $headers, json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $params], \JSON_THROW_ON_ERROR));

@@ -21,12 +21,15 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
- * The fixtures are not captures: no JSON:API server was at hand, they are written from the examples of
- * https://jsonapi.org/format/1.1/ ("Compound Documents", "Links", "Pagination", "Error Objects").
+ * JsonApiSpecExamples are not captures: they are written from the examples of https://jsonapi.org/format/1.1/
+ * ("Compound Documents", "Links", "Pagination", "Error Objects"). JsonApiFromApiPlatform are captures of the API Platform demo
+ * (core dev-fix/hydra-subresource-link-operations, 6f89947) with the jsonapi format enabled; the collection is cut to three members.
  */
 class JsonApiFormatTest extends TestCase
 {
     private const string FIXTURES = 'JsonApiSpecExamples/';
+    private const string API_PLATFORM = 'JsonApiFromApiPlatform/';
+    private const string BOOK = '/books/01a23c26-8110-7343-995f-36ef4c988029';
     private const array HOST = ['http://example.com' => 'https://localhost'];
     private const array SERVICE_DESC = ['Link: </openapi.json>; rel="service-desc"'];
 
@@ -156,6 +159,61 @@ class JsonApiFormatTest extends TestCase
         $this->assertSame(['GET', 'POST'], array_keys(self::byMethod($described)));
     }
 
+    public function testApiPlatformEntrypointLinksItsCollections(): void
+    {
+        $described = $this->describeCapture('/', 'entrypoint');
+
+        $this->assertSame([
+            ['rel' => 'book', 'uri' => 'https://localhost/books'],
+            ['rel' => 'bookmark', 'uri' => 'https://localhost/bookmarks'],
+            ['rel' => 'parchment', 'uri' => 'https://localhost/parchments'],
+            ['rel' => 'user', 'uri' => 'https://localhost/users'],
+        ], self::links($described), 'The self link is the URI that was read');
+        $this->assertSame(['GET'], array_keys(self::byMethod($described)));
+    }
+
+    public function testApiPlatformCollectionLinksItsPagesAndEachMemberByItsSelfLink(): void
+    {
+        $described = $this->describeCapture('/books', 'books');
+
+        $this->assertSame([
+            ['rel' => 'self', 'uri' => '/books?page%5Bpage%5D=1'],
+            ['rel' => 'first', 'uri' => '/books?page%5Bpage%5D=1'],
+            ['rel' => 'last', 'uri' => '/books?page%5Bpage%5D=3'],
+            ['rel' => 'next', 'uri' => '/books?page%5Bpage%5D=2'],
+            ['rel' => 'item', 'uri' => '/books/01a23c26-8240-783c-a7fe-37a5744e098c'],
+            ['rel' => 'item', 'uri' => '/books/01a23c26-8257-7ce2-a968-ab71b2973940'],
+            ['rel' => 'item', 'uri' => '/books/01a23c26-826e-7570-acad-e40ff5fe4acf'],
+        ], self::links($described));
+        $this->assertSame('01a23c26-8240-783c-a7fe-37a5744e098c', $described->resource->data[0]->id, 'The id is not a URL: the member link is links.self');
+        $this->assertSame(75, $described->resource->meta->totalItems);
+    }
+
+    public function testApiPlatformCollectionReadByItsFirstPageHasNoSelfLink(): void
+    {
+        $described = $this->describeCapture('/books?page%5Bpage%5D=1', 'books');
+
+        $this->assertNotContains('self', array_column(self::links($described), 'rel'));
+    }
+
+    public function testApiPlatformResourceLinksItsSubresourceAndNoRelationship(): void
+    {
+        $described = $this->describeCapture(self::BOOK, 'book');
+
+        $this->assertSame([['rel' => 'reviews', 'uri' => self::BOOK.'/reviews']], self::links($described), 'The relationship carries identifiers only, no links');
+        $this->assertSame('Hyperion', $described->resource->data->attributes->title);
+        $this->assertSame(['GET'], array_keys(self::byMethod($described)), 'Its Link header names the Hydra documentation, no OpenAPI document');
+        $this->assertSame([], $described->actions);
+    }
+
+    public function testApiPlatformErrorIsAProblemDocumentThisFormatDoesNotRead(): void
+    {
+        $response = self::response('/books/00000000-0000-7000-8000-000000000000', CapturedResponse::mock(self::API_PLATFORM.'missing-book'));
+
+        $this->assertSame(404, $response->getStatusCode());
+        $this->assertFalse($this->format()->supports($response, null), 'application/problem+json, although application/vnd.api+json was asked');
+    }
+
     private function format(?string $document = null): JsonApiFormat
     {
         $resource = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => [
@@ -197,6 +255,16 @@ class JsonApiFormatTest extends TestCase
         $response = self::response($uri, [] === $headers ? $captured : $mock);
         $body = json_decode($response->getContent());
         $format = $this->format($document);
+        $this->assertTrue($format->supports($response, $body));
+
+        return $format->describe($uri, $response, $body);
+    }
+
+    private function describeCapture(string $uri, string $fixture): DescribedResource
+    {
+        $response = self::response($uri, CapturedResponse::mock(self::API_PLATFORM.$fixture));
+        $body = json_decode($response->getContent());
+        $format = $this->format();
         $this->assertTrue($format->supports($response, $body));
 
         return $format->describe($uri, $response, $body);
