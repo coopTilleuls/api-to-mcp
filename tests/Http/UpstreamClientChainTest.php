@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
-final class HydraClientChainTest extends KernelTestCase
+final class UpstreamClientChainTest extends KernelTestCase
 {
     protected function tearDown(): void
     {
@@ -24,7 +24,7 @@ final class HydraClientChainTest extends KernelTestCase
     public function testSameOriginCheckIsTheOutermostDecoratorAndTheCredentialIsAddedBelowIt(): void
     {
         $chain = [];
-        for ($client = self::getContainer()->get('hydra.client'); null !== $client; $client = self::inner($client)) {
+        for ($client = self::getContainer()->get('upstream.client'); null !== $client; $client = self::inner($client)) {
             $chain[] = $client::class;
         }
 
@@ -36,7 +36,7 @@ final class HydraClientChainTest extends KernelTestCase
     {
         $_SERVER['UPSTREAM_CREDENTIALS'] = json_encode(['gw-admin' => 'Bearer upstream-admin']);
         $requests = [];
-        self::getContainer()->set('hydra.client.scoping', new MockHttpClient(static function (string $method, string $url, array $options) use (&$requests): MockResponse {
+        self::getContainer()->set('upstream.client.scoping', new MockHttpClient(static function (string $method, string $url, array $options) use (&$requests): MockResponse {
             $requests[] = $url;
 
             return new MockResponse('{}');
@@ -44,7 +44,7 @@ final class HydraClientChainTest extends KernelTestCase
         self::getContainer()->get(RequestStack::class)->push(Request::create('/mcp', server: ['HTTP_AUTHORIZATION' => 'Bearer gw-admin']));
 
         try {
-            self::getContainer()->get('hydra.client')->request('GET', 'http://169.254.169.254/latest/meta-data');
+            self::getContainer()->get('upstream.client')->request('GET', 'http://169.254.169.254/latest/meta-data');
             $this->fail('The request to another origin must be refused.');
         } catch (TransportExceptionInterface) {
         }

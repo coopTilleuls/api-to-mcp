@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# E2E test for the Hydra MCP Gateway — lazy discovery model
+# E2E test of the gateway in front of a Hydra API — lazy discovery model (MCP_LEGACY_DISCOVERY_MODE=dynamic)
 # Requires: the gateway running on https://127.0.0.1:8000 and the demo API on https://localhost
 set -euo pipefail
 
@@ -30,7 +30,7 @@ session_file_exists() {
   [ -f "var/cache/dev/mcp/$1" ]
 }
 
-echo "=== Hydra MCP Gateway E2E Tests (Lazy Discovery) ==="
+echo "=== Gateway E2E Tests (Hydra upstream, Lazy Discovery) ==="
 echo ""
 
 # 1. Initialize
@@ -56,9 +56,9 @@ echo ""
 echo "[3] read_api_resource (/) - entrypoint (Phase 1: awareness only)"
 ENTRY=$(mcp "$SID" 3 '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"read_api_resource","arguments":{"uri":"/"}}}')
 # docs.jsonld URL should be cached in session, but NO affordances yet
-DOCS_URL=$(session_get "$SID" '.hydra.docs_url // empty')
+DOCS_URL=$(session_get "$SID" '.upstream.docs_url // empty')
 [ -n "$DOCS_URL" ] && ok "docs.jsonld URL cached: $DOCS_URL" || fail "docs.jsonld URL not cached"
-AFFORDANCES_COUNT=$(session_get "$SID" '.hydra.affordances | length // 0')
+AFFORDANCES_COUNT=$(session_get "$SID" '.upstream.affordances | length // 0')
 [ "$AFFORDANCES_COUNT" = "0" ] || [ "$AFFORDANCES_COUNT" = "null" ] && ok "No affordances yet (lazy)" || fail "Affordances created too early ($AFFORDANCES_COUNT)"
 echo ""
 
@@ -73,13 +73,13 @@ echo ""
 echo "[5] read_api_resource (/books) - collection visit (Phase 2: per-class discovery)"
 BOOKS=$(mcp "$SID" 5 '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"read_api_resource","arguments":{"uri":"/books"}}}')
 # Affordances should now exist in session with book-specific tools
-AFFORDANCES_COUNT=$(session_get "$SID" '.hydra.affordances | length')
+AFFORDANCES_COUNT=$(session_get "$SID" '.upstream.affordances | length')
 [ "$AFFORDANCES_COUNT" -ge "1" ] 2>/dev/null && ok "Affordances created at collection visit ($AFFORDANCES_COUNT)" || fail "No affordances after collection visit"
 # docs.jsonld should be cached after first fetch
-DOCS_CACHE=$(session_get "$SID" '.hydra.docs_cache | length')
+DOCS_CACHE=$(session_get "$SID" '.upstream.docs_cache | length')
 [ "$DOCS_CACHE" -ge "1" ] 2>/dev/null && ok "docs.jsonld cached after first fetch" || fail "docs.jsonld not cached"
 # Should have book CRUD tools
-AFFORDANCES=$(session_get "$SID" '.hydra.affordances')
+AFFORDANCES=$(session_get "$SID" '.upstream.affordances')
 assert_contains "$AFFORDANCES" "post_" "POST operation discovered for books (tool name from hydra:title)"
 assert_contains "$AFFORDANCES" "search_" "Search tool discovered from hydra:search"
 echo ""
@@ -94,7 +94,7 @@ echo ""
 
 # 7. Verify create tool has typed input schema (not generic payload)
 echo "[7] create tool input schema"
-session_get "$SID" '.hydra.affordances' | python3 -c "
+session_get "$SID" '.upstream.affordances' | python3 -c "
 import sys, json
 data = json.load(sys.stdin)
 # Find any post_ tool (tool name from hydra:title, e.g. postBook -> post_book)
@@ -114,7 +114,7 @@ echo ""
 # 8. Test a typed dynamic mutation (create via dynamic tool instead of invoke_hydra_operation)
 echo "[8] Typed dynamic mutation"
 # Find the create tool name from affordances
-CREATE_TOOL=$(session_get "$SID" '.hydra.affordances' | python3 -c "
+CREATE_TOOL=$(session_get "$SID" '.upstream.affordances' | python3 -c "
 import sys, json
 data = json.load(sys.stdin)
 creates = [a for a in data if a['name'].startswith('post_')]
@@ -133,14 +133,14 @@ echo ""
 # 9. Persistence
 echo "[9] Persistence"
 session_file_exists "$SID" && ok "Session file persisted" || fail "Session file missing"
-PERSISTED_AFFORDANCES=$(session_get "$SID" '.hydra.affordances')
+PERSISTED_AFFORDANCES=$(session_get "$SID" '.upstream.affordances')
 assert_contains "$PERSISTED_AFFORDANCES" "search_" "search tool in persisted data"
 echo ""
 
 # 10. Visit another collection — discover new tools for that class only
 echo "[10] read_api_resource (/parchments) - second collection (Phase 2 for different class)"
 PARCHMENTS=$(mcp "$SID" 10 '{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"read_api_resource","arguments":{"uri":"/parchments"}}}')
-AFFORDANCES2=$(session_get "$SID" '.hydra.affordances')
+AFFORDANCES2=$(session_get "$SID" '.upstream.affordances')
 assert_contains "$AFFORDANCES2" "parchment" "Parchment tools discovered from second collection"
 echo ""
 

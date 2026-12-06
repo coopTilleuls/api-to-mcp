@@ -11,7 +11,7 @@ REALM=gateway-demo
 ISSUER=$KEYCLOAK/realms/$REALM
 RESOURCE=$GATEWAY/mcp
 TOKEN_ENDPOINT=$ISSUER/protocol/openid-connect/token
-GATEWAY_CLIENT=hydra-gateway
+GATEWAY_CLIENT=mcp-gateway
 UPSTREAM_AUDIENCE=bookshop-api
 
 TMP=$(mktemp -d)

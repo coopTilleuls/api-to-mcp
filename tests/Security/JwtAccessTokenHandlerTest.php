@@ -52,10 +52,10 @@ final class JwtAccessTokenHandlerTest extends TestCase
 
     public function testAValidTokenGivesTheSubjectAndTheClaims(): void
     {
-        $badge = $this->handler()->getUserBadgeFrom(TokenMint::rs256(self::$key, self::claims(['aud' => ['hydra-gateway']])));
+        $badge = $this->handler()->getUserBadgeFrom(TokenMint::rs256(self::$key, self::claims(['aud' => ['mcp-gateway']])));
 
         $this->assertSame('alice', $badge->getUserIdentifier());
-        $this->assertSame(['hydra-gateway'], $badge->getAttributes()['aud']);
+        $this->assertSame(['mcp-gateway'], $badge->getAttributes()['aud']);
         $this->assertSame([self::DISCOVERY, self::JWKS_URI], $this->requested);
     }
 
@@ -370,7 +370,7 @@ final class JwtAccessTokenHandlerTest extends TestCase
      */
     private static function claims(array $claims = []): array
     {
-        return $claims + ['iss' => self::ISSUER, 'sub' => 'alice', 'aud' => 'hydra-gateway', 'iat' => 1000, 'exp' => 2000];
+        return $claims + ['iss' => self::ISSUER, 'sub' => 'alice', 'aud' => 'mcp-gateway', 'iat' => 1000, 'exp' => 2000];
     }
 
     /**

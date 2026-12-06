@@ -43,8 +43,8 @@ final class ToolGroups implements ResetInterface
     private array $classOperations = [];
 
     public function __construct(
-        #[Autowire(service: 'hydra.client')]
-        private readonly HttpClientInterface $hydraClient,
+        #[Autowire(service: 'upstream.client')]
+        private readonly HttpClientInterface $upstreamClient,
         private readonly ApiDocumentation $documentation,
         private readonly Expander $expander,
         private readonly HydraResponseParser $parser,
@@ -197,9 +197,9 @@ final class ToolGroups implements ResetInterface
         }
 
         try {
-            $stored = $this->cache->get('hydra_searches.' . hash('xxh128', $url) . $this->credentials->cacheScope(), function (ItemInterface $item) use ($url, $links): array {
+            $stored = $this->cache->get('collection_searches.' . hash('xxh128', $url) . $this->credentials->cacheScope(), function (ItemInterface $item) use ($url, $links): array {
                 $item->expiresAfter($this->ttl);
-                $collection = json_decode($this->hydraClient->request('GET', $url)->getContent(), false, 512, \JSON_THROW_ON_ERROR);
+                $collection = json_decode($this->upstreamClient->request('GET', $url)->getContent(), false, 512, \JSON_THROW_ON_ERROR);
                 $expanded = $this->expander->expand(clone $collection);
 
                 $searches = [];
@@ -228,7 +228,7 @@ final class ToolGroups implements ResetInterface
         if (null === $this->api) {
             $this->api = false;
             try {
-                $response = $this->hydraClient->request('GET', self::ENTRYPOINT);
+                $response = $this->upstreamClient->request('GET', self::ENTRYPOINT);
                 $entrypoint = json_decode($response->getContent(), false, 512, \JSON_THROW_ON_ERROR);
                 $docs = $this->documentation->forResponse($response);
                 if ($entrypoint instanceof \stdClass && null !== $docs) {

@@ -28,6 +28,7 @@ class Kernel extends BaseKernel implements CompilerPassInterface
             return;
         }
 
+        $this->container->get('app.renamed_variables.boot_check');
         $this->container->get('app.auth_config.boot_check');
         $this->container->get('app.allowed_hosts.boot_check');
         // The check must not freeze the variables it read: services resolve them when they are first built.

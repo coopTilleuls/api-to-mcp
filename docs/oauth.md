@@ -44,7 +44,7 @@ Everything below was run against Keycloak 26.8.2 with `examples/oauth-keycloak` 
 | `OAUTH_TOKEN_ENDPOINT` | no | Token endpoint, when it is not the one of the discovery document. Not tested here. |
 | `OAUTH_INTROSPECTION_ENDPOINT` | no | Introspection endpoint (RFC 7662), when it is not the `introspection_endpoint` of the discovery document. Only with `exchange`; `https` when the issuer is. Not tested against Keycloak, which was run with the discovered one. |
 | `MCP_ALLOWED_HOSTS` | no | Host names, comma separated, without scheme or port, the endpoint may be reached under, besides `localhost`, `127.0.0.1` and `[::1]`. The host of `OAUTH_RESOURCE` is always accepted, so it is only needed for another name (a second domain, an internal one). |
-| `HYDRA_API_BASE_URL` | yes | Your API. Not specific to OAuth. |
+| `UPSTREAM_BASE_URL` | yes | Your API. Not specific to OAuth. |
 
 `UPSTREAM_CREDENTIALS` must stay empty in `oauth` mode. Keep the Symfony profiler off: it would store the exchange request, which holds the
 client secret and the caller's token.
@@ -56,22 +56,22 @@ console; the console itself was not clicked through in this run, the realm was i
 
 1. **A client for your API**, e.g. `bookshop-api`. *Clients → Create client*, Client authentication on, every authentication flow unchecked.
    It never logs anyone in. It exists so that tokens can name the API in `aud`, and your API must accept that audience and no other.
-2. **A client for the gateway**, e.g. `hydra-gateway`. Client authentication on; under *Authentication flow* uncheck everything and check
+2. **A client for the gateway**, e.g. `mcp-gateway`. Client authentication on; under *Authentication flow* uncheck everything and check
    **Standard Token Exchange**. Copy the secret from the *Credentials* tab: these are `OAUTH_CLIENT_ID` and `OAUTH_CLIENT_SECRET`.
    Without the switch Keycloak refuses the exchange (`invalid_request`, "Standard token exchange is not enabled for the requested client").
    Nothing more is needed for the introspection of [Errors](#errors): Keycloak lets a confidential client introspect with its id and secret.
-3. **Let the gateway ask for the API's audience.** On `hydra-gateway`: *Client scopes → hydra-gateway-dedicated → Add mapper → By configuration →
+3. **Let the gateway ask for the API's audience.** On `mcp-gateway`: *Client scopes → mcp-gateway-dedicated → Add mapper → By configuration →
    Audience*, *Included Client Audience* = `bookshop-api`, *Add to access token* on.
    Keycloak only lets the `audience` parameter pick among the audiences the requesting client could get anyway. Without this mapper the exchange
    is refused (`invalid_request`, "Requested audience not available").
-4. **Leave "Full scope allowed" on for the gateway client** (*Client scopes → hydra-gateway-dedicated → Scope*), or grant it the roles your API reads.
+4. **Leave "Full scope allowed" on for the gateway client** (*Client scopes → mcp-gateway-dedicated → Scope*), or grant it the roles your API reads.
    The claims of the exchanged token are computed for the gateway client: with full scope the realm roles of the user are in `realm_access.roles`,
    and that is how the API of the example tells an admin from a user. With it off and no role granted, the exchanged token had no `realm_access` at all.
 5. **A client for MCP clients**, e.g. `mcp-client`. Client authentication off (public), Standard flow only, Valid redirect URIs
    `http://localhost:*` and `http://127.0.0.1:*` for local MCP clients, *Advanced → Proof Key for Code Exchange Code Challenge Method* = `S256`.
 6. **Put the gateway in the audience of its tokens.** On `mcp-client`: *Client scopes → mcp-client-dedicated → Add mapper → By configuration →
-   Audience*, *Included Client Audience* = `hydra-gateway`.
-   Two reasons. The gateway refuses a token that does not name it (`OAUTH_AUDIENCE=hydra-gateway`). And Keycloak refuses an exchange requested by
+   Audience*, *Included Client Audience* = `mcp-gateway`.
+   Two reasons. The gateway refuses a token that does not name it (`OAUTH_AUDIENCE=mcp-gateway`). And Keycloak refuses an exchange requested by
    a client that is not in the `aud` of the subject token (`access_denied`, "Client is not within the token audience").
 7. **Configure the gateway**:
 
@@ -79,15 +79,15 @@ console; the console itself was not clicked through in this run, the realm was i
    GATEWAY_AUTH=oauth
    OAUTH_ISSUER=https://idp.example.com/realms/demo
    OAUTH_RESOURCE=https://gateway.example.com/mcp
-   OAUTH_AUDIENCE=hydra-gateway
+   OAUTH_AUDIENCE=mcp-gateway
    UPSTREAM_AUTH=exchange
-   OAUTH_CLIENT_ID=hydra-gateway
+   OAUTH_CLIENT_ID=mcp-gateway
    OAUTH_CLIENT_SECRET=…
    UPSTREAM_AUDIENCE=bookshop-api
    ```
 
-What the exchanged token looked like: `aud` = `bookshop-api`, `azp` = `hydra-gateway`, same `sub` as the caller's token, `realm_access.roles` of the
-user, a lifetime of its own (300 s, the realm's access token lifespan). The caller's token had `aud` = `hydra-gateway` and `azp` = the client the
+What the exchanged token looked like: `aud` = `bookshop-api`, `azp` = `mcp-gateway`, same `sub` as the caller's token, `realm_access.roles` of the
+user, a lifetime of its own (300 s, the realm's access token lifespan). The caller's token had `aud` = `mcp-gateway` and `azp` = the client the
 user logged in with.
 
 Other things observed on Keycloak 26.8.2:

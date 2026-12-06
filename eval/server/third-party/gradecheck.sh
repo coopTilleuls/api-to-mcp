@@ -28,7 +28,7 @@ state() {
   docker run --rm --network host -v /home/soyuka/hydra-eval:/home/soyuka/hydra-eval hydra-eval-runner node $TP/state.mjs "$@"
 }
 gateway() { # upstream accept openapi-document
-  EVAL_UPSTREAM=$1 UPSTREAM_ACCEPT=$2 OPENAPI_DOCUMENT_URL=$3 HYDRA_LEGACY_DISCOVERY=static $GATEWAY_COMPOSE up -d --wait php 2>&1 | tail -1
+  EVAL_UPSTREAM=$1 UPSTREAM_ACCEPT=$2 OPENAPI_DOCUMENT_URL=$3 MCP_LEGACY_DISCOVERY_MODE=static $GATEWAY_COMPOSE up -d --wait php 2>&1 | tail -1
   $GATEWAY_COMPOSE exec -T php bin/console cache:clear -q < /dev/null
   $GATEWAY_COMPOSE exec -T php bin/console cache:pool:clear cache.app -q < /dev/null
 }
@@ -82,6 +82,6 @@ begin employees && {
 }
 
 for p in orders petstore employees; do $TP/reset.sh $p || failed=1; done
-EVAL_UPSTREAM=http://demo-api UPSTREAM_ACCEPT=application/ld+json OPENAPI_DOCUMENT_URL= HYDRA_LEGACY_DISCOVERY=dynamic $GATEWAY_COMPOSE up -d --wait php >/dev/null 2>&1
+EVAL_UPSTREAM=http://demo-api UPSTREAM_ACCEPT=application/ld+json OPENAPI_DOCUMENT_URL= MCP_LEGACY_DISCOVERY_MODE=dynamic $GATEWAY_COMPOSE up -d --wait php >/dev/null 2>&1
 rm -rf $W
 echo "EXIT $failed"

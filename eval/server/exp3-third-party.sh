@@ -16,12 +16,12 @@ TP=/home/soyuka/hydra-eval/gateway/eval/server/third-party
 
 gateway() { # upstream accept openapi-document
   cp gateway/config/packages/mcp.yaml.note gateway/config/packages/mcp.yaml
-  EVAL_UPSTREAM=$1 UPSTREAM_ACCEPT=$2 OPENAPI_DOCUMENT_URL=$3 HYDRA_LEGACY_DISCOVERY=static $GATEWAY_COMPOSE up -d --wait php 2>&1 | tail -1
+  EVAL_UPSTREAM=$1 UPSTREAM_ACCEPT=$2 OPENAPI_DOCUMENT_URL=$3 MCP_LEGACY_DISCOVERY_MODE=static $GATEWAY_COMPOSE up -d --wait php 2>&1 | tail -1
   $GATEWAY_COMPOSE exec -T php bin/console cache:clear -q < /dev/null
   $GATEWAY_COMPOSE exec -T php bin/console cache:pool:clear cache.app -q < /dev/null
 }
 restore() {
-  EVAL_UPSTREAM=http://demo-api UPSTREAM_ACCEPT=application/ld+json OPENAPI_DOCUMENT_URL= HYDRA_LEGACY_DISCOVERY=dynamic $GATEWAY_COMPOSE up -d --wait php >/dev/null 2>&1
+  EVAL_UPSTREAM=http://demo-api UPSTREAM_ACCEPT=application/ld+json OPENAPI_DOCUMENT_URL= MCP_LEGACY_DISCOVERY_MODE=dynamic $GATEWAY_COMPOSE up -d --wait php >/dev/null 2>&1
 }
 stop() { # exit-code where
   echo "EXIT $1 at $2"; restore; exit $1

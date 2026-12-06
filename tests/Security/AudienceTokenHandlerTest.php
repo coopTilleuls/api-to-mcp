@@ -13,7 +13,7 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 
 final class AudienceTokenHandlerTest extends TestCase
 {
-    private const array ACCEPTED = ['https://gw.example.com/mcp', 'hydra-gateway'];
+    private const array ACCEPTED = ['https://gw.example.com/mcp', 'mcp-gateway'];
 
     #[DataProvider('accepted')]
     public function testATokenIssuedForOneOfTheAcceptedAudiencesPasses(mixed $audience): void
@@ -26,7 +26,7 @@ final class AudienceTokenHandlerTest extends TestCase
      */
     public static function accepted(): iterable
     {
-        yield 'string' => ['hydra-gateway'];
+        yield 'string' => ['mcp-gateway'];
         yield 'list' => [['account', 'https://gw.example.com/mcp']];
     }
 
@@ -46,9 +46,9 @@ final class AudienceTokenHandlerTest extends TestCase
         yield 'a list without us' => [['api-platform', 'account']];
         yield 'none' => [null];
         yield 'empty list' => [[]];
-        yield 'prefix of ours' => ['hydra'];
-        yield 'not a string' => [[['hydra-gateway']]];
-        yield 'other case' => ['Hydra-Gateway'];
+        yield 'prefix of ours' => ['mcp'];
+        yield 'not a string' => [[['mcp-gateway']]];
+        yield 'other case' => ['Mcp-Gateway'];
     }
 
     public function testAnEmptyAcceptedListIsAConfigurationError(): void

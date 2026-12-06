@@ -18,7 +18,7 @@
  *   node eval/run.mjs --condition B            # OpenAPI static condition
  *   node eval/run.mjs --condition C            # Hydra gateway, static two-tool mode
  *   node eval/run.mjs --condition G            # Hydra gateway, MCP groups (OpenCode fork)
- *                                              # (gateway must run with HYDRA_LEGACY_DISCOVERY=static)
+ *                                              # (gateway must run with MCP_LEGACY_DISCOVERY_MODE=static)
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -328,7 +328,7 @@ function preflightGatewayMode(condition) {
   if (condition === 'F') {
     if (toolNames.length < 2 || toolNames.includes('invoke_api_operation')) {
       console.error(`Gateway mode mismatch: condition F needs every typed tool in tools/list (tools: ${toolNames.join(', ') || 'none'}).`);
-      console.error('Fix, from the repo root: HYDRA_LEGACY_DISCOVERY=flat docker compose up -d');
+      console.error('Fix, from the repo root: MCP_LEGACY_DISCOVERY_MODE=flat docker compose up -d');
       process.exit(1);
     }
     console.log(`Gateway mode OK: flat (${toolNames.length} tools)\n`);
@@ -340,7 +340,7 @@ function preflightGatewayMode(condition) {
     const running = isStatic ? 'static' : 'dynamic';
     const wanted = expectStatic ? 'static' : 'dynamic';
     console.error(`Gateway mode mismatch: condition ${condition} needs ${wanted} discovery but the running gateway is ${running} (tools: ${toolNames.join(', ') || 'none'}).`);
-    console.error(`Fix, from the repo root: HYDRA_LEGACY_DISCOVERY=${wanted} docker compose up -d`);
+    console.error(`Fix, from the repo root: MCP_LEGACY_DISCOVERY_MODE=${wanted} docker compose up -d`);
     process.exit(1);
   }
   console.log(`Gateway mode OK: ${expectStatic ? 'static' : 'dynamic'} (tools: ${toolNames.join(', ')})\n`);

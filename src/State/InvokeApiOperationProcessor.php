@@ -28,8 +28,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 final readonly class InvokeApiOperationProcessor implements ProcessorInterface
 {
     public function __construct(
-        #[Autowire(service: 'hydra.client')]
-        private HttpClientInterface $hydraClient,
+        #[Autowire(service: 'upstream.client')]
+        private HttpClientInterface $upstreamClient,
         private ResourceDescriber $describer,
         private LoggerInterface $logger,
         private SchemaValidator $validator = new SchemaValidator(),
@@ -133,11 +133,11 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
             return $rejected;
         }
 
-        $this->logger->info('Invoking Hydra operation', ['uri' => $target, 'method' => $method]);
+        $this->logger->info('Invoking API operation', ['uri' => $target, 'method' => $method]);
 
         try {
             $query = 'GET' === $method ? $payload : array_intersect_key($payload, array_flip($queryParameters));
-            $response = $this->hydraClient->request($method, QueryString::append($target, QueryString::build($query, $queryStyles)), $this->bodyOptions($method, array_diff_key($payload, $query), $encodingType, [] !== $queryParameters));
+            $response = $this->upstreamClient->request($method, QueryString::append($target, QueryString::build($query, $queryStyles)), $this->bodyOptions($method, array_diff_key($payload, $query), $encodingType, [] !== $queryParameters));
             $status = $response->getStatusCode();
             $body = $response->getContent(false);
         } catch (\Throwable $e) {

@@ -7,8 +7,8 @@ framework:
 
     http_client:
         scoped_clients:
-            hydra.client:
-                base_uri: '%env(HYDRA_API_BASE_URL)%'
+            upstream.client:
+                base_uri: '%env(UPSTREAM_BASE_URL)%'
                 verify_peer: '%env(bool:UPSTREAM_TLS_VERIFY)%'
                 verify_host: '%env(bool:UPSTREAM_TLS_VERIFY)%'
 

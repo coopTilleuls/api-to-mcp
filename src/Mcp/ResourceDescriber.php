@@ -31,8 +31,8 @@ final readonly class ResourceDescriber
      * @param iterable<ResourceFormat> $formats
      */
     public function __construct(
-        #[Autowire(service: 'hydra.client')]
-        private HttpClientInterface $hydraClient,
+        #[Autowire(service: 'upstream.client')]
+        private HttpClientInterface $upstreamClient,
         #[AutowireIterator(ResourceFormat::class)]
         private iterable $formats,
     ) {
@@ -40,7 +40,7 @@ final readonly class ResourceDescriber
 
     public function describe(string $uri): DescribedResource
     {
-        $response = $this->hydraClient->request('GET', $uri);
+        $response = $this->upstreamClient->request('GET', $uri);
         $content = $response->getContent(false);
 
         $body = null;

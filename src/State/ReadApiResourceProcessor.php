@@ -6,7 +6,7 @@ namespace App\State;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
-use App\ApiResource\ReadHydraResource;
+use App\ApiResource\ReadApiResource;
 use App\JsonLd\Expander;
 use App\JsonLd\JsonLdDocument;
 use App\JsonLd\Vocab;
@@ -29,12 +29,12 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
- * @implements ProcessorInterface<ReadHydraResource, CallToolResult>
+ * @implements ProcessorInterface<ReadApiResource, CallToolResult>
  */
-final class ReadHydraResourceProcessor implements ProcessorInterface
+final class ReadApiResourceProcessor implements ProcessorInterface
 {
     public function __construct(
-        private readonly HttpClientInterface $hydraClient,
+        private readonly HttpClientInterface $upstreamClient,
         private readonly Expander $expander,
         private readonly HydraResponseParser $parser,
         private readonly DynamicToolRegistry $dynamicToolRegistry,
@@ -49,7 +49,7 @@ final class ReadHydraResourceProcessor implements ProcessorInterface
     {
         $session = $context['mcp_session'];
         $uri = $data->uri;
-        $this->logger->info('Navigating to Hydra resource', ['uri' => $uri]);
+        $this->logger->info('Reading API resource', ['uri' => $uri]);
 
         $mode = $this->modeResolver->current();
         if (DiscoveryMode::Static === $mode) {
@@ -57,11 +57,11 @@ final class ReadHydraResourceProcessor implements ProcessorInterface
         }
 
         try {
-            $response = $this->hydraClient->request('GET', $uri);
+            $response = $this->upstreamClient->request('GET', $uri);
             $content = $response->getContent();
             $compactJsonLd = json_decode($content, false, 512, \JSON_THROW_ON_ERROR);
         } catch (\Throwable $e) {
-            $this->logger->error('Failed to fetch Hydra resource', ['uri' => $uri, 'error' => $e->getMessage()]);
+            $this->logger->error('Failed to fetch API resource', ['uri' => $uri, 'error' => $e->getMessage()]);
 
             return CallToolResult::error([
                 new TextContent("Error fetching {$uri}: {$e->getMessage()}"),
@@ -125,7 +125,7 @@ final class ReadHydraResourceProcessor implements ProcessorInterface
         try {
             $described = $this->describer->describe($uri)->toArray();
         } catch (\Throwable $e) {
-            $this->logger->error('Failed to fetch Hydra resource', ['uri' => $uri, 'error' => $e->getMessage()]);
+            $this->logger->error('Failed to fetch API resource', ['uri' => $uri, 'error' => $e->getMessage()]);
 
             $status = $e instanceof ClientExceptionInterface ? "HTTP {$e->getCode()} from the API: " : '';
 
@@ -206,7 +206,7 @@ final class ReadHydraResourceProcessor implements ProcessorInterface
         }
 
         try {
-            $compact = json_decode($this->hydraClient->request('GET', $entrypoint)->getContent(), false, 512, \JSON_THROW_ON_ERROR);
+            $compact = json_decode($this->upstreamClient->request('GET', $entrypoint)->getContent(), false, 512, \JSON_THROW_ON_ERROR);
         } catch (\Throwable $e) {
             $this->logger->warning('Failed to fetch the entrypoint', ['url' => $entrypoint, 'error' => $e->getMessage()]);
 
@@ -245,7 +245,7 @@ final class ReadHydraResourceProcessor implements ProcessorInterface
         $this->logger->info('Fetching API documentation for collection discovery', ['url' => $docsUrl]);
 
         try {
-            $docsResponse = $this->hydraClient->request('GET', $docsUrl, [
+            $docsResponse = $this->upstreamClient->request('GET', $docsUrl, [
                 'headers' => ['Accept' => 'application/ld+json'],
             ]);
             $docsCompact = json_decode($docsResponse->getContent(), false, 512, \JSON_THROW_ON_ERROR);

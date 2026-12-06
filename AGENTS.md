@@ -4,7 +4,7 @@ This file provides guidance to coding agents when working with code in this repo
 
 ## What This Is
 
-A dynamic MCP (Model Context Protocol) gateway that bridges Hydra/HATEOAS APIs with MCP clients. It exposes one static tool (`read_api_resource`) and dynamically discovers additional tools at runtime by parsing Hydra hypermedia controls (JSON-LD).
+An MCP (Model Context Protocol) gateway in front of one HTTP API. It projects the API's own self-description (Hydra/JSON-LD, HAL-FORMS, HAL, OpenAPI, JSON:API) into two stateless tools, `read_api_resource` and `invoke_api_operation` (static mode, see "Static Mode" below). The legacy dynamic mode described first only reads Hydra: one static tool (`read_api_resource`), and more tools discovered at runtime by parsing Hydra hypermedia controls (JSON-LD).
 
 ## Commands
 
@@ -26,7 +26,8 @@ bash tests/e2e.sh                               # E2E tests (requires gateway on
 The E2E tests (`tests/e2e.sh`) are the primary integration tests — they exercise the full 3-phase discovery model over HTTP using curl against a running gateway + upstream Hydra API.
 
 ### Environment
-- `HYDRA_API_BASE_URL` — upstream Hydra API base URL (default: `https://localhost`)
+- `UPSTREAM_BASE_URL` — base URL of the upstream API (default: `https://localhost`)
+- `MCP_LEGACY_DISCOVERY_MODE` — discovery mode for clients older than MCP 2026-07-28: `dynamic` (default), `static`, `groups`, `flat`
 - MCP endpoint: `POST /mcp` (HTTP transport) or stdio
 
 ## Architecture
@@ -60,11 +61,11 @@ After registering new tools, `Fiber::suspend()` sends a `ToolListChangedNotifica
 
 ### Static Mode (MCP 2026-07-28)
 
-2026-07-28 forbids a per-connection tool list and removes sessions, so those requests get a fixed `tools/list`: `read_api_resource` and `invoke_api_operation`. `ResourceDescriber` returns the resource with its `operations` (class-level from `docs.jsonld`, replaced by inline `hydra:operation` when present, `hydra:search` as `GET`) and, for collections, `memberOperations`. `InvokeApiOperationProcessor` re-describes the target URI, validates the payload against the operation schema, then calls upstream. `docs.jsonld` is cached app-wide by URL (`ApiDocumentation`). `DiscoveryModeResolver` picks the mode: static for 2026-07-28, `HYDRA_LEGACY_DISCOVERY` (`dynamic` default) for older clients.
+2026-07-28 forbids a per-connection tool list and removes sessions, so those requests get a fixed `tools/list`: `read_api_resource` and `invoke_api_operation`. `ResourceDescriber` returns the resource with its `operations` (class-level from `docs.jsonld`, replaced by inline `hydra:operation` when present, `hydra:search` as `GET`) and, for collections, `memberOperations`. `InvokeApiOperationProcessor` re-describes the target URI, validates the payload against the operation schema, then calls upstream. `docs.jsonld` is cached app-wide by URL (`ApiDocumentation`). `DiscoveryModeResolver` picks the mode: static for 2026-07-28, `MCP_LEGACY_DISCOVERY_MODE` (`dynamic` default) for older clients.
 
 ### Request Flow
 
-1. MCP client calls `read_api_resource(uri)` → `ReadHydraResourceProcessor`
+1. MCP client calls `read_api_resource(uri)` → `ReadApiResourceProcessor`
 2. Processor fetches the upstream Hydra resource, expands JSON-LD via `Expander`
 3. `HydraResponseParser` extracts affordances based on response type (entrypoint/collection/resource)
 4. `DynamicToolRegistry` registers new tools in the MCP `RegistryInterface` with handler string `DynamicToolRegistry::HANDLER`
@@ -72,7 +73,7 @@ After registering new tools, `Fiber::suspend()` sends a `ToolListChangedNotifica
 
 ### Key Components
 
-- **`ReadHydraResourceProcessor`** — The only static tool's processor. Orchestrates discovery phases.
+- **`ReadApiResourceProcessor`** — The only static tool's processor. Orchestrates discovery phases.
 - **`HydraResponseParser`** — Stateless parser extracting affordances from expanded JSON-LD. Handles `hydra:search`, `hydra:operation`, and `hydra:supportedClass` operations from `docs.jsonld`.
 - **`DynamicToolRegistry`** — Registers `StoredAffordance` as MCP tools. Uses a plain string handler constant — never container-resolved.
 - **`DynamicToolRequestHandler`** — `RequestHandlerInterface` that intercepts dynamic tool calls. Resolves the target (see Tool Binding), then routes `search` → GET with query params, `operation` → HTTP method with JSON-LD body.
@@ -84,8 +85,8 @@ After registering new tools, `Fiber::suspend()` sends a `ToolListChangedNotifica
 
 - `RestoringRegistryDecorator` is excluded from auto-registration in `services.yaml` and manually wired as a decorator of `mcp.registry` with `decoration_priority: 10`
 - The MCP registry is shared by every request a FrankenPHP worker serves. `DynamicToolRegistry`, `RestoringRegistryDecorator` and `AffordanceStore` implement `ResetInterface`: dynamic tools are unregistered and caches cleared between requests, then restored from the current session only. Without it a new session inherits tools (with stale URIs) discovered by others. Covered by `testDynamicToolsDoNotLeakAcrossSessionsInWorkerMode` (`disableReboot()` mimics the worker).
-- `hydra.client` is a scoped Symfony HTTP client configured in `config/packages/framework.yaml` with `base_uri` from `HYDRA_API_BASE_URL`
-- `hydra.client` is decorated by `App\Http\SameOriginHttpClient`, which throws a `TransportException` before any request when the URL resolves to another scheme, host or port than `HYDRA_API_BASE_URL` (ScopingHttpClient lets absolute URLs through). Every consumer gets it; tests replacing `hydra.client` in the container bypass it, so mock `hydra.client.uri_template` (the decorated service) to keep the guard.
+- `upstream.client` is a scoped Symfony HTTP client configured in `config/packages/framework.yaml` with `base_uri` from `UPSTREAM_BASE_URL`
+- `upstream.client` is decorated by `App\Http\SameOriginHttpClient`, which throws a `TransportException` before any request when the URL resolves to another scheme, host or port than `UPSTREAM_BASE_URL` (ScopingHttpClient lets absolute URLs through). Every consumer gets it; tests replacing `upstream.client` in the container bypass it, so mock `upstream.client.uri_template` (the decorated service) to keep the guard.
 - MCP config in `config/packages/mcp.yaml`: HTTP+stdio transports, file-based sessions in `%kernel.cache_dir%/mcp`
 
 ## Stack

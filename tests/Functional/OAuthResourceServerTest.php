@@ -23,7 +23,7 @@ final class OAuthResourceServerTest extends WebTestCase
     private const string RESOURCE = 'https://gw.example.com/mcp';
     private const string CHALLENGE = 'Bearer resource_metadata="https://gw.example.com/.well-known/oauth-protected-resource/mcp"';
     private const string INVALID_TOKEN = 'Bearer error="invalid_token", resource_metadata="https://gw.example.com/.well-known/oauth-protected-resource/mcp"';
-    private const array ENVIRONMENT = ['GATEWAY_AUTH' => 'oauth', 'OAUTH_ISSUER' => self::ISSUER, 'OAUTH_RESOURCE' => self::RESOURCE, 'OAUTH_AUDIENCE' => self::RESOURCE . ',hydra-gateway', 'UPSTREAM_AUTH' => 'none'];
+    private const array ENVIRONMENT = ['GATEWAY_AUTH' => 'oauth', 'OAUTH_ISSUER' => self::ISSUER, 'OAUTH_RESOURCE' => self::RESOURCE, 'OAUTH_AUDIENCE' => self::RESOURCE . ',mcp-gateway', 'UPSTREAM_AUTH' => 'none'];
     private const array READ_BOOK = ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books/1']];
 
     private static JWK $key;
@@ -56,7 +56,7 @@ final class OAuthResourceServerTest extends WebTestCase
         $this->browser = self::createClient();
         $this->browser->disableReboot();
         self::getContainer()->get('cache.app')->clear();
-        self::getContainer()->set('hydra.client.scoping', $this->upstream());
+        self::getContainer()->set('upstream.client.scoping', $this->upstream());
         self::getContainer()->set('oauth.identity_provider.client', new MockHttpClient(function (string $method, string $url): JsonMockResponse {
             $this->identityProviderRequests[] = $url;
             if ($this->identityProviderDown) {
@@ -464,7 +464,7 @@ final class OAuthResourceServerTest extends WebTestCase
      */
     private static function claims(array $claims = []): array
     {
-        return $claims + ['iss' => self::ISSUER, 'sub' => 'alice', 'aud' => 'hydra-gateway', 'iat' => time() - 10, 'exp' => time() + 300];
+        return $claims + ['iss' => self::ISSUER, 'sub' => 'alice', 'aud' => 'mcp-gateway', 'iat' => time() - 10, 'exp' => time() + 300];
     }
 
     /**

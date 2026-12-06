@@ -36,7 +36,7 @@ final class TokenExchangeClientTest extends TestCase
         $this->assertSame(0, $this->requests[0]['options']['max_redirects']);
         $this->assertContains('Content-Type: application/x-www-form-urlencoded', $this->requests[0]['headers']);
         $this->assertContains('Accept: application/json', $this->requests[0]['headers']);
-        $this->assertContains('Authorization: Basic ' . base64_encode('hydra-gateway:' . urlencode(self::SECRET)), $this->requests[0]['headers']);
+        $this->assertContains('Authorization: Basic ' . base64_encode('mcp-gateway:' . urlencode(self::SECRET)), $this->requests[0]['headers']);
 
         parse_str($this->requests[0]['body'], $form);
         $this->assertSame([
@@ -68,7 +68,7 @@ final class TokenExchangeClientTest extends TestCase
             ++$resolved;
 
             return self::ENDPOINT;
-        }, 'hydra-gateway', self::SECRET);
+        }, 'mcp-gateway', self::SECRET);
         $this->assertSame(0, $resolved);
 
         $client->exchange(self::SUBJECT, audience: 'api-platform');
@@ -202,7 +202,7 @@ final class TokenExchangeClientTest extends TestCase
 
     public function testAnEndpointThatCannotBeResolvedIsNotASubjectTokenFailure(): void
     {
-        $client = new TokenExchangeClient($this->http(new JsonMockResponse(self::ISSUED)), static fn () => throw new TransportException('down'), 'hydra-gateway', self::SECRET);
+        $client = new TokenExchangeClient($this->http(new JsonMockResponse(self::ISSUED)), static fn () => throw new TransportException('down'), 'mcp-gateway', self::SECRET);
 
         try {
             $client->exchange(self::SUBJECT, audience: 'api-platform');
@@ -227,13 +227,13 @@ final class TokenExchangeClientTest extends TestCase
             $this->assertStringNotContainsString(self::SUBJECT, $text);
             $this->assertStringNotContainsString(self::SECRET, $text);
             $this->assertStringNotContainsString(urlencode(self::SECRET), $text);
-            $this->assertStringNotContainsString(base64_encode('hydra-gateway:' . urlencode(self::SECRET)), $text);
+            $this->assertStringNotContainsString(base64_encode('mcp-gateway:' . urlencode(self::SECRET)), $text);
         }
     }
 
     private function client(MockResponse $response): TokenExchangeClient
     {
-        return new TokenExchangeClient($this->http($response), self::ENDPOINT, 'hydra-gateway', self::SECRET);
+        return new TokenExchangeClient($this->http($response), self::ENDPOINT, 'mcp-gateway', self::SECRET);
     }
 
     private function http(MockResponse $response): MockHttpClient

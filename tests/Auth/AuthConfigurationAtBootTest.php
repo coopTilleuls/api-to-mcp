@@ -42,13 +42,13 @@ final class AuthConfigurationAtBootTest extends KernelTestCase
         $_SERVER['GATEWAY_AUTH'] = 'oauth';
         $_SERVER['OAUTH_ISSUER'] = 'https://idp.example.com/realms/demo';
         $_SERVER['OAUTH_RESOURCE'] = 'https://gw.example.com/mcp';
-        $_SERVER['OAUTH_AUDIENCE'] = 'hydra-gateway,account';
+        $_SERVER['OAUTH_AUDIENCE'] = 'mcp-gateway,account';
         $_SERVER['UPSTREAM_AUTH'] = 'none';
 
         $config = self::getContainer()->get(GatewayAuthConfig::class);
 
         $this->assertSame(AuthMode::OAuth, $config->mode);
-        $this->assertSame(['hydra-gateway', 'account'], $config->audiences);
+        $this->assertSame(['mcp-gateway', 'account'], $config->audiences);
         $this->assertSame(['RS256', 'ES256'], $config->algorithms);
     }
 
@@ -70,7 +70,7 @@ final class AuthConfigurationAtBootTest extends KernelTestCase
         $_SERVER['OAUTH_ISSUER'] = 'https://idp.example.com/realms/demo';
         $_SERVER['OAUTH_RESOURCE'] = 'https://gw.example.com/mcp';
         $_SERVER['UPSTREAM_AUTH'] = 'exchange';
-        $_SERVER['OAUTH_CLIENT_ID'] = 'hydra-gateway';
+        $_SERVER['OAUTH_CLIENT_ID'] = 'mcp-gateway';
         $_SERVER['OAUTH_CLIENT_SECRET'] = 's3cr3t-value';
         $_SERVER['UPSTREAM_AUDIENCE'] = 'api-platform';
         $_SERVER['UPSTREAM_SCOPE'] = 'books:read';
@@ -79,7 +79,7 @@ final class AuthConfigurationAtBootTest extends KernelTestCase
         $config = self::getContainer()->get(GatewayAuthConfig::class);
 
         $this->assertSame(UpstreamAuthMode::Exchange, $config->upstream);
-        $this->assertSame('hydra-gateway', $config->exchange()->clientId);
+        $this->assertSame('mcp-gateway', $config->exchange()->clientId);
         $this->assertSame('api-platform', $config->exchange()->audience);
         $this->assertSame('books:read', $config->exchange()->scope);
         $this->assertNull($config->exchange()->tokenEndpoint);
@@ -92,7 +92,7 @@ final class AuthConfigurationAtBootTest extends KernelTestCase
         $_SERVER['OAUTH_ISSUER'] = 'https://idp.example.com/realms/demo';
         $_SERVER['OAUTH_RESOURCE'] = 'https://gw.example.com/mcp';
         $_SERVER['UPSTREAM_AUTH'] = 'exchange';
-        $_SERVER['OAUTH_CLIENT_ID'] = 'hydra-gateway';
+        $_SERVER['OAUTH_CLIENT_ID'] = 'mcp-gateway';
         $_SERVER['UPSTREAM_AUDIENCE'] = 'api-platform';
 
         $this->expectException(InvalidAuthConfiguration::class);

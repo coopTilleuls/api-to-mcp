@@ -53,7 +53,7 @@ restore() {
   unset UPSTREAM_CREDENTIALS EVAL_AUTH_TOKENS
   cp gateway/config/packages/mcp.yaml.note gateway/config/packages/mcp.yaml
   EVAL_EXTRA_RESOURCES=0 EVAL_ADVERTISE_ALL_ACTIONS=0 EVAL_EXPLAIN_UNAVAILABLE_ACTIONS=0 EVAL_GATE_DELETE=0 EVAL_OPERATIONS_AS_ACTIONS=0 $DEMO_COMPOSE up -d php >/dev/null 2>&1
-  HYDRA_LEGACY_DISCOVERY=dynamic $GATEWAY_COMPOSE up -d --wait php >/dev/null 2>&1
+  MCP_LEGACY_DISCOVERY_MODE=dynamic $GATEWAY_COMPOSE up -d --wait php >/dev/null 2>&1
 }
 run() { # arm caller-token task model
   docker run --rm --network host --env-file ~/hydra-eval/openrouter.env -e EVAL_EXTRA_RESOURCES=0 -e EVAL_RESULTS_DIR=$R/$1 -e EVAL_CALLER_TOKEN=$2 \
@@ -65,7 +65,7 @@ run() { # arm caller-token task model
 
 HALFORMS='application/prs.hal-forms+json, application/hal+json;q=0.9'
 gateway() { # upstream Accept
-  UPSTREAM_ACCEPT=${1:-application/ld+json} HYDRA_LEGACY_DISCOVERY=static $GATEWAY_COMPOSE up -d --wait php 2>&1 | tail -1
+  UPSTREAM_ACCEPT=${1:-application/ld+json} MCP_LEGACY_DISCOVERY_MODE=static $GATEWAY_COMPOSE up -d --wait php 2>&1 | tail -1
 }
 cp gateway/config/packages/mcp.yaml.note gateway/config/packages/mcp.yaml
 for arm in $ARMS; do

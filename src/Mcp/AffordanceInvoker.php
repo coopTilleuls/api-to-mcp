@@ -13,8 +13,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 final readonly class AffordanceInvoker
 {
     public function __construct(
-        #[Autowire(service: 'hydra.client')]
-        private HttpClientInterface $hydraClient,
+        #[Autowire(service: 'upstream.client')]
+        private HttpClientInterface $upstreamClient,
     ) {
     }
 
@@ -42,7 +42,7 @@ final readonly class AffordanceInvoker
             }
         }
 
-        return $this->hydraClient->request('GET', $this->target($config, $arguments), [
+        return $this->upstreamClient->request('GET', $this->target($config, $arguments), [
             'query' => $query,
         ])->getContent();
     }
@@ -71,7 +71,7 @@ final readonly class AffordanceInvoker
             }
         }
 
-        return $this->hydraClient->request($config->method, $target, $options)->getContent();
+        return $this->upstreamClient->request($config->method, $target, $options)->getContent();
     }
 
     /**
@@ -107,7 +107,7 @@ final readonly class AffordanceInvoker
 
     private function followLink(string $parent, string $link): string
     {
-        $representation = json_decode($this->hydraClient->request('GET', $parent)->getContent(), false, 512, \JSON_THROW_ON_ERROR);
+        $representation = json_decode($this->upstreamClient->request('GET', $parent)->getContent(), false, 512, \JSON_THROW_ON_ERROR);
         $target = $representation->{$link} ?? null;
         if ($target instanceof \stdClass) {
             $target = $target->{'@id'} ?? null;

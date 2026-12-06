@@ -23,8 +23,8 @@ throwaway values, Keycloak runs in `start-dev` mode over plain HTTP with an in-m
 
 | Client | Kind | Why |
 | --- | --- | --- |
-| `mcp-client` | public, authorization code with PKCE S256, redirect URIs `http://localhost:*` and `http://127.0.0.1:*` | what an MCP client logs in with. An audience mapper puts `hydra-gateway` in the `aud` of its tokens. |
-| `hydra-gateway` | confidential, secret `example-gateway-secret`, no login flow, "Standard token exchange" enabled | the gateway at the token endpoint and at the introspection endpoint. An audience mapper makes `bookshop-api` an audience it may ask for. |
+| `mcp-client` | public, authorization code with PKCE S256, redirect URIs `http://localhost:*` and `http://127.0.0.1:*` | what an MCP client logs in with. An audience mapper puts `mcp-gateway` in the `aud` of its tokens. |
+| `mcp-gateway` | confidential, secret `example-gateway-secret`, no login flow, "Standard token exchange" enabled | the gateway at the token endpoint and at the introspection endpoint. An audience mapper makes `bookshop-api` an audience it may ask for. |
 | `bookshop-api` | no flow at all | the name of the upstream API: the audience of exchanged tokens. |
 | `check-cli` | **test only**: public, password grant | lets `check.sh` get user tokens for the gateway without a browser. Same audience mapper as `mcp-client`. |
 | `check-cli-upstream` | **test only**: public, password grant | lets `check.sh` get a token for `bookshop-api` and not for the gateway, to see the gateway refuse it. |
@@ -35,7 +35,7 @@ Users: `alice` / `alice` (realm roles `admin`, `user`) and `bob` / `bob` (realm 
 
 The gateway client keeps "Full scope allowed", so the realm roles of the user are in the exchanged token (`realm_access.roles`), where the upstream reads them.
 
-Nothing in the realm is there for token introspection: Keycloak 26.8.2 lets any confidential client introspect with its id and secret, and `hydra-gateway`
+Nothing in the realm is there for token introspection: Keycloak 26.8.2 lets any confidential client introspect with its id and secret, and `mcp-gateway`
 is one. It answered `{"active": false}` for a token whose session was logged out, for a tampered one, and for a token that does not name the
 introspecting client in `aud`; a public client is refused (HTTP 403, "Client not allowed."), a wrong secret too (HTTP 401).
 
@@ -76,14 +76,14 @@ With real host names and TLS none of this is needed: give Keycloak its public UR
 1. `POST /mcp` without a token: 401, `WWW-Authenticate: Bearer resource_metadata="…"`, and the metadata document names the realm and the resource.
 2. `alice` and `bob` read `/books/1` through the gateway (`read_api_resource`) and get different `actions`.
 3. `alice` publishes (`invoke_api_operation`); `bob` is refused.
-4. A token whose audience is `bookshop-api` and not `hydra-gateway` is refused by the gateway with 401.
-5. The upstream log only holds tokens with `azp` = `hydra-gateway` and `aud` = `bookshop-api`; the SHA-256 of each inbound token is absent from it.
+4. A token whose audience is `bookshop-api` and not `mcp-gateway` is refused by the gateway with 401.
+5. The upstream log only holds tokens with `azp` = `mcp-gateway` and `aud` = `bookshop-api`; the SHA-256 of each inbound token is absent from it.
 6. The upstream refuses a gateway token sent to it directly, and answers 403 to a publication by `bob` with a properly exchanged token.
 7. A token with a broken signature, and one with an edited payload: 401.
 8. Keycloak stopped: 503 for a token that still has to be exchanged, no challenge; the gateway recovers when Keycloak is back.
 9. A token whose Keycloak session was logged out, not yet expired: 401 with the `invalid_token` challenge. Keycloak refuses its exchange with
    `invalid_request`; the gateway introspects the token, which Keycloak reports inactive.
-10. "Standard token exchange" switched off on `hydra-gateway` through the admin API (`admin` / `admin`), then on again: Keycloak refuses the
+10. "Standard token exchange" switched off on `mcp-gateway` through the admin API (`admin` / `admin`), then on again: Keycloak refuses the
     exchange with the same `invalid_request`, the token is active, the answer is 503 without a challenge. The same token is served once the switch is back.
 
 Step 8 also expects a caller whose exchanged token is cached to be served while Keycloak is down. That cache is per FrankenPHP worker; the check passes
@@ -142,7 +142,7 @@ A client that registers itself is refused by Keycloak 26.8.2 as imported here:
   "Policy 'Trusted Hosts' rejected request to client-registration service. Details: Host not trusted." Changed through the admin API on the running stack, not in
   `realm.json`, it worked end to end with two changes. First the "Trusted Hosts" policy of anonymous registration: "Host Sending Client Registration
   Request Must Match" off (the request reaches Keycloak from the address of the Docker bridge) and `localhost`, `127.0.0.1`, `github.com` as
-  trusted hosts (the redirect URI and the `client_uri` the Inspector declares). Then a client scope carrying the `hydra-gateway` audience mapper,
+  trusted hosts (the redirect URI and the `client_uri` the Inspector declares). Then a client scope carrying the `mcp-gateway` audience mapper,
   made a realm default: without it the registered client gets a token without the gateway audience, and the gateway answers 401 `invalid_token`.
   Keycloak then asks the user for consent on each new client. This is not in `realm.json`: it lets anyone who reaches Keycloak register a client.
 - Client ID Metadata Documents: the metadata of the realm does not announce `client_id_metadata_document_supported`, and a URL as `client_id`
@@ -150,7 +150,7 @@ A client that registers itself is refused by Keycloak 26.8.2 as imported here:
   `client-id-metadata-document` executor is still needed. Not tried further: Keycloak must fetch the document from an HTTPS URL.
 
 Keycloak ignores the `resource` parameter: the audience comes from the mapper of `mcp-client`, whatever `resource` says, another host included.
-With `KC_FEATURES=resource-indicators` (experimental) and the attribute `resource_url` on the `hydra-gateway` client, the token carries
+With `KC_FEATURES=resource-indicators` (experimental) and the attribute `resource_url` on the `mcp-gateway` client, the token carries
 `aud: http://localhost:28481/mcp` and another `resource` is refused with `invalid_target`, but Keycloak then refuses the token exchange and the
 introspection of the gateway ("Client is not within the token audience"). The example keeps the feature off.
 

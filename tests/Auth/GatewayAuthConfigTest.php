@@ -15,7 +15,7 @@ final class GatewayAuthConfigTest extends TestCase
 {
     private const array TABLE = ['gw-admin' => 'Bearer upstream-admin'];
     private const array OAUTH = ['mode' => 'oauth', 'issuer' => 'https://idp.example.com/realms/demo', 'resource' => 'https://gw.example.com/mcp', 'upstreamAuth' => 'none'];
-    private const array EXCHANGE = [...self::OAUTH, 'upstreamAuth' => 'exchange', 'clientId' => 'hydra-gateway', 'clientSecret' => 's3cr3t-value', 'upstreamAudience' => 'api-platform'];
+    private const array EXCHANGE = [...self::OAUTH, 'upstreamAuth' => 'exchange', 'clientId' => 'mcp-gateway', 'clientSecret' => 's3cr3t-value', 'upstreamAudience' => 'api-platform'];
 
     public function testNothingConfiguredMeansNoAuthentication(): void
     {
@@ -42,9 +42,9 @@ final class GatewayAuthConfigTest extends TestCase
 
     public function testOAuthAudiencesAlgorithmsAndRequiredClaimsAreConfigurable(): void
     {
-        $config = self::config(...self::OAUTH, audiences: [' hydra-gateway ', '', 'account'], algorithms: ['PS256'], requiredClaims: ['tokenType' => 'access-token']);
+        $config = self::config(...self::OAUTH, audiences: [' mcp-gateway ', '', 'account'], algorithms: ['PS256'], requiredClaims: ['tokenType' => 'access-token']);
 
-        $this->assertSame(['hydra-gateway', 'account'], $config->audiences);
+        $this->assertSame(['mcp-gateway', 'account'], $config->audiences);
         $this->assertSame(['PS256'], $config->algorithms);
         $this->assertSame(['tokenType' => 'access-token'], $config->requiredClaims);
     }
@@ -62,7 +62,7 @@ final class GatewayAuthConfigTest extends TestCase
         $config = self::config(...self::EXCHANGE);
 
         $this->assertSame(UpstreamAuthMode::Exchange, $config->upstream);
-        $this->assertSame('hydra-gateway', $config->exchange()->clientId);
+        $this->assertSame('mcp-gateway', $config->exchange()->clientId);
         $this->assertSame('s3cr3t-value', $config->exchange()->clientSecret);
         $this->assertSame('api-platform', $config->exchange()->audience);
         $this->assertNull($config->exchange()->resource);
@@ -138,7 +138,7 @@ final class GatewayAuthConfigTest extends TestCase
         yield 'oauth without an upstream mode' => [[...self::OAUTH, 'upstreamAuth' => ''], '"none" sends no credential upstream; "exchange" needs OAUTH_CLIENT_ID, OAUTH_CLIENT_SECRET and UPSTREAM_AUDIENCE or UPSTREAM_RESOURCE'];
         yield 'unknown upstream mode' => [[...self::OAUTH, 'upstreamAuth' => 'passthrough'], 'UPSTREAM_AUTH must be one of none, exchange'];
         yield 'static upstream mode named' => [['staticCredentials' => self::TABLE, 'upstreamAuth' => 'static'], 'UPSTREAM_AUTH must be one of none, exchange'];
-        yield 'exchange without oauth' => [['upstreamAuth' => 'exchange', 'clientId' => 'hydra-gateway', 'clientSecret' => 's3cr3t-value', 'upstreamAudience' => 'api-platform'], 'set GATEWAY_AUTH=oauth'];
+        yield 'exchange without oauth' => [['upstreamAuth' => 'exchange', 'clientId' => 'mcp-gateway', 'clientSecret' => 's3cr3t-value', 'upstreamAudience' => 'api-platform'], 'set GATEWAY_AUTH=oauth'];
         yield 'exchange in static mode' => [['staticCredentials' => self::TABLE, 'upstreamAuth' => 'exchange', 'clientSecret' => 's3cr3t-value'], 'set GATEWAY_AUTH=oauth'];
         yield 'no upstream credential in static mode' => [['staticCredentials' => self::TABLE, 'upstreamAuth' => 'none'], 'remove UPSTREAM_AUTH'];
         yield 'exchange without a client id' => [[...self::EXCHANGE, 'clientId' => ''], 'set OAUTH_CLIENT_ID'];

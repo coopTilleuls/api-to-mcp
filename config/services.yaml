@@ -39,7 +39,7 @@ parameters:
     # traded at OAUTH_ISSUER for one the upstream API accepts, RFC 8693). The caller's own token is never sent upstream. Keycloak: exchange.
     env(UPSTREAM_AUTH): ''
     # exchange. The client the gateway authenticates as at the token endpoint. Keycloak: a confidential client with "Standard token exchange"
-    # enabled, e.g. hydra-gateway; the tokens of MCP clients must name it in "aud" (audience mapper), so it is usually also in OAUTH_AUDIENCE.
+    # enabled, e.g. mcp-gateway; the tokens of MCP clients must name it in "aud" (audience mapper), so it is usually also in OAUTH_AUDIENCE.
     env(OAUTH_CLIENT_ID): ''
     # exchange. Secret of that client, sent as HTTP Basic to the token endpoint only. Keycloak: the "Credentials" tab of the client.
     env(OAUTH_CLIENT_SECRET): ''
@@ -91,7 +91,7 @@ services:
 
     App\Http\UpstreamAuthorization: '@App\Auth\ModeUpstreamAuthorization'
 
-    # Discovery document and keys of the authorization server, and its token and introspection endpoints for the exchange. Never hydra.client: the identity provider may share the upstream's
+    # Discovery document and keys of the authorization server, and its token and introspection endpoints for the exchange. Never upstream.client: the identity provider may share the upstream's
     # origin and must not receive its credentials. Bounded, so a slow identity provider costs a 401 and not a stuck worker.
     oauth.identity_provider.client:
         class: Symfony\Contracts\HttpClient\HttpClientInterface
@@ -120,6 +120,12 @@ services:
         class: App\Security\TokenIntrospectionClient
         factory: ['@App\Auth\UpstreamTokenExchangeFactory', 'createIntrospection']
 
+    # A variable still set under its former name stops the boot instead of being ignored.
+    app.renamed_variables.boot_check:
+        class: App\Configuration\RenamedVariables
+        public: true
+        shared: false
+
     app.allowed_hosts.boot_check:
         class: App\Mcp\AllowedHosts
         public: true
@@ -135,31 +141,31 @@ services:
 
     # The credential is added below the same-origin check, so a refused request never carries it.
     App\Http\CallerCredentialHttpClient:
-        decorates: 'hydra.client'
+        decorates: 'upstream.client'
         decoration_priority: 10
         arguments:
             $client: '@.inner'
 
     App\Http\NegotiatingHttpClient:
-        decorates: 'hydra.client'
+        decorates: 'upstream.client'
         decoration_priority: 5
         arguments:
             $client: '@.inner'
 
     App\Http\SameOriginHttpClient:
-        decorates: 'hydra.client'
+        decorates: 'upstream.client'
         arguments:
             $client: '@.inner'
-            $baseUri: '%env(HYDRA_API_BASE_URL)%'
+            $baseUri: '%env(UPSTREAM_BASE_URL)%'
 
     App\JsonLd\HttpClientDocumentLoader:
         arguments:
-            $httpClient: '@hydra.client'
+            $httpClient: '@upstream.client'
 
     App\JsonLd\Expander:
         arguments:
             $documentLoader: '@App\JsonLd\HttpClientDocumentLoader'
-            $baseUrl: '%env(HYDRA_API_BASE_URL)%'
+            $baseUrl: '%env(UPSTREAM_BASE_URL)%'
 
     App\Mcp\AffordanceStore:
         arguments:
@@ -177,9 +183,9 @@ services:
         arguments:
             $evalDir: '%kernel.project_dir%/var/eval'
 
-    App\State\ReadHydraResourceProcessor:
+    App\State\ReadApiResourceProcessor:
         arguments:
-            $hydraClient: '@hydra.client'
+            $upstreamClient: '@upstream.client'
 
 
 when@test:

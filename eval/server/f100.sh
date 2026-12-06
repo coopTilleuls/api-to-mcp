@@ -4,7 +4,7 @@
 cd ~/hydra-eval
 R=/home/soyuka/hydra-eval/gateway/var/eval/night
 n=100
-HYDRA_LEGACY_DISCOVERY=flat $GATEWAY_COMPOSE up -d --wait php 2>&1 | tail -1
+MCP_LEGACY_DISCOVERY_MODE=flat $GATEWAY_COMPOSE up -d --wait php 2>&1 | tail -1
 EVAL_EXTRA_RESOURCES=$n $DEMO_COMPOSE up -d --wait php 2>&1 | tail -1
 $GATEWAY_COMPOSE exec -T php bin/console cache:clear -q
 $GATEWAY_COMPOSE exec -T php bin/console cache:pool:clear cache.app -q
@@ -19,5 +19,5 @@ for m in openrouter/openai/gpt-6-luna openrouter/google/gemini-3.5-flash-lite op
   echo "F N=100 done $m $(date -u +%T)"
 done
 EVAL_EXTRA_RESOURCES=0 $DEMO_COMPOSE up -d --wait php 2>&1 | tail -1
-HYDRA_LEGACY_DISCOVERY=dynamic $GATEWAY_COMPOSE up -d --wait php 2>&1 | tail -1
+MCP_LEGACY_DISCOVERY_MODE=dynamic $GATEWAY_COMPOSE up -d --wait php 2>&1 | tail -1
 echo "EXIT ${rc:-0}"

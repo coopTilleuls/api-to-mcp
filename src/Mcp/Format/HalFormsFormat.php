@@ -29,7 +29,7 @@ final class HalFormsFormat implements ResourceFormat
     private const array METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
     public function __construct(
-        #[Autowire(service: 'hydra.client')]
+        #[Autowire(service: 'upstream.client')]
         private readonly ?HttpClientInterface $client = null,
     ) {
     }

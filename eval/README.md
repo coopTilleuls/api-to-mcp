@@ -4,7 +4,7 @@ Automates the evaluation protocol from `EVAL_PROTOCOL.md`. Runs 19 tasks against
 
 Compares three conditions:
 - **Condition A (Hydra gateway)**: Lazy hypermedia-driven discovery. 1 tool at init, more appear as the agent navigates. MCP server is the gateway at `http://localhost:8000/mcp`.
-- **Condition C (Hydra gateway, static tools)**: The same gateway and the same project directory as A, started with `HYDRA_LEGACY_DISCOVERY=static`. `tools/list` is always exactly two tools, `read_api_resource` and `invoke_api_operation`. Read results carry the operations and their JSON schemas, and `invoke_api_operation(uri, method, payload)` runs them. Under A (`HYDRA_LEGACY_DISCOVERY=dynamic`, the default) `invoke_api_operation` is never listed.
+- **Condition C (Hydra gateway, static tools)**: The same gateway and the same project directory as A, started with `MCP_LEGACY_DISCOVERY_MODE=static`. `tools/list` is always exactly two tools, `read_api_resource` and `invoke_api_operation`. Read results carry the operations and their JSON schemas, and `invoke_api_operation(uri, method, payload)` runs them. Under A (`MCP_LEGACY_DISCOVERY_MODE=dynamic`, the default) `invoke_api_operation` is never listed.
 - **Condition B (OpenAPI static)**: All tools pre-registered from OpenAPI spec at init. MCP server is `@ivotoby/openapi-mcp-server` pointed at `https://localhost/docs.jsonopenapi`.
 
 No external dependencies — Node built-ins only (`child_process`, `fs`, `path`).
@@ -55,11 +55,11 @@ How OpenCode 1.19.6 forwards them:
 
 ## Switching the gateway mode (A and C)
 
-A and C use the same project directory and the same gateway; only the gateway's `HYDRA_LEGACY_DISCOVERY` env var differs. It is passed through by `compose.yaml`. From the repo root:
+A and C use the same project directory and the same gateway; only the gateway's `MCP_LEGACY_DISCOVERY_MODE` env var differs. It is passed through by `compose.yaml`. From the repo root:
 
 ```bash
-HYDRA_LEGACY_DISCOVERY=dynamic docker compose up -d   # Condition A (default)
-HYDRA_LEGACY_DISCOVERY=static docker compose up -d    # Condition C
+MCP_LEGACY_DISCOVERY_MODE=dynamic docker compose up -d   # Condition A (default)
+MCP_LEGACY_DISCOVERY_MODE=static docker compose up -d    # Condition C
 ```
 
 Before running tasks (skipped with `--dry-run`), `run.mjs` opens an MCP session on `https://localhost:8000/mcp` and checks `tools/list`: `invoke_api_operation` must be listed for C and absent for A. On a mismatch, or if the gateway is unreachable, it prints the fix and exits with code 1, so results are never mislabeled.
@@ -72,7 +72,7 @@ node eval/run.mjs                                # All tasks, all CLIs, k=1
 node eval/run.mjs --cli claude --task T1.1       # Single task, single CLI
 node eval/run.mjs --tier 1 --runs 5              # Tier 1, k=5
 
-# Condition C (Hydra gateway, static tools — restart the gateway with HYDRA_LEGACY_DISCOVERY=static first)
+# Condition C (Hydra gateway, static tools — restart the gateway with MCP_LEGACY_DISCOVERY_MODE=static first)
 node eval/run.mjs --condition C                  # All tasks, all models
 node eval/run.mjs --condition C --task T1.1      # Single task
 

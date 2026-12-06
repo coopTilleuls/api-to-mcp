@@ -16,7 +16,7 @@ final class ListenStreamTest extends WebTestCase
 {
     private const string ISSUER = 'https://idp.example.com/realms/demo';
     private const string RESOURCE = 'https://gw.example.com/mcp';
-    private const array OAUTH = ['GATEWAY_AUTH' => 'oauth', 'OAUTH_ISSUER' => self::ISSUER, 'OAUTH_RESOURCE' => self::RESOURCE, 'OAUTH_AUDIENCE' => 'hydra-gateway', 'UPSTREAM_AUTH' => 'none'];
+    private const array OAUTH = ['GATEWAY_AUTH' => 'oauth', 'OAUTH_ISSUER' => self::ISSUER, 'OAUTH_RESOURCE' => self::RESOURCE, 'OAUTH_AUDIENCE' => 'mcp-gateway', 'UPSTREAM_AUTH' => 'none'];
     private const array EVERY_NOTIFICATION = ['toolsListChanged' => true, 'promptsListChanged' => true, 'resourcesListChanged' => true, 'resourceSubscriptions' => ['https://localhost/books/1']];
     private const float IMMEDIATE = 2.0;
     private const int HARD_TIMEOUT = 5;
@@ -127,7 +127,7 @@ final class ListenStreamTest extends WebTestCase
 
     private function token(JWK $key): string
     {
-        return TokenMint::rs256($key, ['iss' => self::ISSUER, 'sub' => 'alice', 'aud' => 'hydra-gateway', 'iat' => time() - 10, 'exp' => time() + 300]);
+        return TokenMint::rs256($key, ['iss' => self::ISSUER, 'sub' => 'alice', 'aud' => 'mcp-gateway', 'iat' => time() - 10, 'exp' => time() + 300]);
     }
 
     /**

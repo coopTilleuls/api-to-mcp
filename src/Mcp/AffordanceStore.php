@@ -22,10 +22,10 @@ use Symfony\Contracts\Service\ResetInterface;
  */
 final class AffordanceStore implements ResetInterface
 {
-    private const KEY_AFFORDANCES = 'hydra.affordances';
-    private const KEY_DOCS_URL = 'hydra.docs_url';
-    private const KEY_DOCS_CACHE = 'hydra.docs_cache';
-    private const KEY_ENTRYPOINT_LINKS = 'hydra.entrypoint_links';
+    private const KEY_AFFORDANCES = 'upstream.affordances';
+    private const KEY_DOCS_URL = 'upstream.docs_url';
+    private const KEY_DOCS_CACHE = 'upstream.docs_cache';
+    private const KEY_ENTRYPOINT_LINKS = 'upstream.entrypoint_links';
 
     /** @var array<string, array<string, mixed>> in-memory cache (for stdio / same-process reads) */
     private array $affordancesCache = [];

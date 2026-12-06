@@ -10,13 +10,13 @@ services:
       APP_SECRET: example-not-a-secret-0123456789abcdef
       MERCURE_PUBLISHER_JWT_KEY: example-not-a-secret-mercure-publisher-key
       MERCURE_SUBSCRIBER_JWT_KEY: example-not-a-secret-mercure-subscriber-key
-      HYDRA_API_BASE_URL: http://upstream:8080
+      UPSTREAM_BASE_URL: http://upstream:8080
       GATEWAY_AUTH: oauth
       OAUTH_ISSUER: http://localhost:28480/realms/gateway-demo
       OAUTH_RESOURCE: http://localhost:28481/mcp
-      OAUTH_AUDIENCE: hydra-gateway
+      OAUTH_AUDIENCE: mcp-gateway
       UPSTREAM_AUTH: exchange
-      OAUTH_CLIENT_ID: hydra-gateway
+      OAUTH_CLIENT_ID: mcp-gateway
       OAUTH_CLIENT_SECRET: example-gateway-secret
       UPSTREAM_AUDIENCE: bookshop-api
     networks:

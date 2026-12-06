@@ -30,8 +30,8 @@ final class OAuthTokenExchangeTest extends WebTestCase
     private const string INVALID_TOKEN = 'Bearer error="invalid_token", resource_metadata="https://gw.example.com/.well-known/oauth-protected-resource/mcp"';
     private const string CLIENT_SECRET = 'gateway-client-s3cr3t-value';
     private const array ENVIRONMENT = [
-        'GATEWAY_AUTH' => 'oauth', 'OAUTH_ISSUER' => self::ISSUER, 'OAUTH_RESOURCE' => self::RESOURCE, 'OAUTH_AUDIENCE' => 'hydra-gateway',
-        'UPSTREAM_AUTH' => 'exchange', 'OAUTH_CLIENT_ID' => 'hydra-gateway', 'OAUTH_CLIENT_SECRET' => self::CLIENT_SECRET, 'UPSTREAM_AUDIENCE' => 'api-platform',
+        'GATEWAY_AUTH' => 'oauth', 'OAUTH_ISSUER' => self::ISSUER, 'OAUTH_RESOURCE' => self::RESOURCE, 'OAUTH_AUDIENCE' => 'mcp-gateway',
+        'UPSTREAM_AUTH' => 'exchange', 'OAUTH_CLIENT_ID' => 'mcp-gateway', 'OAUTH_CLIENT_SECRET' => self::CLIENT_SECRET, 'UPSTREAM_AUDIENCE' => 'api-platform',
     ];
     private const array READ_BOOK = ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books/1']];
     private const array PUBLISH_BOOK = ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/books/1', 'action' => 'publish']];
@@ -105,13 +105,13 @@ final class OAuthTokenExchangeTest extends WebTestCase
             'requested_token_type' => 'urn:ietf:params:oauth:token-type:access_token',
             'audience' => 'api-platform',
         ], $form);
-        $this->assertSame(['Authorization: Basic ' . base64_encode('hydra-gateway:' . self::CLIENT_SECRET)], self::authorizations($exchanges[0]));
+        $this->assertSame(['Authorization: Basic ' . base64_encode('mcp-gateway:' . self::CLIENT_SECRET)], self::authorizations($exchanges[0]));
 
         $others = array_values(array_filter($this->identityProviderRequests, static fn (array $request): bool => self::TOKEN_ENDPOINT !== $request['url']));
         $this->assertNotSame([], $others);
         $this->assertNoRequestCarries($token, $others);
         $this->assertNoRequestCarries(self::CLIENT_SECRET, $others);
-        $this->assertNoRequestCarries(base64_encode('hydra-gateway:' . self::CLIENT_SECRET), $others);
+        $this->assertNoRequestCarries(base64_encode('mcp-gateway:' . self::CLIENT_SECRET), $others);
         $this->assertSame([], $this->introspections());
     }
 
@@ -395,7 +395,7 @@ final class OAuthTokenExchangeTest extends WebTestCase
         $this->assertSame('POST', $introspections[0]['method']);
         parse_str($introspections[0]['body'], $form);
         $this->assertSame(['token' => $token, 'token_type_hint' => 'access_token'], $form);
-        $this->assertSame(['Authorization: Basic ' . base64_encode('hydra-gateway:' . self::CLIENT_SECRET)], self::authorizations($introspections[0]));
+        $this->assertSame(['Authorization: Basic ' . base64_encode('mcp-gateway:' . self::CLIENT_SECRET)], self::authorizations($introspections[0]));
 
         $others = array_values(array_filter($this->identityProviderRequests, static fn (array $request): bool => !\in_array($request['url'], [self::TOKEN_ENDPOINT, self::INTROSPECTION_ENDPOINT], true)));
         $this->assertNoRequestCarries($token, $others);
@@ -584,7 +584,7 @@ final class OAuthTokenExchangeTest extends WebTestCase
     {
         $this->boot();
         $token = $this->token();
-        $secrets = [self::CLIENT_SECRET, base64_encode('hydra-gateway:' . self::CLIENT_SECRET)];
+        $secrets = [self::CLIENT_SECRET, base64_encode('mcp-gateway:' . self::CLIENT_SECRET)];
         $responses = '';
         $attempt = function (string $inbound) use (&$secrets, &$responses): void {
             $secrets = [...$secrets, $inbound, ...array_filter(explode('.', $inbound), static fn (string $part): bool => \strlen($part) > 16)];
@@ -647,7 +647,7 @@ final class OAuthTokenExchangeTest extends WebTestCase
         $this->browser = self::createClient();
         $this->browser->disableReboot();
         self::getContainer()->get('cache.app')->clear();
-        self::getContainer()->set('hydra.client.scoping', $this->upstream());
+        self::getContainer()->set('upstream.client.scoping', $this->upstream());
         self::getContainer()->set('oauth.identity_provider.client', new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
             $this->identityProviderRequests[] = ['method' => $method, 'url' => $url, 'headers' => $options['headers'], 'body' => \is_string($options['body'] ?? null) ? $options['body'] : ''];
 
@@ -729,7 +729,7 @@ final class OAuthTokenExchangeTest extends WebTestCase
      */
     private static function claims(array $claims = []): array
     {
-        return $claims + ['iss' => self::ISSUER, 'sub' => 'alice', 'aud' => 'hydra-gateway', 'iat' => time() - 10, 'exp' => time() + 300];
+        return $claims + ['iss' => self::ISSUER, 'sub' => 'alice', 'aud' => 'mcp-gateway', 'iat' => time() - 10, 'exp' => time() + 300];
     }
 
     /**

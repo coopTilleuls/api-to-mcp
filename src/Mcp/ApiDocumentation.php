@@ -24,8 +24,8 @@ final readonly class ApiDocumentation
     private const string LINK_REL = 'http://www.w3.org/ns/hydra/core#apiDocumentation';
 
     public function __construct(
-        #[Autowire(service: 'hydra.client')]
-        private HttpClientInterface $hydraClient,
+        #[Autowire(service: 'upstream.client')]
+        private HttpClientInterface $upstreamClient,
         private Expander $expander,
         private CacheInterface $cache,
         private LoggerInterface $logger,
@@ -42,9 +42,9 @@ final readonly class ApiDocumentation
         }
 
         try {
-            $expanded = $this->cache->get('hydra_docs.' . hash('xxh128', $url) . $this->credentials->cacheScope(), function (ItemInterface $item) use ($url): string {
+            $expanded = $this->cache->get('api_docs.' . hash('xxh128', $url) . $this->credentials->cacheScope(), function (ItemInterface $item) use ($url): string {
                 $item->expiresAfter($this->ttl);
-                $compact = json_decode($this->hydraClient->request('GET', $url)->getContent(), false, 512, \JSON_THROW_ON_ERROR);
+                $compact = json_decode($this->upstreamClient->request('GET', $url)->getContent(), false, 512, \JSON_THROW_ON_ERROR);
 
                 return json_encode($this->expander->expand($compact)->toExpandedArray(), \JSON_THROW_ON_ERROR);
             });

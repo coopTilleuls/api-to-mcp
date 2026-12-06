@@ -202,6 +202,6 @@ final class CachedTokenExchangeTest extends TestCase
             return new JsonMockResponse(array_filter(['access_token' => 'exchanged-' . \count($this->exchanges), 'token_type' => 'Bearer', 'expires_in' => $this->expiresIn]));
         });
 
-        return new CachedTokenExchange(new TokenExchangeClient($http, 'https://idp.example.com/token', 'hydra-gateway', 's3cr3t'), $this->pool, $issuer, $this->clock);
+        return new CachedTokenExchange(new TokenExchangeClient($http, 'https://idp.example.com/token', 'mcp-gateway', 's3cr3t'), $this->pool, $issuer, $this->clock);
     }
 }

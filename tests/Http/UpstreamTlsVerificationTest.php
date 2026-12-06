@@ -34,7 +34,7 @@ final class UpstreamTlsVerificationTest extends KernelTestCase
             $_SERVER['UPSTREAM_TLS_VERIFY'] = $setting;
         }
 
-        $options = self::scopedOptions(self::getContainer()->get('hydra.client'));
+        $options = self::scopedOptions(self::getContainer()->get('upstream.client'));
 
         $this->assertSame($verified, $options['verify_peer']);
         $this->assertSame($verified, $options['verify_host']);

@@ -12,7 +12,7 @@ SCALING="T1.1 T1.3 T2.1 T2.4 T4.1"
 TASKS=$(grep -oP "id: '\KT[0-9.]+" gateway/eval/tasks.mjs)
 
 gateway() { # discovery mode
-  HYDRA_LEGACY_DISCOVERY=$1 $GATEWAY_COMPOSE up -d --wait php 2>&1 | tail -1
+  MCP_LEGACY_DISCOVERY_MODE=$1 $GATEWAY_COMPOSE up -d --wait php 2>&1 | tail -1
 }
 resize() {
   EVAL_EXTRA_RESOURCES=$n $DEMO_COMPOSE up -d --wait php 2>&1 | tail -1

@@ -44,7 +44,7 @@
       "serviceAccountsEnabled": false
     },
     {
-      "clientId": "hydra-gateway",
+      "clientId": "mcp-gateway",
       "name": "MCP gateway",
       "enabled": true,
       "publicClient": false,
@@ -78,10 +78,10 @@
       "attributes": { "pkce.code.challenge.method": "S256" },
       "protocolMappers": [
         {
-          "name": "hydra-gateway audience",
+          "name": "mcp-gateway audience",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
-          "config": { "included.client.audience": "hydra-gateway", "access.token.claim": "true", "id.token.claim": "false", "introspection.token.claim": "true" }
+          "config": { "included.client.audience": "mcp-gateway", "access.token.claim": "true", "id.token.claim": "false", "introspection.token.claim": "true" }
         }
       ]
     },
@@ -95,10 +95,10 @@
       "directAccessGrantsEnabled": true,
       "protocolMappers": [
         {
-          "name": "hydra-gateway audience",
+          "name": "mcp-gateway audience",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
-          "config": { "included.client.audience": "hydra-gateway", "access.token.claim": "true", "id.token.claim": "false", "introspection.token.claim": "true" }
+          "config": { "included.client.audience": "mcp-gateway", "access.token.claim": "true", "id.token.claim": "false", "introspection.token.claim": "true" }
         }
       ]
     },

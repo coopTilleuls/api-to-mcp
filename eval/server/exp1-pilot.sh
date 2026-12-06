@@ -14,7 +14,7 @@ RUNS=${RUNS:-1}
 ARMS=${ARMS:-c-state c-always b}
 
 gateway() { # discovery mode
-  HYDRA_LEGACY_DISCOVERY=$1 $GATEWAY_COMPOSE up -d --wait php 2>&1 | tail -1
+  MCP_LEGACY_DISCOVERY_MODE=$1 $GATEWAY_COMPOSE up -d --wait php 2>&1 | tail -1
 }
 demo() { # advertise-all explain-unavailable, each 0 or 1
   EVAL_EXTRA_RESOURCES=0 EVAL_ADVERTISE_ALL_ACTIONS=$1 EVAL_EXPLAIN_UNAVAILABLE_ACTIONS=$2 $DEMO_COMPOSE up -d php 2>&1 | tail -1
