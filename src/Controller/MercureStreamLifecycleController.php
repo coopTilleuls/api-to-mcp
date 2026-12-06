@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Mercure\HubTokenFactory;
+use App\Mercure\CallbackSecret;
+use App\Mercure\Hub;
+use App\Mercure\HubUnavailable;
+use App\Mercure\HubUpdate;
+use App\Mercure\ListenerRegistry;
+use App\Mercure\ListenFrames;
 use App\Mercure\ListenTopic;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
@@ -12,8 +17,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 #[AsController]
 final readonly class MercureStreamLifecycleController
@@ -24,12 +27,8 @@ final readonly class MercureStreamLifecycleController
         #[\SensitiveParameter]
         #[Autowire(env: 'MERCURE_STREAM_LIFECYCLE_TOKEN')]
         private string $lifecycleToken,
-        #[Autowire(env: 'MERCURE_URL')]
-        private string $hubUrl,
-        private HubTokenFactory $tokens,
-        // Never hydra.client: it is bound to the upstream API, and the hub is not that.
-        #[Autowire(service: 'http_client')]
-        private HttpClientInterface $client,
+        private ListenerRegistry $listeners,
+        private Hub $hub,
     ) {
     }
 
@@ -40,7 +39,7 @@ final readonly class MercureStreamLifecycleController
             throw new NotFoundHttpException();
         }
 
-        if (!$this->authorized($request)) {
+        if (!CallbackSecret::presentedBy($request, $this->lifecycleToken)) {
             return new Response('', Response::HTTP_UNAUTHORIZED, ['WWW-Authenticate' => 'Bearer']);
         }
 
@@ -58,41 +57,21 @@ final readonly class MercureStreamLifecycleController
         return $this->acknowledge($topic);
     }
 
-    private function authorized(Request $request): bool
-    {
-        if ('' === $this->lifecycleToken) {
-            return false;
-        }
-
-        $header = $request->headers->get('Authorization', '');
-
-        return str_starts_with($header, 'Bearer ') && hash_equals($this->lifecycleToken, substr($header, 7));
-    }
-
     private function acknowledge(ListenTopic $topic): Response
     {
-        $name = $topic->toString();
-        $data = json_encode([
-            'jsonrpc' => '2.0',
-            'method' => 'notifications/subscriptions/acknowledged',
-            'params' => [
-                '_meta' => ['io.modelcontextprotocol/subscriptionId' => $topic->id],
-                'notifications' => new \stdClass(),
-            ],
-        ], \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES);
-
+        // The callback only names the topic: what the stream is for is read back from the hub, which got it in the subscriber token.
         try {
-            $status = $this->client->request('POST', $this->hubUrl, [
-                'auth_bearer' => $this->tokens->publisher($name),
-                'body' => ['topic' => $name, 'data' => $data, 'private' => 'on'],
-                'timeout' => 3,
-                'max_duration' => 5,
-                'max_redirects' => 0,
-            ])->getStatusCode();
-        } catch (ExceptionInterface) {
+            $listener = $this->listeners->find($topic);
+        } catch (HubUnavailable) {
+            $listener = null;
+        }
+
+        if (null === $listener) {
             return new Response('', Response::HTTP_BAD_GATEWAY);
         }
 
-        return $status >= 200 && $status < 300 ? new Response('', Response::HTTP_NO_CONTENT) : new Response('', Response::HTTP_BAD_GATEWAY);
+        $acknowledged = $this->hub->publish([new HubUpdate($topic->toString(), ListenFrames::acknowledged($topic->id, $listener->uris))]);
+
+        return new Response('', [] === $acknowledged ? Response::HTTP_BAD_GATEWAY : Response::HTTP_NO_CONTENT);
     }
 }

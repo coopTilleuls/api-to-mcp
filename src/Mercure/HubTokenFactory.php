@@ -32,9 +32,12 @@ final readonly class HubTokenFactory
     ) {
     }
 
-    public function subscriber(string $topic): string
+    /**
+     * @param array<string, mixed>|null $payload what the hub's subscription API shows for the subscriptions opened with this token
+     */
+    public function subscriber(string $topic, ?array $payload = null): string
     {
-        return $this->token($topic, 'subscribe', $this->subscriberKey);
+        return $this->token($topic, 'subscribe', $this->subscriberKey, $payload);
     }
 
     public function publisher(string $topic): string
@@ -42,7 +45,10 @@ final readonly class HubTokenFactory
         return $this->token($topic, 'publish', $this->publisherKey);
     }
 
-    private function token(string $topic, string $action, #[\SensitiveParameter] string $key): string
+    /**
+     * @param array<string, mixed>|null $payload
+     */
+    private function token(string $topic, string $action, #[\SensitiveParameter] string $key, ?array $payload = null): string
     {
         $now = $this->clock->now()->getTimestamp();
         $claims = [
@@ -57,6 +63,7 @@ final readonly class HubTokenFactory
                 'type' => 'https://mercure.rocks/authorization-detail',
                 'actions' => [$action],
                 'topics' => [['match' => $topic, 'match_type' => 'exact']],
+                ...(null === $payload ? [] : ['payload' => $payload]),
             ]],
         ];
 

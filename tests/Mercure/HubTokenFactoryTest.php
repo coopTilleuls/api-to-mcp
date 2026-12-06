@@ -42,6 +42,13 @@ final class HubTokenFactoryTest extends TestCase
         ]], $claims['authorization_details']);
     }
 
+    public function testSubscriberTokenCarriesThePayloadOfItsSubscription(): void
+    {
+        [, $claims] = $this->decode($this->factory()->subscriber(self::TOPIC, ['uris' => ['https://api.example/books/1'], 'iat' => 1800000000]), 'subscriber-key-subscriber-key-00');
+
+        $this->assertSame(['uris' => ['https://api.example/books/1'], 'iat' => 1800000000], $claims['authorization_details'][0]['payload']);
+    }
+
     public function testPublisherToken(): void
     {
         [, $claims] = $this->decode($this->factory()->publisher(self::TOPIC), 'publisher-key-publisher-key-0000');

@@ -56,6 +56,8 @@ parameters:
     env(MCP_LISTEN_DELEGATION): '0'
     # Bearer token Caddy presents on its stream lifecycle callbacks (POST /_mercure-stream/lifecycle). Empty: the callback is always refused.
     env(MERCURE_STREAM_LIFECYCLE_TOKEN): ''
+    # Bearer token of POST /_mercure-stream/resource-changed, which says a resource changed to the delegated streams watching it. Empty: always refused.
+    env(MCP_RESOURCE_CHANGE_TOKEN): ''
     # Hub URL as the "aud" claim of its tokens, and the endpoint the acknowledgement is published to. Same value as the mercure_stream directive.
     env(MERCURE_URL): ''
     # "iss" of the hub tokens: one of the hub's trusted issuers.

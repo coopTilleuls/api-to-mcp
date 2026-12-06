@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mercure;
 
+use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Request;
@@ -21,6 +22,7 @@ final readonly class ListenDelegationListener
         #[Autowire(param: 'app.mcp.path')]
         private string $path,
         private HubTokenFactory $tokens,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -40,12 +42,14 @@ final readonly class ListenDelegationListener
             return;
         }
 
-        $id = $this->id($request);
-        if (null === $id) {
+        $body = $this->body($request);
+        $id = $body['id'] ?? null;
+        if (!\is_int($id) && !\is_string($id)) {
             return;
         }
 
-        $topic = ListenTopic::forSubscription($id)->toString();
+        $listener = new Listener(ListenTopic::forSubscription($id), ResourceSubscriptions::agreed($body['params'] ?? null), $this->clock->now()->getTimestamp());
+        $topic = $listener->topic->toString();
         $response = new Response('', Response::HTTP_OK, ['Content-Type' => 'text/event-stream']);
         foreach ($original->headers->allPreserveCase() as $name => $values) {
             if (!\in_array($name, self::DROPPED_HEADERS, true)) {
@@ -55,21 +59,22 @@ final readonly class ListenDelegationListener
         $response->headers->set('Content-Type', 'text/event-stream');
         $response->headers->set('Cache-Control', 'no-store');
         $response->headers->set('Mercure-Stream', $topic);
-        $response->headers->set('Mercure-Stream-Token', $this->tokens->subscriber($topic));
+        $response->headers->set('Mercure-Stream-Token', $this->tokens->subscriber($topic, $listener->payload()));
 
         $event->setResponse($response);
     }
 
-    private function id(Request $request): int|string|null
+    /**
+     * @return array<mixed>
+     */
+    private function body(Request $request): array
     {
         try {
             $body = json_decode($request->getContent(), true, flags: \JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
-            return null;
+            return [];
         }
 
-        $id = \is_array($body) ? ($body['id'] ?? null) : null;
-
-        return \is_int($id) || \is_string($id) ? $id : null;
+        return \is_array($body) ? $body : [];
     }
 }

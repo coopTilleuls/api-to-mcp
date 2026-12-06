@@ -8,6 +8,7 @@ use App\Mercure\HubTokenFactory;
 use App\Mercure\ListenDelegationListener;
 use App\Mercure\ListenTopic;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -55,6 +56,28 @@ final class ListenDelegationListenerTest extends TestCase
         $this->listener()($event);
 
         $this->assertSame('7', ListenTopic::fromString($event->getResponse()->headers->get('Mercure-Stream') ?? '')?->id);
+    }
+
+    public function testTheHubTokenCarriesTheResourcesTheStreamIsFor(): void
+    {
+        $event = $this->event($this->request(params: ['notifications' => ['toolsListChanged' => true, 'resourceSubscriptions' => ['https://api.example/books/1', '/books/2']]]), $this->stream());
+
+        $this->listener()($event);
+
+        $token = $event->getResponse()->headers->get('Mercure-Stream-Token') ?? '';
+        $claims = json_decode(base64_decode(strtr(explode('.', $token)[1], '-_', '+/'), true), true, flags: \JSON_THROW_ON_ERROR);
+        $this->assertSame(['uris' => ['https://api.example/books/1', '/books/2'], 'iat' => 1800000000], $claims['authorization_details'][0]['payload']);
+    }
+
+    public function testAStreamForNoResourceStillSaysWhenItWasOpened(): void
+    {
+        $event = $this->event($this->request(), $this->stream());
+
+        $this->listener()($event);
+
+        $token = $event->getResponse()->headers->get('Mercure-Stream-Token') ?? '';
+        $claims = json_decode(base64_decode(strtr(explode('.', $token)[1], '-_', '+/'), true), true, flags: \JSON_THROW_ON_ERROR);
+        $this->assertSame(['uris' => [], 'iat' => 1800000000], $claims['authorization_details'][0]['payload']);
     }
 
     public function testDisabled(): void
@@ -119,7 +142,7 @@ final class ListenDelegationListenerTest extends TestCase
 
     private function listener(bool $enabled = true): ListenDelegationListener
     {
-        return new ListenDelegationListener($enabled, '/mcp', new HubTokenFactory('http://php/.well-known/mercure', 'https://localhost', 'subscriber-key-subscriber-key-00', 'publisher-key-publisher-key-0000'));
+        return new ListenDelegationListener($enabled, '/mcp', new HubTokenFactory('http://php/.well-known/mercure', 'https://localhost', 'subscriber-key-subscriber-key-00', 'publisher-key-publisher-key-0000', new MockClock('@1800000000')), new MockClock('@1800000000'));
     }
 
     private function stream(): StreamedResponse
@@ -129,9 +152,12 @@ final class ListenDelegationListenerTest extends TestCase
         }, 200, ['Content-Type' => 'text/event-stream; charset=UTF-8']);
     }
 
-    private function request(string $method = 'subscriptions/listen', string $path = '/mcp', int|string $id = 7): Request
+    /**
+     * @param array<string, mixed> $params
+     */
+    private function request(string $method = 'subscriptions/listen', string $path = '/mcp', int|string $id = 7, array $params = []): Request
     {
-        return Request::create($path, 'POST', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_MCP_METHOD' => $method], content: json_encode(['jsonrpc' => '2.0', 'id' => $id, 'method' => $method, 'params' => []], \JSON_THROW_ON_ERROR));
+        return Request::create($path, 'POST', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_MCP_METHOD' => $method], content: json_encode(['jsonrpc' => '2.0', 'id' => $id, 'method' => $method, 'params' => $params], \JSON_THROW_ON_ERROR));
     }
 
     private function event(Request $request, Response $response, int $type = HttpKernelInterface::MAIN_REQUEST): ResponseEvent

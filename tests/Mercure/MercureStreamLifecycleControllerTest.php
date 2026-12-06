@@ -5,23 +5,23 @@ declare(strict_types=1);
 namespace App\Tests\Mercure;
 
 use App\Controller\MercureStreamLifecycleController;
-use App\Mercure\HubTokenFactory;
+use App\Mercure\ListenerRegistry;
 use App\Mercure\ListenTopic;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\HttpClient\MockHttpClient;
-use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class MercureStreamLifecycleControllerTest extends TestCase
 {
-    private const string HUB = 'http://php/.well-known/mercure';
     private const string TOKEN = 'lifecycle-secret';
 
-    /** @var list<array{method: string, url: string, options: array<string, mixed>}> */
-    private array $published = [];
-    private int $hubStatus = 200;
+    private RecordingHub $hub;
+
+    protected function setUp(): void
+    {
+        $this->hub = new RecordingHub();
+    }
 
     public function testNotFoundWhenDisabled(): void
     {
@@ -36,7 +36,7 @@ final class MercureStreamLifecycleControllerTest extends TestCase
         $response = $this->controller(token: $configured)($this->request(ListenTopic::forSubscription(1)->toString(), 'ready', $authorization));
 
         $this->assertSame(401, $response->getStatusCode());
-        $this->assertSame([], $this->published);
+        $this->assertSame([], $this->hub->published);
     }
 
     /**
@@ -54,25 +54,51 @@ final class MercureStreamLifecycleControllerTest extends TestCase
     #[DataProvider('ids')]
     public function testReadyPublishesTheAcknowledgement(int|string $id): void
     {
-        $topic = ListenTopic::forSubscription($id)->toString();
+        $topic = $this->hub->listener($id, [])->toString();
 
         $response = $this->controller()($this->request($topic, 'ready'));
 
         $this->assertSame(204, $response->getStatusCode());
-        $this->assertCount(1, $this->published);
-        ['method' => $method, 'url' => $url, 'options' => $options] = $this->published[0];
-        $this->assertSame('POST', $method);
-        $this->assertSame(self::HUB, $url);
-        $this->assertMatchesRegularExpression('/^Authorization: Bearer [\w-]+\.[\w-]+\.[\w-]+$/', implode("\n", array_filter($options['headers'], static fn (string $h): bool => str_starts_with($h, 'Authorization'))));
-        parse_str($options['body'], $fields);
-        $this->assertSame(['topic', 'data', 'private'], array_keys($fields));
-        $this->assertSame($topic, $fields['topic']);
-        $this->assertSame('on', $fields['private']);
+        $this->assertCount(1, $this->hub->published);
+        $this->assertSame(['topic', 'data', 'private', 'authorization'], array_keys($this->hub->published[0]));
+        $this->assertSame($topic, $this->hub->published[0]['topic']);
+        $this->assertSame('on', $this->hub->published[0]['private']);
+        $this->assertMatchesRegularExpression('/^Authorization: Bearer [\w-]+\.[\w-]+\.[\w-]+$/', $this->hub->published[0]['authorization']);
         $this->assertSame(
             json_encode(['jsonrpc' => '2.0', 'method' => 'notifications/subscriptions/acknowledged', 'params' => ['_meta' => ['io.modelcontextprotocol/subscriptionId' => $id], 'notifications' => new \stdClass()]], \JSON_UNESCAPED_SLASHES),
-            $fields['data'],
+            $this->hub->published[0]['data'],
         );
-        $this->assertStringContainsString('"notifications":{}', $fields['data']);
+        $this->assertStringContainsString('"notifications":{}', $this->hub->published[0]['data']);
+    }
+
+    public function testTheAcknowledgementListsTheResourcesOfTheStream(): void
+    {
+        $this->hub->listener(1, ['https://api.example/other']);
+        $topic = $this->hub->listener(42, ['https://api.example/books/1', '/books/2'])->toString();
+
+        $response = $this->controller()($this->request($topic, 'ready'));
+
+        $this->assertSame(204, $response->getStatusCode());
+        $this->assertSame(
+            '{"jsonrpc":"2.0","method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":42},"notifications":{"resourceSubscriptions":["https://api.example/books/1","/books/2"]}}}',
+            $this->hub->published[0]['data'],
+        );
+    }
+
+    public function testAStreamTheHubDoesNotHoldIsNotAcknowledged(): void
+    {
+        $response = $this->controller()($this->request(ListenTopic::forSubscription(1)->toString(), 'ready'));
+
+        $this->assertSame(502, $response->getStatusCode());
+        $this->assertSame([], $this->hub->published);
+    }
+
+    public function testAHubThatCannotBeReadIsABadGateway(): void
+    {
+        $topic = $this->hub->listener(1, [])->toString();
+        $this->hub->readStatus = 500;
+
+        $this->assertSame(502, $this->controller()($this->request($topic, 'ready'))->getStatusCode());
     }
 
     /**
@@ -86,9 +112,10 @@ final class MercureStreamLifecycleControllerTest extends TestCase
 
     public function testHubFailureIsABadGateway(): void
     {
-        $this->hubStatus = 403;
+        $topic = $this->hub->listener(1, [])->toString();
+        $this->hub->publishStatus = 403;
 
-        $response = $this->controller()($this->request(ListenTopic::forSubscription(1)->toString(), 'ready'));
+        $response = $this->controller()($this->request($topic, 'ready'));
 
         $this->assertSame(502, $response->getStatusCode());
     }
@@ -99,7 +126,7 @@ final class MercureStreamLifecycleControllerTest extends TestCase
         $response = $this->controller()($this->request($topic, $state));
 
         $this->assertSame(204, $response->getStatusCode());
-        $this->assertSame([], $this->published);
+        $this->assertSame([], $this->hub->published);
     }
 
     /**
@@ -116,13 +143,9 @@ final class MercureStreamLifecycleControllerTest extends TestCase
 
     private function controller(bool $enabled = true, string $token = self::TOKEN): MercureStreamLifecycleController
     {
-        $client = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
-            $this->published[] = ['method' => $method, 'url' => $url, 'options' => $options];
+        $hub = $this->hub->hub();
 
-            return new MockResponse('', ['http_code' => $this->hubStatus]);
-        });
-
-        return new MercureStreamLifecycleController($enabled, $token, self::HUB, new HubTokenFactory(self::HUB, 'https://localhost', 'subscriber-key-subscriber-key-00', 'publisher-key-publisher-key-0000'), $client);
+        return new MercureStreamLifecycleController($enabled, $token, new ListenerRegistry($hub), $hub);
     }
 
     private function request(string $topic, string $state, ?string $authorization = 'Bearer '.self::TOKEN): Request
