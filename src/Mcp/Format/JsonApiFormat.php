@@ -38,7 +38,7 @@ final readonly class JsonApiFormat implements ResourceFormat
 
     public function describe(string $uri, ResponseInterface $response, \stdClass|array|null $body): DescribedResource
     {
-        $described = $this->openApi->supports($response, $body) ? $this->openApi->describe($uri, $response, $body) : null;
+        $described = $this->openApi->supports($response, $body) ? $this->openApi->describe($uri, $response, $body, self::MEDIA_TYPE) : null;
         if (!$body instanceof \stdClass) {
             return $described ?? throw self::error($response);
         }

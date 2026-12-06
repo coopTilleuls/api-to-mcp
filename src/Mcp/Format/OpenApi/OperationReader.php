@@ -18,7 +18,10 @@ final readonly class OperationReader
     private const array PREFERRED_MEDIA_TYPES = ['application/json', 'application/merge-patch+json'];
     private const string DEFAULT_ENCODING = 'application/json';
 
-    public function __construct(private OpenApiDocument $document)
+    /**
+     * @param string|null $preferredMediaType the request body type used whenever an operation declares it, whatever else it declares
+     */
+    public function __construct(private OpenApiDocument $document, private ?string $preferredMediaType = null)
     {
     }
 
@@ -96,7 +99,7 @@ final readonly class OperationReader
     {
         $content = $this->document->resolve($this->document->dereference($requestBody))->content ?? null;
         $mediaTypes = $content instanceof \stdClass ? array_map('strval', array_keys(get_object_vars($content))) : [];
-        $mediaType = array_find(self::PREFERRED_MEDIA_TYPES, static fn (string $type): bool => \in_array($type, $mediaTypes, true)) ?? $mediaTypes[0] ?? null;
+        $mediaType = array_find([...(null === $this->preferredMediaType ? [] : [$this->preferredMediaType]), ...self::PREFERRED_MEDIA_TYPES], static fn (string $type): bool => \in_array($type, $mediaTypes, true)) ?? $mediaTypes[0] ?? null;
 
         if (null === $mediaType) {
             return null;

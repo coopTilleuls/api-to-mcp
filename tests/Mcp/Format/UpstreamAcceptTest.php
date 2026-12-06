@@ -20,7 +20,7 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 class UpstreamAcceptTest extends TestCase
 {
     private const array FORMATS = [HydraFormat::class, HalFormsFormat::class, JsonApiFormat::class, OpenApiFormat::class];
-    private const string NEGOTIATED = 'application/ld+json, application/prs.hal-forms+json;q=0.9, application/hal+json;q=0.8, application/vnd.api+json;q=0.7, application/json;q=0.6';
+    private const string NEGOTIATED = 'application/ld+json, application/prs.hal-forms+json;q=0.9, application/hal+json;q=0.8, application/vnd.api+json;q=0.7, application/json;q=0.6, */*;q=0.1';
 
     public function testEveryFormatDeclaresItsMediaTypesAndWhetherTheySayWhatAResourceAllows(): void
     {
@@ -55,7 +55,7 @@ class UpstreamAcceptTest extends TestCase
         };
 
         $this->assertSame(
-            'application/vnd.acting+json, application/ld+json;q=0.9, application/vnd.blind+json;q=0.8',
+            'application/vnd.acting+json, application/ld+json;q=0.9, application/vnd.blind+json;q=0.8, */*;q=0.1',
             new UpstreamAccept([$blind, HydraFormat::class])->value(),
         );
     }
@@ -63,6 +63,35 @@ class UpstreamAcceptTest extends TestCase
     public function testConfiguredAcceptOverrides(): void
     {
         $this->assertSame('application/json', new UpstreamAccept(self::FORMATS, 'application/json')->value());
+    }
+
+    public function testWildcardStaysLastAndNoListedMediaTypeTiesWithIt(): void
+    {
+        $many = new class implements ResourceFormat {
+            public static function mediaTypes(): array
+            {
+                return array_fill_keys(array_map(static fn (int $i): string => \sprintf('application/vnd.many%d+json', $i), range(1, 12)), false);
+            }
+
+            public function supports(ResponseInterface $response, \stdClass|array|null $body): bool
+            {
+                return false;
+            }
+
+            public function describe(string $uri, ResponseInterface $response, \stdClass|array|null $body): DescribedResource
+            {
+                return new DescribedResource($uri, null, []);
+            }
+        };
+
+        $parts = explode(', ', new UpstreamAccept([$many])->value());
+
+        $this->assertSame('*/*;q=0.1', array_pop($parts));
+        $this->assertCount(12, $parts);
+        foreach ($parts as $part) {
+            $this->assertStringNotContainsString('q=0.1', $part.',');
+            $this->assertGreaterThan(0.1, (float) (explode(';q=', $part)[1] ?? 1));
+        }
     }
 
     public function testRequestWithoutAcceptAsksForTheNegotiatedOne(): void

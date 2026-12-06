@@ -118,6 +118,21 @@ class JsonApiFormatTest extends TestCase
         $this->assertContains(['rel' => 'publication', 'uri' => '/articles/1/publication'], self::links($member), 'Sub-paths of the description are linked');
     }
 
+    public function testWriteBodyIsTheJsonApiOneWhenTheOperationDeclaresSeveralMediaTypes(): void
+    {
+        $document = file_get_contents(__DIR__.'/../../Fixtures/JsonApiWriteBodies/openapi.json');
+        $collection = $this->describe('/articles', 'articles', self::SERVICE_DESC, $document);
+        $member = $this->describe('/articles/1', 'article', self::SERVICE_DESC, $document);
+
+        $create = self::byMethod($collection)['POST'];
+        $this->assertSame('application/vnd.api+json', $create->encodingType);
+        $this->assertSame(['data'], array_keys((array) $create->inputSchema['properties']));
+
+        $update = self::byMethod($member)['PATCH'];
+        $this->assertSame('application/vnd.api+json', $update->encodingType);
+        $this->assertSame(['data'], array_keys((array) $update->inputSchema['properties']));
+    }
+
     public function testErrorDocumentIsReadable(): void
     {
         $response = self::response('/articles/404', CapturedResponse::mock(self::FIXTURES.'missing-article'));
@@ -141,7 +156,7 @@ class JsonApiFormatTest extends TestCase
         $this->assertSame(['GET', 'POST'], array_keys(self::byMethod($described)));
     }
 
-    private function format(): JsonApiFormat
+    private function format(?string $document = null): JsonApiFormat
     {
         $resource = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => [
             'type' => 'object',
@@ -153,7 +168,7 @@ class JsonApiFormatTest extends TestCase
             ],
         ]]];
         $body = ['content' => ['application/vnd.api+json' => ['schema' => $resource]]];
-        $document = json_encode([
+        $document ??= json_encode([
             'openapi' => '3.1.0',
             'paths' => [
                 '/articles' => ['get' => ['operationId' => 'listArticles'], 'post' => ['operationId' => 'createArticle', 'requestBody' => $body]],
@@ -172,15 +187,16 @@ class JsonApiFormatTest extends TestCase
     }
 
     /**
-     * @param list<string> $headers added to the fixture's own
+     * @param list<string> $headers  added to the fixture's own
+     * @param string|null  $document the OpenAPI document served, instead of the default one
      */
-    private function describe(string $uri, string $fixture, array $headers = []): DescribedResource
+    private function describe(string $uri, string $fixture, array $headers = [], ?string $document = null): DescribedResource
     {
         $captured = CapturedResponse::mock(self::FIXTURES.$fixture, self::HOST);
         $mock = new MockResponse(CapturedResponse::body(self::FIXTURES.$fixture, self::HOST), ['response_headers' => ['Content-Type: application/vnd.api+json', ...$headers]]);
         $response = self::response($uri, [] === $headers ? $captured : $mock);
         $body = json_decode($response->getContent());
-        $format = $this->format();
+        $format = $this->format($document);
         $this->assertTrue($format->supports($response, $body));
 
         return $format->describe($uri, $response, $body);

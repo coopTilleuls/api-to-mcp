@@ -1217,7 +1217,7 @@ class McpEndpointTest extends WebTestCase
     public function testUpstreamIsAskedForEveryFormatTheGatewayReadsWhenNoneIsConfigured(): void
     {
         $this->assertSame(
-            ['Accept: application/ld+json, application/prs.hal-forms+json;q=0.9, application/hal+json;q=0.8, application/vnd.api+json;q=0.7, application/json;q=0.6'],
+            ['Accept: application/ld+json, application/prs.hal-forms+json;q=0.9, application/hal+json;q=0.8, application/vnd.api+json;q=0.7, application/json;q=0.6, */*;q=0.1'],
             $this->acceptSentUpstream(),
         );
     }

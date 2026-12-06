@@ -63,7 +63,10 @@ final readonly class OpenApiFormat implements ResourceFormat
         return !(\in_array($status, [404, 410], true) && isset($paths[$match[0]]->get));
     }
 
-    public function describe(string $uri, ResponseInterface $response, \stdClass|array|null $body): DescribedResource
+    /**
+     * @param string|null $requestMediaType the request body type to describe the writes with when an operation declares it
+     */
+    public function describe(string $uri, ResponseInterface $response, \stdClass|array|null $body, ?string $requestMediaType = null): DescribedResource
     {
         if (null === $body && null !== $document = $this->entryPointDocument($response)) {
             return self::entryPoint($uri, $document);
@@ -78,7 +81,7 @@ final readonly class OpenApiFormat implements ResourceFormat
         }
 
         [$template, $parameters] = $match;
-        $reader = new OperationReader($document);
+        $reader = new OperationReader($document, $requestMediaType);
         $operations = [];
         foreach (self::operations($paths[$template]) as $method => $operation) {
             $operations[] = $reader->describe($method, $operation, $paths[$template]);

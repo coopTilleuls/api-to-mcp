@@ -10,7 +10,7 @@ parameters:
     # Accept header of every upstream request that names none. Empty: the gateway asks for every media type its formats read,
     # the ones that say what a resource allows right now first (application/ld+json, application/prs.hal-forms+json, then
     # application/hal+json, application/vnd.api+json, application/json), and the Content-Type of the answer selects the format.
-    # Set it to pin one: application/ld+json is Hydra, 'application/prs.hal-forms+json, application/hal+json;q=0.9' is HAL-FORMS,
+    # A trailing */*;q=0.1 lets a strict API answer instead of 406. Set it to pin one: application/ld+json is Hydra, 'application/prs.hal-forms+json, application/hal+json;q=0.9' is HAL-FORMS,
     # application/json is plain JSON described by an OpenAPI document, application/vnd.api+json is JSON:API: its links are
     # followed, and its operations are those of an OpenAPI document (Link rel="service-desc" or OPENAPI_DOCUMENT_URL), none but the read without one.
     env(UPSTREAM_ACCEPT): ''

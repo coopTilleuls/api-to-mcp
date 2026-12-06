@@ -1,0 +1,40 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/articles": {
+      "get": {"operationId": "listArticles"},
+      "post": {
+        "operationId": "createArticle",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"type": "object", "properties": {"title": {"type": "string"}}}
+            },
+            "application/vnd.api+json": {
+              "schema": {"type": "object", "properties": {"data": {"type": "object"}}}
+            }
+          }
+        }
+      }
+    },
+    "/articles/{id}": {
+      "get": {"operationId": "getArticle"},
+      "patch": {
+        "operationId": "updateArticle",
+        "requestBody": {
+          "content": {
+            "application/merge-patch+json": {
+              "schema": {"type": "object", "properties": {"title": {"type": "string"}}}
+            },
+            "application/json": {
+              "schema": {"type": "object", "properties": {"title": {"type": "string"}}}
+            },
+            "application/vnd.api+json": {
+              "schema": {"type": "object", "properties": {"data": {"type": "object"}}}
+            }
+          }
+        }
+      }
+    }
+  }
+}
