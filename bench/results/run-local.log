@@ -1,0 +1,41 @@
+== arm2-l4 2026-12-06T14:47:15Z
+ Network gwbench_default Creating 
+ Network gwbench_default Creating 
+ Network gwbench_default Created 
+ Network gwbench_default Created 
+ Container gwbench-php-1 Creating 
+ Container gwbench-php-1 Created 
+ Container gwbench-php-1 Starting 
+ Container gwbench-php-1 Started 
+== arm2-l8 2026-12-06T14:49:00Z
+ Container gwbench-php-1 Recreate 
+ Container gwbench-php-1 Recreated 
+ Container gwbench-php-1 Starting 
+ Container gwbench-php-1 Started 
+== arm2-l16 2026-12-06T14:50:45Z
+ Container gwbench-php-1 Recreate 
+ Container gwbench-php-1 Recreated 
+ Container gwbench-php-1 Starting 
+ Container gwbench-php-1 Started 
+== arm2-l64 2026-12-06T14:52:29Z
+ Container gwbench-php-1 Recreate 
+ Container gwbench-php-1 Recreated 
+ Container gwbench-php-1 Starting 
+ Container gwbench-php-1 Started 
+== arm2-l256 2026-12-06T14:54:16Z
+ Container gwbench-php-1 Recreate 
+ Container gwbench-php-1 Recreated 
+ Container gwbench-php-1 Starting 
+ Container gwbench-php-1 Started 
+== arm2-l1000 2026-12-06T14:56:02Z
+ Container gwbench-php-1 Recreate 
+ Container gwbench-php-1 Recreated 
+ Container gwbench-php-1 Starting 
+ Container gwbench-php-1 Started 
+ Container gwbench-php-1 Stopping 
+ Container gwbench-php-1 Stopped 
+ Container gwbench-php-1 Removing 
+ Container gwbench-php-1 Removed 
+ Network gwbench_default Removing 
+ Network gwbench_default Removed 
+== done 2026-12-06T14:57:54Z
