@@ -23,7 +23,8 @@ final class ListenStreamWithoutBusPassTest extends TestCase
         $lifetimes = array_column(array_filter($builder->getMethodCalls(), static fn (array $call): bool => 'setSubscriptionLifetime' === $call[0]), 1);
         $this->assertCount(1, $lifetimes);
         $this->assertGreaterThan(0.0, $lifetimes[0][0], 'The SDK holds a stream of lifetime 0 until the client leaves.');
-        $this->assertSame(microtime(true), microtime(true) + $lifetimes[0][0], 'The lifetime must be over by the time the stream first checks it.');
+        $now = microtime(true);
+        $this->assertSame($now, $now + $lifetimes[0][0], 'The lifetime must be over by the time the stream first checks it.');
     }
 
     public function testWithANotificationBusTheConfiguredLifetimeIsLeftAlone(): void
