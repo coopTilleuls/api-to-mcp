@@ -104,12 +104,10 @@ jobs:
       # No package.json: the eval harness only uses Node's standard library.
       - run: node --test "eval/**/*.test.mjs"
 
-  # Never run when this file was written: the repository had no remote yet and the demo branch was still being prepared.
-  # Started by hand only, so that an untried job is neither a red cross on every push nor a green one nobody can trust.
-  # Once it has passed, drop the "if" to run it on every push.
+  # Runs on every push: about three minutes, most of it building the demo image, in parallel with the other jobs.
+  # It follows a branch of another repository: a red cross here can come from the demo, see the "Demo logs" step.
   functional-live:
     name: Tests against the demo API
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -136,6 +134,7 @@ jobs:
           coverage: none
           tools: composer:v2
       - id: composer-cache
+        working-directory: gateway
         run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
