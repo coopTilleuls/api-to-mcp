@@ -53,6 +53,15 @@ class QueryStringTest extends TestCase
         $this->assertSame('page=2', QueryString::build(['skipped' => null, 'page' => 2]));
     }
 
+    public function testBooleansAreWrittenAsJsonWritesThem(): void
+    {
+        $this->assertSame('archived=true&draft=false&page=1&zero=0', QueryString::build(['archived' => true, 'draft' => false, 'page' => 1, 'zero' => 0]));
+        $this->assertSame('exists%5Bisbn%5D=true&exists%5Breviews%5D%5Bbody%5D=false', QueryString::build(['exists' => ['isbn' => true, 'reviews' => ['body' => false]]]));
+        $this->assertSame('flags%5B0%5D=true&flags%5B1%5D=false', QueryString::build(['flags' => [true, false]]));
+        $this->assertSame('f%5B0%5D%5B0%5D=true', QueryString::build(['f' => [[true]]], ['f' => new QueryParameterStyle()]));
+        $this->assertSame('filter%5Bactive%5D=true', QueryString::build(['filter' => ['active' => true]], ['filter' => new QueryParameterStyle(QueryStyle::DeepObject)]));
+    }
+
     public function testNestedArrayIsLeftToThePhpWay(): void
     {
         $this->assertSame('f%5B0%5D%5B0%5D=a', QueryString::build(['f' => [['a']]], ['f' => new QueryParameterStyle()]));

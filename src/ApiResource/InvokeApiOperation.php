@@ -21,13 +21,14 @@ class InvokeApiOperation
     #[ApiProperty(description: 'URI of the resource the operation applies to: the resource itself, or the URI of a member for memberOperations')]
     public string $uri;
 
-    #[ApiProperty(description: 'HTTP method of the operation, when invoking one of the listed operations', schema: ['type' => 'string', 'enum' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']])]
+    // A property declaring its `schema` is served as declared: its description has to be in it.
+    #[ApiProperty(schema: ['description' => 'HTTP method of the operation, when invoking one of the listed operations', 'type' => 'string', 'enum' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']])]
     public ?string $method = null;
 
-    #[ApiProperty(description: 'Name of the action, when invoking one of the listed actions', schema: ['type' => 'string'])]
+    #[ApiProperty(schema: ['description' => 'Name of the action, when invoking one of the listed actions', 'type' => 'string'])]
     public ?string $action = null;
 
     /** @var array<string, mixed> */
-    #[ApiProperty(description: 'Payload matching the inputSchema of the operation or action', schema: ['type' => 'object'])]
+    #[ApiProperty(schema: ['description' => 'Payload matching the inputSchema of the operation or action', 'type' => 'object'])]
     public array $payload = [];
 }

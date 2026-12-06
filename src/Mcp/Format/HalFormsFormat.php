@@ -299,6 +299,7 @@ final class HalFormsFormat implements ResourceFormat
 
     /**
      * Only a literal path followed by one form-style query expression ({?a,b} or {&a,b}) is understood.
+     * RFC 6570 has no bracket in a variable name, API Platform writes its PHP-style filters that way (order[title], tags[]).
      *
      * @return array{string, non-empty-list<string>}|null the literal path and the variable names
      */
@@ -311,7 +312,7 @@ final class HalFormsFormat implements ResourceFormat
         $variables = [];
         foreach (explode(',', $matches[2]) as $variable) {
             $variable = rtrim($variable, '*');
-            if (1 !== preg_match('/^\w+$/', $variable)) {
+            if (1 !== preg_match('/^\w+(?:\[\w*\])*$/', $variable)) {
                 return null;
             }
             $variables[] = $variable;

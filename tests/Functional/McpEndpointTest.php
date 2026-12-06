@@ -327,6 +327,25 @@ class McpEndpointTest extends WebTestCase
         $this->assertSame($expected, $this->statelessToolNames(5));
     }
 
+    public function testInvokeToolSchemaDescribesEveryArgument(): void
+    {
+        $tools = array_column($this->statelessRpc(1, 'tools/list')['result']['tools'] ?? [], null, 'name');
+        $properties = $tools['invoke_api_operation']['inputSchema']['properties'];
+
+        $this->assertSame(
+            [
+                'uri' => 'URI of the resource the operation applies to: the resource itself, or the URI of a member for memberOperations',
+                'method' => 'HTTP method of the operation, when invoking one of the listed operations',
+                'action' => 'Name of the action, when invoking one of the listed actions',
+                'payload' => 'Payload matching the inputSchema of the operation or action',
+            ],
+            array_map(static fn (array $property): ?string => $property['description'] ?? null, $properties),
+            json_encode($tools['invoke_api_operation']['inputSchema'], \JSON_UNESCAPED_SLASHES),
+        );
+        $this->assertSame(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], $properties['method']['enum']);
+        $this->assertSame('object', $properties['payload']['type']);
+    }
+
     public function testStatelessCollectionReadReturnsOperationsWithSchemas(): void
     {
         $response = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books']]);

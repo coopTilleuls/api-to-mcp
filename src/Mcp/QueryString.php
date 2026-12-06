@@ -16,10 +16,22 @@ final class QueryString
         foreach ($parameters as $name => $value) {
             $style = $styles[$name] ?? null;
             $part = \is_array($value) && null !== $style ? $style->write((string) $name, $value) : null;
-            $parts[] = $part ?? http_build_query([$name => $value], encoding_type: \PHP_QUERY_RFC3986);
+            $parts[] = $part ?? http_build_query([$name => self::booleansAsJson($value)], encoding_type: \PHP_QUERY_RFC3986);
         }
 
         return implode('&', array_filter($parts, static fn (string $part): bool => '' !== $part));
+    }
+
+    /**
+     * http_build_query writes true and false as 1 and 0, which an API reading JSON Schema booleans rejects.
+     */
+    private static function booleansAsJson(mixed $value): mixed
+    {
+        if (\is_array($value)) {
+            return array_map(self::booleansAsJson(...), $value);
+        }
+
+        return \is_bool($value) ? ($value ? 'true' : 'false') : $value;
     }
 
     public static function append(string $uri, string $query): string

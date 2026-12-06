@@ -1,6 +1,6 @@
 diff --color -ruN orig/src/Hal/JsonSchema/SchemaFactory.php tree/src/Hal/JsonSchema/SchemaFactory.php
---- orig/src/Hal/JsonSchema/SchemaFactory.php	2026-12-05 10:05:12.632308704 +0100
-+++ tree/src/Hal/JsonSchema/SchemaFactory.php	2026-12-05 10:05:01.758788433 +0100
+--- orig/src/Hal/JsonSchema/SchemaFactory.php	2026-12-06 09:53:15.416845260 +0100
++++ tree/src/Hal/JsonSchema/SchemaFactory.php	2026-12-06 09:53:15.436971368 +0100
 @@ -71,7 +71,7 @@
       */
      public function buildSchema(string $className, string $format = 'jsonhal', string $type = Schema::TYPE_OUTPUT, ?Operation $operation = null, ?Schema $schema = null, ?array $serializerContext = null, bool $forceCollection = false): Schema
@@ -10,9 +10,124 @@ diff --color -ruN orig/src/Hal/JsonSchema/SchemaFactory.php tree/src/Hal/JsonSch
              return $this->schemaFactory->buildSchema($className, $format, $type, $operation, $schema, $serializerContext, $forceCollection);
          }
  
+diff --color -ruN orig/src/Hal/Serializer/CollectionFiltersNormalizer.php tree/src/Hal/Serializer/CollectionFiltersNormalizer.php
+--- orig/src/Hal/Serializer/CollectionFiltersNormalizer.php	1970-01-01 01:00:00.000000000 +0100
++++ tree/src/Hal/Serializer/CollectionFiltersNormalizer.php	2026-12-06 09:53:16.028878604 +0100
+@@ -0,0 +1,111 @@
++<?php
++
++/*
++ * This file is part of the API Platform project.
++ *
++ * (c) Kévin Dunglas <dunglas@gmail.com>
++ *
++ * For the full copyright and license information, please view the LICENSE
++ * file that was distributed with this source code.
++ */
++
++declare(strict_types=1);
++
++namespace ApiPlatform\Hal\Serializer;
++
++use ApiPlatform\Metadata\FilterInterface;
++use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
++use ApiPlatform\Metadata\ResourceClassResolverInterface;
++use ApiPlatform\Metadata\Util\SearchVariablesTrait;
++use ApiPlatform\State\Util\StateOptionsTrait;
++use Psr\Container\ContainerInterface;
++use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
++use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
++use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
++
++final class CollectionFiltersNormalizer implements NormalizerInterface, NormalizerAwareInterface
++{
++    use SearchVariablesTrait;
++    use StateOptionsTrait;
++
++    public function __construct(
++        private readonly NormalizerInterface $collectionNormalizer,
++        private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadataCollectionFactory,
++        private readonly ResourceClassResolverInterface $resourceClassResolver,
++        private readonly ?ContainerInterface $filterLocator = null,
++    ) {
++    }
++
++    public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
++    {
++        return $this->collectionNormalizer->supportsNormalization($data, $format, $context);
++    }
++
++    public function getSupportedTypes(?string $format): array
++    {
++        return $this->collectionNormalizer->getSupportedTypes($format);
++    }
++
++    public function normalize(mixed $data, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
++    {
++        if (($context[AbstractObjectNormalizer::PRESERVE_EMPTY_OBJECTS] ?? false) && $data instanceof \ArrayObject && !\count($data)) {
++            return $data;
++        }
++
++        $normalizedData = $this->collectionNormalizer->normalize($data, $format, $context);
++        if (!\is_array($normalizedData) || !isset($context['resource_class']) || isset($context['api_sub_level'])) {
++            return $normalizedData;
++        }
++
++        $resourceClass = $this->resourceClassResolver->getResourceClass($data, $context['resource_class']);
++        $operation = $context['operation'] ?? $this->resourceMetadataCollectionFactory->create($resourceClass)->getOperation($context['operation_name'] ?? null);
++
++        $parameters = $operation->getParameters();
++        $resourceFilters = $operation->getFilters();
++        if (!$resourceFilters && !$parameters) {
++            return $normalizedData;
++        }
++
++        $requestParts = parse_url($context['request_uri'] ?? '');
++        if (!\is_array($requestParts)) {
++            return $normalizedData;
++        }
++
++        $currentFilters = [];
++        foreach ($resourceFilters ?? [] as $filterId) {
++            if ($filter = $this->getFilter($filterId)) {
++                $currentFilters[] = $filter;
++            }
++        }
++
++        $keys = [];
++        foreach ($this->getSearchVariables($operation, $this->getStateOptionsClass($operation, $resourceClass), $currentFilters, $parameters, $this->getFilter(...)) as $variable) {
++            $keys[] = $variable['variable'];
++        }
++
++        if ($keys) {
++            $normalizedData['_links']['search'] = [
++                'href' => \sprintf('%s{?%s}', $requestParts['path'] ?? '', implode(',', $keys)),
++                'templated' => true,
++            ];
++        }
++
++        return $normalizedData;
++    }
++
++    public function setNormalizer(NormalizerInterface $normalizer): void
++    {
++        if ($this->collectionNormalizer instanceof NormalizerAwareInterface) {
++            $this->collectionNormalizer->setNormalizer($normalizer);
++        }
++    }
++
++    private function getFilter(string $filterId): ?FilterInterface
++    {
++        if ($this->filterLocator?->has($filterId)) {
++            return $this->filterLocator->get($filterId);
++        }
++
++        return null;
++    }
++}
 diff --color -ruN orig/src/Hal/Serializer/CollectionNormalizer.php tree/src/Hal/Serializer/CollectionNormalizer.php
---- orig/src/Hal/Serializer/CollectionNormalizer.php	2026-12-05 10:05:12.629303296 +0100
-+++ tree/src/Hal/Serializer/CollectionNormalizer.php	2026-12-05 10:05:01.758879704 +0100
+--- orig/src/Hal/Serializer/CollectionNormalizer.php	2026-12-06 09:53:15.450731950 +0100
++++ tree/src/Hal/Serializer/CollectionNormalizer.php	2026-12-06 09:53:15.472149609 +0100
 @@ -28,12 +28,30 @@
  final class CollectionNormalizer extends AbstractCollectionNormalizer
  {
@@ -45,8 +160,8 @@ diff --color -ruN orig/src/Hal/Serializer/CollectionNormalizer.php tree/src/Hal/
       * {@inheritdoc}
       */
 diff --color -ruN orig/src/Hal/Serializer/EntrypointNormalizer.php tree/src/Hal/Serializer/EntrypointNormalizer.php
---- orig/src/Hal/Serializer/EntrypointNormalizer.php	2026-12-05 10:05:12.626545402 +0100
-+++ tree/src/Hal/Serializer/EntrypointNormalizer.php	2026-12-05 10:05:01.758931592 +0100
+--- orig/src/Hal/Serializer/EntrypointNormalizer.php	2026-12-06 09:53:15.484892697 +0100
++++ tree/src/Hal/Serializer/EntrypointNormalizer.php	2026-12-06 09:53:15.505809857 +0100
 @@ -30,6 +30,7 @@
  final class EntrypointNormalizer implements NormalizerInterface
  {
@@ -74,7 +189,7 @@ diff --color -ruN orig/src/Hal/Serializer/EntrypointNormalizer.php tree/src/Hal/
  }
 diff --color -ruN orig/src/Hal/Serializer/HalFormsTemplatesNormalizer.php tree/src/Hal/Serializer/HalFormsTemplatesNormalizer.php
 --- orig/src/Hal/Serializer/HalFormsTemplatesNormalizer.php	1970-01-01 01:00:00.000000000 +0100
-+++ tree/src/Hal/Serializer/HalFormsTemplatesNormalizer.php	2026-12-05 21:06:09.367070725 +0100
++++ tree/src/Hal/Serializer/HalFormsTemplatesNormalizer.php	2026-12-06 09:53:15.515795825 +0100
 @@ -0,0 +1,237 @@
 +<?php
 +
@@ -314,8 +429,8 @@ diff --color -ruN orig/src/Hal/Serializer/HalFormsTemplatesNormalizer.php tree/s
 +    }
 +}
 diff --color -ruN orig/src/Hal/Serializer/ItemNormalizer.php tree/src/Hal/Serializer/ItemNormalizer.php
---- orig/src/Hal/Serializer/ItemNormalizer.php	2026-12-05 10:05:12.623375845 +0100
-+++ tree/src/Hal/Serializer/ItemNormalizer.php	2026-12-05 10:05:01.758996694 +0100
+--- orig/src/Hal/Serializer/ItemNormalizer.php	2026-12-06 09:53:15.530809122 +0100
++++ tree/src/Hal/Serializer/ItemNormalizer.php	2026-12-06 09:53:15.550801463 +0100
 @@ -51,6 +51,7 @@
      use ContextTrait;
  
@@ -352,8 +467,8 @@ diff --color -ruN orig/src/Hal/Serializer/ItemNormalizer.php tree/src/Hal/Serial
  
      /**
 diff --color -ruN orig/src/Hal/Serializer/ObjectNormalizer.php tree/src/Hal/Serializer/ObjectNormalizer.php
---- orig/src/Hal/Serializer/ObjectNormalizer.php	2026-12-05 10:05:12.619451990 +0100
-+++ tree/src/Hal/Serializer/ObjectNormalizer.php	2026-12-05 10:05:01.759059703 +0100
+--- orig/src/Hal/Serializer/ObjectNormalizer.php	2026-12-06 09:53:15.565745861 +0100
++++ tree/src/Hal/Serializer/ObjectNormalizer.php	2026-12-06 09:53:15.585656620 +0100
 @@ -25,6 +25,7 @@
  final class ObjectNormalizer implements NormalizerInterface, DenormalizerInterface
  {
@@ -389,9 +504,98 @@ diff --color -ruN orig/src/Hal/Serializer/ObjectNormalizer.php tree/src/Hal/Seri
      }
  
      /**
+diff --color -ruN orig/src/Hydra/State/Util/SearchHelperTrait.php tree/src/Hydra/State/Util/SearchHelperTrait.php
+--- orig/src/Hydra/State/Util/SearchHelperTrait.php	2026-12-06 09:53:16.144897853 +0100
++++ tree/src/Hydra/State/Util/SearchHelperTrait.php	2026-12-06 09:53:16.168861509 +0100
+@@ -18,10 +18,12 @@
+ use ApiPlatform\Metadata\FilterInterface;
+ use ApiPlatform\Metadata\Operation;
+ use ApiPlatform\Metadata\Parameters;
+-use ApiPlatform\Metadata\QueryParameterInterface;
++use ApiPlatform\Metadata\Util\SearchVariablesTrait;
+ 
+ trait SearchHelperTrait
+ {
++    use SearchVariablesTrait;
++
+     /**
+      * @param FilterInterface[] $filters
+      */
+@@ -46,68 +48,9 @@
+         $mapping = [];
+         $keys = [];
+ 
+-        if ($filters) {
+-            foreach ($filters as $filter) {
+-                foreach ($filter->getDescription($resourceClass) as $variable => $data) {
+-                    $keys[] = $variable;
+-                    $mapping[] = new IriTemplateMapping(variable: $variable, property: $data['property'] ?? null, required: $data['required'] ?? false);
+-                }
+-            }
+-        }
+-
+-        foreach ($parameters ?? $operation?->getParameters() ?? [] as $key => $parameter) {
+-            if (!$parameter instanceof QueryParameterInterface || false === $parameter->getHydra()) {
+-                continue;
+-            }
+-
+-            // get possible mapping via the parameter's Filter
+-            if ($getFilter && ($filterId = $parameter->getFilter()) && \is_string($filterId) && ($filter = $getFilter($filterId))) {
+-                $filterDescription = $filter->getDescription($resourceClass);
+-
+-                foreach ($filterDescription as $variable => $description) {
+-                    // This is a practice induced by PHP and is not necessary when implementing URI
+-                    if (str_ends_with((string) $variable, '[]')) {
+-                        continue;
+-                    }
+-
+-                    if (!($descriptionProperty = $description['property'] ?? null)) {
+-                        continue;
+-                    }
+-
+-                    // Ensure the filter description matches the property defined in the QueryParameter
+-                    if (($prop = $parameter->getProperty()) && $descriptionProperty !== $prop) {
+-                        continue;
+-                    }
+-
+-                    $variableName = $variable;
+-
+-                    if ($prop && str_starts_with($variable, $prop)) {
+-                        $variableName = substr_replace($variable, $key, 0, \strlen($prop));
+-                    }
+-
+-                    $keys[] = $variableName;
+-                    $mapping[] = new IriTemplateMapping(
+-                        variable: $variableName,
+-                        property: $descriptionProperty,
+-                        required: $parameter->getRequired() ?? $description['required'] ?? false
+-                    );
+-                }
+-
+-                if ($filterDescription) {
+-                    continue;
+-                }
+-            }
+-
+-            if (!($property = $parameter->getProperty())) {
+-                continue;
+-            }
+-
+-            $m = new IriTemplateMapping(variable: $key, property: $property);
+-            $keys[] = $key;
+-            if (null !== ($required = $parameter->getRequired())) {
+-                $m->required = $required;
+-            }
+-            $mapping[] = $m;
++        foreach ($this->getSearchVariables($operation, $resourceClass, $filters, $parameters, $getFilter) as $variable) {
++            $keys[] = $variable['variable'];
++            $mapping[] = new IriTemplateMapping(variable: $variable['variable'], property: $variable['property'], required: $variable['required']);
+         }
+ 
+         return ['mapping' => $mapping, 'keys' => $keys];
 diff --color -ruN orig/src/JsonLd/Serializer/PotentialActionNormalizer.php tree/src/JsonLd/Serializer/PotentialActionNormalizer.php
---- orig/src/JsonLd/Serializer/PotentialActionNormalizer.php	2026-12-05 10:05:12.607336328 +0100
-+++ tree/src/JsonLd/Serializer/PotentialActionNormalizer.php	2026-12-05 21:06:09.598795329 +0100
+--- orig/src/JsonLd/Serializer/PotentialActionNormalizer.php	2026-12-06 09:53:15.599675798 +0100
++++ tree/src/JsonLd/Serializer/PotentialActionNormalizer.php	2026-12-06 09:53:15.605810324 +0100
 @@ -21,8 +21,11 @@
  use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
  use ApiPlatform\Metadata\ResourceAccessCheckerInterface;
@@ -413,10 +617,12 @@ diff --color -ruN orig/src/JsonLd/Serializer/PotentialActionNormalizer.php tree/
  {
      public const JSONLD_CONTEXT = [
          '@id' => 'https://schema.org/potentialAction',
-@@ -48,17 +51,20 @@
+@@ -48,25 +51,38 @@
          'DELETE' => 'DeleteAction',
      ];
  
++    public const COLLECTION_MEMBER_CONTEXT_KEY = 'potential_action_collection_member';
++
 +    private readonly PotentialActionResolver $resolver;
 +
      public function __construct(
@@ -440,8 +646,31 @@ diff --color -ruN orig/src/JsonLd/Serializer/PotentialActionNormalizer.php tree/
      }
  
      public function normalize(mixed $data, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
-@@ -77,22 +83,16 @@
-         $isCollection = $operation instanceof CollectionOperationInterface;
+     {
+-        $normalizedData = $this->decorated->normalize($data, $format, $context);
++        $isCollectionMember = $context[self::COLLECTION_MEMBER_CONTEXT_KEY] ?? false;
++        unset($context[self::COLLECTION_MEMBER_CONTEXT_KEY]);
++
++        $delegatedContext = $context;
++        if (($context['operation'] ?? null) instanceof CollectionOperationInterface && !isset($context['api_sub_level']) && !isset($context['api_collection_sub_level'])) {
++            $delegatedContext[self::COLLECTION_MEMBER_CONTEXT_KEY] = true;
++        }
+ 
+-        $operation = $context['operation'] ?? null;
+-        if (!\is_array($normalizedData) || !$operation instanceof HttpOperation || 'GET' !== $operation->getMethod() || isset($context['api_sub_level']) || isset($context['api_collection_sub_level'])) {
++        $normalizedData = $this->decorated->normalize($data, $format, $delegatedContext);
++
++        $operation = $isCollectionMember ? ($context['root_operation'] ?? null) : ($context['operation'] ?? null);
++        if (!\is_array($normalizedData) || !$operation instanceof HttpOperation || 'GET' !== $operation->getMethod() || (!$isCollectionMember && (isset($context['api_sub_level']) || isset($context['api_collection_sub_level'])))) {
+             return $normalizedData;
+         }
+ 
+@@ -74,25 +90,19 @@
+             return $normalizedData;
+         }
+ 
+-        $isCollection = $operation instanceof CollectionOperationInterface;
++        $isCollection = !$isCollectionMember && $operation instanceof CollectionOperationInterface;
          $item = $isCollection ? null : $data;
          $actions = [];
 -        foreach ($this->resourceMetadataCollectionFactory->create($resourceClass) as $resource) {
@@ -465,13 +694,13 @@ diff --color -ruN orig/src/JsonLd/Serializer/PotentialActionNormalizer.php tree/
 -                foreach ($this->getActions($actionOperation, $potentialAction, $target, $inputClass, $resourceClass) as $action) {
 -                    $actions[] = $action;
 -                }
-+            $target = $this->getTarget($resolved->operation, $resolved->url, null !== $resolved->inputClass);
++            $target = $this->getTarget($resolved->operation, $resolved->url, null !== $resolved->inputClass, $format);
 +            foreach ($this->getActions($resolved->operation, $resolved->potentialAction, $target, $resolved->inputClass, $resourceClass) as $action) {
 +                $actions[] = $action;
              }
          }
  
-@@ -108,6 +108,20 @@
+@@ -108,6 +118,20 @@
          return $this->decorated->supportsNormalization($data, $format, $context);
      }
  
@@ -492,12 +721,12 @@ diff --color -ruN orig/src/JsonLd/Serializer/PotentialActionNormalizer.php tree/
      public function getSupportedTypes(?string $format): array
      {
          return $this->decorated->getSupportedTypes($format);
-@@ -134,51 +148,8 @@
+@@ -134,56 +158,16 @@
          }
      }
  
 -    private function isEligible(HttpOperation $actionOperation, HttpOperation $operation, string $resourceClass, bool $isCollection): bool
-+    private function getTarget(HttpOperation $operation, string $url, bool $hasInput): array
++    private function getTarget(HttpOperation $operation, string $url, bool $hasInput, ?string $format): array
      {
 -        $uriVariables = $actionOperation->getUriVariables() ?? [];
 -
@@ -545,7 +774,16 @@ diff --color -ruN orig/src/JsonLd/Serializer/PotentialActionNormalizer.php tree/
          $target = ['@type' => 'EntryPoint', 'urlTemplate' => $url, 'httpMethod' => $operation->getMethod()];
          if ($hasInput && $encodingType = $this->getMimeTypes($operation->getInputFormats())) {
              $target['encodingType'] = $encodingType;
-@@ -211,6 +182,7 @@
+         }
+-        if ($contentType = $this->getMimeTypes($operation->getOutputFormats())) {
++        $negotiatedMimeTypes = null !== $format ? (array) ($operation->getOutputFormats()[$format] ?? []) : [];
++        if ($negotiatedMimeTypes) {
++            $target['contentType'] = reset($negotiatedMimeTypes);
++        } elseif ($contentType = $this->getMimeTypes($operation->getOutputFormats())) {
+             $target['contentType'] = $contentType;
+         }
+ 
+@@ -211,6 +195,7 @@
          }
  
          $extra = \is_array($potentialAction) ? $potentialAction : [];
@@ -553,7 +791,7 @@ diff --color -ruN orig/src/JsonLd/Serializer/PotentialActionNormalizer.php tree/
          $type = \is_string($potentialAction) ? $potentialAction : ($extra['@type'] ?? self::DEFAULT_TYPES[$operation->getMethod()] ?? 'Action');
          $action = ['@type' => $type, 'target' => $target] + $extra;
  
-@@ -243,15 +215,30 @@
+@@ -243,15 +228,34 @@
      }
  
      /**
@@ -580,7 +818,10 @@ diff --color -ruN orig/src/JsonLd/Serializer/PotentialActionNormalizer.php tree/
      private function getInputAnnotations(string $class, HttpOperation $operation): array
      {
 -        $options = ($groups = $operation->getDenormalizationContext()['groups'] ?? null) ? ['serializer_groups' => (array) $groups] : [];
--
++        if ('PATCH' === $operation->getMethod()) {
++            return [];
++        }
+ 
          $annotations = [];
 -        foreach ($this->propertyNameCollectionFactory->create($class, $options) as $property) {
 -            $propertyMetadata = $this->propertyMetadataFactory->create($class, $property, $options);
@@ -588,7 +829,7 @@ diff --color -ruN orig/src/JsonLd/Serializer/PotentialActionNormalizer.php tree/
              if ($propertyMetadata->isRequired() && false !== $propertyMetadata->isWritable()) {
                  $annotations[($this->nameConverter?->normalize($property, $class, ItemNormalizer::FORMAT) ?? $property).'-input'] = 'required';
              }
-@@ -267,16 +254,7 @@
+@@ -267,16 +271,7 @@
       */
      private function getMimeTypes(?array $formats): string|array|null
      {
@@ -606,9 +847,117 @@ diff --color -ruN orig/src/JsonLd/Serializer/PotentialActionNormalizer.php tree/
  
          return match (\count($mimeTypes)) {
              0 => null,
+diff --color -ruN orig/src/Metadata/HttpOperation.php tree/src/Metadata/HttpOperation.php
+--- orig/src/Metadata/HttpOperation.php	2026-12-06 09:53:15.902858171 +0100
++++ tree/src/Metadata/HttpOperation.php	2026-12-06 09:53:15.929504553 +0100
+@@ -80,7 +80,7 @@
+      * @param array|null             $normalizationContext   {@see https://api-platform.com/docs/core/serialization/#using-serialization-groups}
+      * @param array|null             $denormalizationContext {@see https://api-platform.com/docs/core/serialization/#using-serialization-groups}
+      * @param array|null             $hydraContext           {@see https://api-platform.com/docs/core/extending-jsonld-context/#hydra}
+-     * @param bool|string|array|null $potentialAction        advertise this operation as a schema.org potential action in JSON-LD: true uses the default type of the HTTP method, a string sets the action type, an array is merged into the action node
++     * @param bool|string|array|null $potentialAction        advertise this operation as a schema.org potential action in JSON-LD: true uses the default type of the HTTP method, a string sets the action type, an array is merged into the action node (the "whenDenied" key set to "explain" lists the action with the security message instead of omitting it when access is denied)
+      * @param array{
+      *     class?: string|null,
+      *     name?: string,
+diff --color -ruN orig/src/Metadata/Util/SearchVariablesTrait.php tree/src/Metadata/Util/SearchVariablesTrait.php
+--- orig/src/Metadata/Util/SearchVariablesTrait.php	1970-01-01 01:00:00.000000000 +0100
++++ tree/src/Metadata/Util/SearchVariablesTrait.php	2026-12-06 09:53:16.205907975 +0100
+@@ -0,0 +1,92 @@
++<?php
++
++/*
++ * This file is part of the API Platform project.
++ *
++ * (c) Kévin Dunglas <dunglas@gmail.com>
++ *
++ * For the full copyright and license information, please view the LICENSE
++ * file that was distributed with this source code.
++ */
++
++declare(strict_types=1);
++
++namespace ApiPlatform\Metadata\Util;
++
++use ApiPlatform\Metadata\FilterInterface;
++use ApiPlatform\Metadata\Operation;
++use ApiPlatform\Metadata\Parameters;
++use ApiPlatform\Metadata\QueryParameterInterface;
++
++/**
++ * @internal
++ */
++trait SearchVariablesTrait
++{
++    /**
++     * @param FilterInterface[] $filters
++     *
++     * @return list<array{variable: string, property: ?string, required: bool}>
++     */
++    private function getSearchVariables(?Operation $operation = null, ?string $resourceClass = null, ?array $filters = [], ?Parameters $parameters = null, ?callable $getFilter = null): array
++    {
++        $variables = [];
++
++        if ($filters) {
++            foreach ($filters as $filter) {
++                foreach ($filter->getDescription($resourceClass) as $variable => $data) {
++                    $variables[] = ['variable' => $variable, 'property' => $data['property'] ?? null, 'required' => $data['required'] ?? false];
++                }
++            }
++        }
++
++        foreach ($parameters ?? $operation?->getParameters() ?? [] as $key => $parameter) {
++            if (!$parameter instanceof QueryParameterInterface || false === $parameter->getHydra()) {
++                continue;
++            }
++
++            if ($getFilter && ($filterId = $parameter->getFilter()) && \is_string($filterId) && ($filter = $getFilter($filterId))) {
++                $filterDescription = $filter->getDescription($resourceClass);
++
++                foreach ($filterDescription as $variable => $description) {
++                    // This is a practice induced by PHP and is not necessary when implementing URI
++                    if (str_ends_with((string) $variable, '[]')) {
++                        continue;
++                    }
++
++                    if (!($descriptionProperty = $description['property'] ?? null)) {
++                        continue;
++                    }
++
++                    if (($prop = $parameter->getProperty()) && $descriptionProperty !== $prop) {
++                        continue;
++                    }
++
++                    $variableName = $variable;
++
++                    if ($prop && str_starts_with($variable, $prop)) {
++                        $variableName = substr_replace($variable, $key, 0, \strlen($prop));
++                    }
++
++                    $variables[] = [
++                        'variable' => $variableName,
++                        'property' => $descriptionProperty,
++                        'required' => $parameter->getRequired() ?? $description['required'] ?? false,
++                    ];
++                }
++
++                if ($filterDescription) {
++                    continue;
++                }
++            }
++
++            if (!($property = $parameter->getProperty())) {
++                continue;
++            }
++
++            $variables[] = ['variable' => $key, 'property' => $property, 'required' => $parameter->getRequired() ?? false];
++        }
++
++        return $variables;
++    }
++}
 diff --color -ruN orig/src/Serializer/PotentialActionResolver.php tree/src/Serializer/PotentialActionResolver.php
 --- orig/src/Serializer/PotentialActionResolver.php	1970-01-01 01:00:00.000000000 +0100
-+++ tree/src/Serializer/PotentialActionResolver.php	2026-12-05 21:06:09.444480844 +0100
++++ tree/src/Serializer/PotentialActionResolver.php	2026-12-06 09:53:15.939864131 +0100
 @@ -0,0 +1,146 @@
 +<?php
 +
@@ -758,7 +1107,7 @@ diff --color -ruN orig/src/Serializer/PotentialActionResolver.php tree/src/Seria
 +}
 diff --color -ruN orig/src/Serializer/ResolvedPotentialAction.php tree/src/Serializer/ResolvedPotentialAction.php
 --- orig/src/Serializer/ResolvedPotentialAction.php	1970-01-01 01:00:00.000000000 +0100
-+++ tree/src/Serializer/ResolvedPotentialAction.php	2026-12-05 21:06:09.520821380 +0100
++++ tree/src/Serializer/ResolvedPotentialAction.php	2026-12-06 09:53:15.951866065 +0100
 @@ -0,0 +1,34 @@
 +<?php
 +
@@ -795,8 +1144,8 @@ diff --color -ruN orig/src/Serializer/ResolvedPotentialAction.php tree/src/Seria
 +    }
 +}
 diff --color -ruN orig/src/Symfony/Bundle/DependencyInjection/ApiPlatformExtension.php tree/src/Symfony/Bundle/DependencyInjection/ApiPlatformExtension.php
---- orig/src/Symfony/Bundle/DependencyInjection/ApiPlatformExtension.php	2026-12-05 10:05:12.615447644 +0100
-+++ tree/src/Symfony/Bundle/DependencyInjection/ApiPlatformExtension.php	2026-12-05 10:05:01.759173757 +0100
+--- orig/src/Symfony/Bundle/DependencyInjection/ApiPlatformExtension.php	2026-12-06 09:53:15.965868320 +0100
++++ tree/src/Symfony/Bundle/DependencyInjection/ApiPlatformExtension.php	2026-12-06 09:53:15.988750741 +0100
 @@ -388,7 +388,7 @@
          // dedicated Swagger UI code path for html. Other documentation formats (e.g. openapi, yamlopenapi)
          // have no Entrypoint normalizer and must not be advertised, otherwise content negotiation lets them
@@ -816,10 +1165,13 @@ diff --color -ruN orig/src/Symfony/Bundle/DependencyInjection/ApiPlatformExtensi
          }
  
 diff --color -ruN orig/src/Symfony/Bundle/Resources/config/hal.php tree/src/Symfony/Bundle/Resources/config/hal.php
---- orig/src/Symfony/Bundle/Resources/config/hal.php	2026-12-05 10:05:12.611107707 +0100
-+++ tree/src/Symfony/Bundle/Resources/config/hal.php	2026-12-05 10:05:01.759289124 +0100
-@@ -16,9 +16,11 @@
+--- orig/src/Symfony/Bundle/Resources/config/hal.php	2026-12-06 09:53:15.998130488 +0100
++++ tree/src/Symfony/Bundle/Resources/config/hal.php	2026-12-06 09:53:16.231451511 +0100
+@@ -14,11 +14,14 @@
+ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+ 
  use ApiPlatform\Hal\JsonSchema\SchemaFactory;
++use ApiPlatform\Hal\Serializer\CollectionFiltersNormalizer;
  use ApiPlatform\Hal\Serializer\CollectionNormalizer;
  use ApiPlatform\Hal\Serializer\EntrypointNormalizer;
 +use ApiPlatform\Hal\Serializer\HalFormsTemplatesNormalizer;
@@ -830,7 +1182,7 @@ diff --color -ruN orig/src/Symfony/Bundle/Resources/config/hal.php tree/src/Symf
  
  return static function (ContainerConfigurator $container) {
      $services = $container->services();
-@@ -35,6 +37,10 @@
+@@ -35,6 +38,10 @@
          ->args(['jsonhal'])
          ->tag('serializer.encoder');
  
@@ -841,7 +1193,23 @@ diff --color -ruN orig/src/Symfony/Bundle/Resources/config/hal.php tree/src/Symf
      $services->set('api_platform.hal.normalizer.entrypoint', EntrypointNormalizer::class)
          ->args([
              service('api_platform.metadata.resource.metadata_collection_factory'),
-@@ -76,4 +82,30 @@
+@@ -51,6 +58,15 @@
+         ])
+         ->tag('serializer.normalizer', ['priority' => -985]);
+ 
++    $services->set('api_platform.hal.normalizer.collection_filters', CollectionFiltersNormalizer::class)
++        ->decorate('api_platform.hal.normalizer.collection', null, 0)
++        ->args([
++            service('api_platform.hal.normalizer.collection_filters.inner'),
++            service('api_platform.metadata.resource.metadata_collection_factory'),
++            service('api_platform.resource_class_resolver'),
++            service('api_platform.filter_locator'),
++        ]);
++
+     $services->set('api_platform.hal.normalizer.item', ItemNormalizer::class)
+         ->args([
+             service('api_platform.metadata.property.name_collection_factory'),
+@@ -76,4 +92,30 @@
              service('api_platform.iri_converter'),
          ])
          ->tag('serializer.normalizer', ['priority' => -995]);

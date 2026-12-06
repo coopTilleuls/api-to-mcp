@@ -1,0 +1,22 @@
+HTTP/2 200 
+accept-post: application/ld+json, application/json, application/prs.hal-forms+json
+allow: OPTIONS, HEAD, GET, POST
+alt-svc: h3=":443"; ma=2592000
+cache-control: public
+content-type: application/prs.hal-forms+json
+date: Sun, 06 Dec 2026 08:55:27 GMT
+etag: "d2686283059d4fae"
+link: <https://localhost/docs.jsonld>; rel="http://www.w3.org/ns/hydra/core#apiDocumentation"
+link: <https://localhost:443/.well-known/mercure>; rel="mercure"
+permissions-policy: browsing-topics=()
+server: FrankenPHP Caddy
+vary: Accept
+vary: Content-Type
+vary: Authorization
+vary: Origin
+x-content-type-options: nosniff
+x-debug-token: 9fca75
+x-debug-token-link: https://localhost/_profiler/9fca75
+x-frame-options: deny
+x-robots-tag: noindex
+
