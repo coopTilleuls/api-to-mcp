@@ -9,7 +9,9 @@ const HOST_HEADER = __ENV.HOST_HEADER || 'localhost';
 const DURATION = __ENV.DURATION || '60s';
 
 export const listenOpenFailures = new Counter('listen_open_failures');
-export const listenStreamSeconds = new Trend('listen_stream_seconds', true);
+export const listenStreamSeconds = new Trend('listen_stream_seconds');
+export const listenTtfb = new Trend('listen_ttfb_ms', true);
+export const listenOpened = new Counter('listen_opened');
 
 export const options = {
   thresholds: {
@@ -73,11 +75,14 @@ export function listen() {
     '120s',
   );
 
+  listenTtfb.add(res.timings.waiting);
+
   const acknowledged = res.status === 200 && typeof res.body === 'string' && res.body.includes('notifications/subscriptions/acknowledged');
   if (!acknowledged) {
     listenOpenFailures.add(1);
     sleep(1);
   } else {
+    listenOpened.add(1);
     listenStreamSeconds.add(res.timings.duration / 1000);
   }
 }

@@ -60,7 +60,11 @@
 			@stream header Mercure-Stream *
 			handle_response @stream {
 				route {
-					mercure_stream {$MERCURE_URL:http://php/.well-known/mercure}
+					mercure_stream {$MERCURE_URL:http://php/.well-known/mercure} {
+						lifecycle_url {$MERCURE_STREAM_LIFECYCLE_URL:http://localhost/_mercure-stream/lifecycle}
+						lifecycle_token {$MERCURE_STREAM_LIFECYCLE_TOKEN:unconfigured}
+						timeout {$MERCURE_STREAM_TIMEOUT:30s}
+					}
 				}
 			}
 		}

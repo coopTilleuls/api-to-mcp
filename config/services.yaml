@@ -52,6 +52,16 @@ parameters:
     env(UPSTREAM_SCOPE): ''
     # exchange. Token endpoint. Empty: the "token_endpoint" of the discovery document of OAUTH_ISSUER. Keycloak: leave empty.
     env(OAUTH_TOKEN_ENDPOINT): ''
+    # Bench prototype. 1: subscriptions/listen is answered by the Mercure-stream delegation of the FrankenPHP image (Caddy holds the stream, no PHP thread does) instead of an SSE stream held by PHP.
+    env(MCP_LISTEN_DELEGATION): '0'
+    # Bearer token Caddy presents on its stream lifecycle callbacks (POST /_mercure-stream/lifecycle). Empty: the callback is always refused.
+    env(MERCURE_STREAM_LIFECYCLE_TOKEN): ''
+    # Hub URL as the "aud" claim of its tokens, and the endpoint the acknowledgement is published to. Same value as the mercure_stream directive.
+    env(MERCURE_URL): ''
+    # "iss" of the hub tokens: one of the hub's trusted issuers.
+    env(MERCURE_JWT_ISSUER): 'https://localhost'
+    env(MERCURE_SUBSCRIBER_JWT_KEY): ''
+    env(MERCURE_PUBLISHER_JWT_KEY): ''
 
 services:
     # default configuration for services in *this* file

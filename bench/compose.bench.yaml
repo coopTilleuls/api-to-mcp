@@ -14,7 +14,11 @@ services:
       MERCURE_PUBLISHER_JWT_KEY: ${CADDY_MERCURE_JWT_SECRET:-!ChangeThisMercureHubJWTSecretKey!}
       MERCURE_SUBSCRIBER_JWT_KEY: ${CADDY_MERCURE_JWT_SECRET:-!ChangeThisMercureHubJWTSecretKey!}
       MERCURE_TRUSTED_ISSUERS: ${CADDY_MERCURE_JWT_ISSUER:-https://localhost}
-      FRANKENPHP_CONFIG: num_threads ${BENCH_THREADS:-8}
+      MERCURE_JWT_ISSUER: ${CADDY_MERCURE_JWT_ISSUER:-https://localhost}
+      MCP_LISTEN_DELEGATION: ${MCP_LISTEN_DELEGATION:-0}
+      MERCURE_STREAM_LIFECYCLE_TOKEN: bench-lifecycle-token
+      MERCURE_STREAM_LIFECYCLE_URL: http://php/_mercure-stream/lifecycle
+      FRANKENPHP_CONFIG: num_threads 1
       FRANKENPHP_WORKER_CONFIG: num ${BENCH_THREADS:-8}
       XDEBUG_MODE: "off"
 
