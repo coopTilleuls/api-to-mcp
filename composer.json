@@ -1,4 +1,6 @@
 {
+    "name": "tilia/ovid",
+    "description": "Ovid, an MCP gateway in front of one HTTP API: it projects the API's own self-description (Hydra, HAL-FORMS, HAL, OpenAPI, JSON:API) into two MCP tools.",
     "type": "project",
     "license": "MIT",
     "minimum-stability": "dev",
