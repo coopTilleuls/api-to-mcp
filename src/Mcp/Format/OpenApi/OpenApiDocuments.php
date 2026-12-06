@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Format\OpenApi;
 
-use App\Http\UpstreamCredentials;
+use App\Http\UpstreamAuthorization;
 use App\Mcp\Format\LinkHeader;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -27,7 +27,7 @@ final readonly class OpenApiDocuments
         private HttpClientInterface $client,
         private CacheInterface $cache,
         private LoggerInterface $logger,
-        private UpstreamCredentials $credentials,
+        private UpstreamAuthorization $credentials,
         #[Autowire(env: 'OPENAPI_DOCUMENT_URL')]
         private string $configuredUrl = '',
         private int $ttl = 300,

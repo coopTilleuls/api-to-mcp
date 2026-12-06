@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Groups;
 
-use App\Http\UpstreamCredentials;
+use App\Http\UpstreamAuthorization;
 use App\JsonLd\Expander;
 use App\JsonLd\JsonLdDocument;
 use App\Mcp\ApiDocumentation;
@@ -50,7 +50,7 @@ final class ToolGroups implements ResetInterface
         private readonly HydraResponseParser $parser,
         private readonly CacheInterface $cache,
         private readonly LoggerInterface $logger,
-        private readonly UpstreamCredentials $credentials,
+        private readonly UpstreamAuthorization $credentials,
         private readonly int $ttl = 300,
     ) {
     }

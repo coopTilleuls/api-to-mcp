@@ -1,0 +1,19 @@
+security:
+    firewalls:
+        # RFC 9728 metadata stays public: a client without a token, or with a stale one, reads it to find the authorization server.
+        oauth_metadata:
+            pattern: ^/\.well-known/oauth-protected-resource
+            security: false
+
+        # The MCP endpoint when GATEWAY_AUTH=oauth (App\Auth\OAuthProtectedEndpoint). No firewall applies in the other modes.
+        mcp:
+            request_matcher: App\Auth\OAuthProtectedEndpoint
+            stateless: true
+            entry_point: App\Security\ProtectedResourceChallenge
+            access_token:
+                token_handler: app.oauth.token_handler
+                failure_handler: App\Security\ProtectedResourceChallenge
+
+    access_control:
+        # Without this rule a request without a token would go through as anonymous.
+        - { request_matcher: App\Auth\OAuthProtectedEndpoint, roles: IS_AUTHENTICATED_FULLY }

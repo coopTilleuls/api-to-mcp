@@ -7,7 +7,7 @@ namespace App\Http;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RequestStack;
 
-final readonly class UpstreamCredentials
+final readonly class UpstreamCredentials implements UpstreamAuthorization
 {
     /**
      * @param array<string, string> $credentials gateway bearer token => upstream Authorization header value

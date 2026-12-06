@@ -19,6 +19,21 @@ parameters:
     # JSON map of gateway bearer token => upstream Authorization header value, e.g. {"gw-admin": "Bearer upstream-admin"}. Empty: no credential is ever sent upstream.
     # Keep the Symfony profiler off when this is set: its http_client collector would store the upstream Authorization header in var/cache/<env>/profiler.
     env(UPSTREAM_CREDENTIALS): '{}'
+    # Certificate and host name of the upstream API are verified. false only for a local API with a self-signed certificate (.env.dev, .env.test).
+    env(UPSTREAM_TLS_VERIFY): 'true'
+    # How MCP clients authenticate: none, static (the UPSTREAM_CREDENTIALS table: development, CI, evaluation) or oauth (the gateway is an
+    # OAuth 2.1 resource server). Empty: static when UPSTREAM_CREDENTIALS holds something, none otherwise.
+    env(GATEWAY_AUTH): ''
+    # oauth mode. Issuer URL of the authorization server, e.g. https://idp.example.com/realms/demo: its OpenID discovery document names the keys.
+    env(OAUTH_ISSUER): ''
+    # Canonical URI of the MCP endpoint as clients reach it, e.g. https://gateway.example.com/mcp. Served as is in the protected resource metadata.
+    env(OAUTH_RESOURCE): ''
+    # Accepted values of the token "aud" claim, comma separated. Empty: OAUTH_RESOURCE. Keycloak puts a client id there, not the resource.
+    env(OAUTH_AUDIENCE): ''
+    # Accepted JWS algorithms, comma separated. Asymmetric only.
+    env(OAUTH_JWT_ALGORITHMS): 'RS256,ES256'
+    # JSON map of claim => value every accepted token must carry, e.g. {"tokenType": "access-token"} for Casdoor, which signs its ID and refresh tokens with the same key.
+    env(OAUTH_REQUIRED_CLAIMS): '{}'
 
 services:
     # default configuration for services in *this* file
@@ -42,6 +57,31 @@ services:
             $inner: '@.inner'
 
     Mcp\Capability\RegistryInterface: '@mcp.server.default.registry'
+
+    App\Auth\GatewayAuthConfig:
+        public: true
+
+    App\Http\UpstreamAuthorization: '@App\Auth\ModeUpstreamAuthorization'
+
+    # Discovery document and keys of the authorization server. Never hydra.client: the identity provider may share the upstream's
+    # origin and must not receive its credentials. Bounded, so a slow identity provider costs a 401 and not a stuck worker.
+    oauth.identity_provider.client:
+        class: Symfony\Contracts\HttpClient\HttpClientInterface
+        factory: ['@http_client', 'withOptions']
+        arguments: [{ timeout: 5, max_duration: 10, max_redirects: 0, verify_peer: true, verify_host: true }]
+
+    App\Security\ProtectedResource:
+        factory: ['@App\Auth\GatewayAuthConfig', 'resource']
+
+    app.oauth.token_handler:
+        class: Symfony\Component\Security\Http\AccessToken\AccessTokenHandlerInterface
+        factory: ['@App\Auth\OAuthTokenHandlerFactory', 'create']
+
+    # Built and thrown away by the kernel at boot, so a wrong combination stops the application instead of the first request.
+    app.auth_config.boot_check:
+        class: App\Auth\GatewayAuthConfig
+        public: true
+        shared: false
 
     # The credential is added below the same-origin check, so a refused request never carries it.
     App\Http\CallerCredentialHttpClient:

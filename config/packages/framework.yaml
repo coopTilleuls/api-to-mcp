@@ -9,8 +9,8 @@ framework:
         scoped_clients:
             hydra.client:
                 base_uri: '%env(HYDRA_API_BASE_URL)%'
-                verify_peer: false
-                verify_host: false
+                verify_peer: '%env(bool:UPSTREAM_TLS_VERIFY)%'
+                verify_host: '%env(bool:UPSTREAM_TLS_VERIFY)%'
 
 when@test:
     framework:

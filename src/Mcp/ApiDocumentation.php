@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Mcp;
 
 use App\JsonLd\Expander;
-use App\Http\UpstreamCredentials;
+use App\Http\UpstreamAuthorization;
 use App\JsonLd\JsonLdDocument;
 use App\Mcp\Format\LinkHeader;
 use Psr\Log\LoggerInterface;
@@ -29,7 +29,7 @@ final readonly class ApiDocumentation
         private Expander $expander,
         private CacheInterface $cache,
         private LoggerInterface $logger,
-        private UpstreamCredentials $credentials,
+        private UpstreamAuthorization $credentials,
         private int $ttl = 300,
     ) {
     }

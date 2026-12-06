@@ -1,4 +1,7 @@
 parameters:
+    # Path of the MCP endpoint, also the one the oauth firewall protects.
+    app.mcp.path: /mcp
+
     # Sent on a dynamic-mode initialize instead of mcp.servers.default.instructions (static mode),
     # see App\Mcp\DynamicModeInstructions. Same text as the March 2026 evaluation.
     app.mcp.dynamic_instructions: |
@@ -58,7 +61,7 @@ mcp:
                 http: true
                 stdio: true
             http:
-                path: "/mcp"
+                path: '%app.mcp.path%'
             session:
                 store: "file"
                 directory: "%kernel.cache_dir%/mcp"

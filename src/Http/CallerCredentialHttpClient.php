@@ -12,7 +12,7 @@ final class CallerCredentialHttpClient implements HttpClientInterface
 {
     use DecoratorTrait;
 
-    public function __construct(HttpClientInterface $client, private readonly UpstreamCredentials $credentials)
+    public function __construct(HttpClientInterface $client, private readonly UpstreamAuthorization $credentials)
     {
         $this->client = $client;
     }
