@@ -247,9 +247,9 @@ h2 + .ready { margin-top: 28px; }
     <p><b>With Ovid.</b> The machine tells the agent there's no milk, so it stops and suggests an espresso. 0 refused calls per task.</p>
   </noscript>
   <div class="risk">
-    <p>If your API hides an action instead of saying why, the agent thinks it doesn't exist and looks for another way. In our tests, with delete allowed, that other way was deleting:</p>
-    <span class="stat bad">14 of 24 runs deleted data</span>
-    <span class="stat good">1 of 36 once the API said why</span>
+    <p>Agents may even delete data. When an action is hidden, they look for another way to get the job done, and delete is often the closest one:</p>
+    <span class="stat bad">14 of 24 runs deleted data when the action was hidden</span>
+    <span class="stat good">1 of 36 when the API said why</span>
   </div>
 </section>
 
