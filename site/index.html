@@ -119,6 +119,9 @@ h2 + .ready { margin-top: 28px; }
 .vm .level { fill: var(--line); opacity: .5; }
 .gauge .tube, .gauge .ticks { fill: none; stroke: var(--line); stroke-width: 1.25; }
 .gauge .ticks { stroke: var(--rule); }
+.gauge.empty .tube { stroke: var(--pencil); filter: var(--glow-bad); }
+.gauge.empty .ticks { stroke: var(--pencil); opacity: .6; }
+.gauge.empty text { fill: var(--pencil); }
 .vm .shell { fill: var(--shell); stroke: var(--line); stroke-width: 1.5; }
 .vm .well { fill: var(--paper-deep); stroke: var(--line); stroke-width: 1.25; }
 .vm .crest.ours { fill: var(--ok); stroke: var(--ok); }
@@ -347,7 +350,7 @@ function drawGauges() {
     if (!empty) {
       parts.push(el('rect', { ...tube, y: 38, height: 38, class: 'level' }));
     }
-    parts.push(group({ class: 'gauge' },
+    parts.push(group({ class: empty ? 'gauge empty' : 'gauge' },
       el('rect', { ...tube, rx: 2, class: 'tube' }),
       el('path', { d: `M${cx + 8} 45h4M${cx + 8} 55h4M${cx + 8} 65h4`, class: 'ticks' }),
       el('text', { x: cx, y: 88, 'text-anchor': 'middle', 'font-size': 8.5, 'letter-spacing': '.08em' }, name),
