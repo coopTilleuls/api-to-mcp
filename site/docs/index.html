@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ovid docs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=B612+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #130b26;
+  --paper-deep: #0a0617;
+  --line: #f0eaff;
+  --ink-2: #bcabe6;
+  --rule: rgba(203, 184, 255, .4);
+  --rule-soft: rgba(203, 184, 255, .17);
+  --pencil: #ff8052;
+  --ok: #56efc0;
+  --panel: rgba(36, 22, 74, .6);
+  --sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --mono: "B612 Mono", ui-monospace, Menlo, monospace;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: 24px; }
+body {
+  margin: 0;
+  background: var(--paper) radial-gradient(900px 620px at 22% 0, rgba(124, 77, 255, .2), transparent 72%) no-repeat;
+  color: var(--line);
+  font-family: var(--sans);
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--line); text-underline-offset: .22em; }
+:focus-visible { outline: 2px solid var(--ok); outline-offset: 3px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+.anno { font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: .16em; color: var(--ink-2); }
+header.top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 20px 0; border-bottom: 1px solid var(--rule-soft); }
+header.top a.home { font-family: var(--mono); font-weight: 700; letter-spacing: .18em; text-transform: uppercase; text-decoration: none; }
+
+.layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: clamp(24px, 5vw, 64px); padding: clamp(36px, 6vw, 64px) 0 80px; }
+nav.toc { position: sticky; top: 24px; align-self: start; }
+nav.toc ol { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+nav.toc a { color: var(--ink-2); text-decoration: none; font-size: 15px; }
+nav.toc a:hover { color: var(--line); }
+
+main { min-width: 0; max-width: 72ch; }
+h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1; font-weight: 800; font-stretch: 78%; margin: 0 0 12px; }
+.lede { color: var(--ink-2); font-size: 19px; margin: 0 0 8px; }
+h2 { font-size: clamp(24px, 3vw, 30px); font-weight: 800; font-stretch: 82%; line-height: 1.1; margin: 56px 0 12px; padding-top: 24px; border-top: 1px solid var(--rule-soft); }
+h3 { font-size: 18px; margin: 28px 0 6px; }
+p, ul { margin: 0 0 14px; }
+ul { padding-left: 20px; }
+li { margin-bottom: 4px; }
+code { font-family: var(--mono); font-size: .86em; background: var(--panel); padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+pre { margin: 0 0 16px; padding: 14px 16px; background: var(--paper-deep); border: 1px solid var(--rule-soft); overflow-x: auto; font-family: var(--mono); font-size: 13.5px; line-height: 1.55; }
+pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+.table { overflow-x: auto; margin: 0 0 16px; border: 1px solid var(--rule-soft); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--rule-soft); }
+th { font-family: var(--mono); font-size: 11.5px; font-weight: 400; text-transform: uppercase; letter-spacing: .12em; color: var(--ink-2); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { white-space: nowrap; }
+.ok { color: var(--ok); }
+.note { border-left: 2px solid var(--pencil); padding: 4px 0 4px 14px; color: var(--ink-2); }
+
+@media (max-width: 760px) {
+  .layout { grid-template-columns: 1fr; }
+  nav.toc { position: static; }
+  nav.toc ol { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <a class="home" href="../">Ovid</a>
+  <span class="anno">Docs · <a href="https://tilia.coop">Tilia.coop</a></span>
+</header>
+
+<div class="layout">
+  <nav class="toc" aria-label="On this page">
+    <span class="anno">On this page</span>
+    <ol>
+      <li><a href="#install">Install</a></li>
+      <li><a href="#client">Connect a client</a></li>
+      <li><a href="#formats">Your API's format</a></li>
+      <li><a href="#openapi">Your own OpenAPI document</a></li>
+      <li><a href="#tools">The two tools</a></li>
+      <li><a href="#auth">Authentication</a></li>
+      <li><a href="#config">Configuration</a></li>
+      <li><a href="#limits">Limits</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <h1>Ovid docs</h1>
+    <p class="lede">Put Ovid in front of one HTTP API and agents get two MCP tools. There's nothing to declare, the tools read what your API says about itself.</p>
+    <p class="note">Ovid is not released yet: no version is tagged and names may still change.</p>
+
+    <h2 id="install">Install</h2>
+    <p>You need Docker with Compose, and an API the container can reach. Clone <a href="https://github.com/coopTilleuls/ovid-mcp">the repository</a>, then:</p>
+    <pre><code>UPSTREAM_BASE_URL=https://api.example.com docker compose up -d</code></pre>
+    <p>The first start builds the image and installs the dependencies, <code>docker compose logs -f php</code> shows when it's ready.</p>
+    <p>The MCP endpoint is <code>https://localhost/mcp</code>, with a certificate your client won't trust. For plain HTTP start with <code>SERVER_NAME=:80</code>, the endpoint is then <code>http://localhost/mcp</code>. <code>HTTP_PORT</code>, <code>HTTPS_PORT</code> and <code>HTTP3_PORT</code> change the published ports.</p>
+    <p>This is a development stack: it doesn't verify your API's certificate and has no authentication. For a deployment build the <code>frankenphp_prod</code> target of the <code>Dockerfile</code> and pass the settings as environment variables.</p>
+
+    <h2 id="client">Connect a client</h2>
+    <p>Add the endpoint to your MCP client as a remote (HTTP) server. Clients older than MCP 2026-07-28 get the same two tools.</p>
+    <p>To check it without a client:</p>
+    <pre><code>curl -k https://localhost/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2026-07-28' -H 'MCP-Method: tools/list' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1"}}}}'</code></pre>
+
+    <h2 id="formats">Your API's format</h2>
+    <p>Ovid asks your API for every format it reads, and the <code>Content-Type</code> of the answer decides. Set <code>UPSTREAM_ACCEPT</code> to force one.</p>
+    <div class="table"><table>
+      <thead><tr><th>Format</th><th>What the agent sees on a resource</th></tr></thead>
+      <tbody>
+        <tr><td class="ok">Hydra</td><td>The operations of the resource and its actions (schema.org <code>potentialAction</code>). An action that can't run now is listed with the API's reason.</td></tr>
+        <tr><td class="ok">HAL-FORMS</td><td>Links, and one action per template. A missing template is an action the resource doesn't offer, the format can't say why.</td></tr>
+        <tr><td class="ok">HAL</td><td>Links. HAL has no methods, so Ovid asks <code>OPTIONS</code> what each link allows.</td></tr>
+        <tr><td>OpenAPI</td><td>Every operation of the matching path, always. The agent finds out an operation is refused by calling it.</td></tr>
+        <tr><td>JSON:API</td><td>Links. Operations come from an OpenAPI document, without one the agent can only read.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="openapi">Your own OpenAPI document</h2>
+    <p>With a plain JSON or JSON:API answer, Ovid needs an OpenAPI document to know the operations. It looks for it in this order:</p>
+    <ul>
+      <li>a <code>Link</code> header with <code>rel="service-desc"</code> on the API's answer (<a href="https://www.rfc-editor.org/rfc/rfc8631">RFC 8631</a>),</li>
+      <li>the <code>OPENAPI_DOCUMENT_URL</code> variable.</li>
+    </ul>
+    <p>If your API can send the header, that's the best option:</p>
+    <pre><code>Link: &lt;https://api.example.com/openapi.json&gt;; rel="service-desc"</code></pre>
+    <p>If it can't, give the URL when you start Ovid:</p>
+    <pre><code>UPSTREAM_BASE_URL=https://api.example.com \
+OPENAPI_DOCUMENT_URL=https://api.example.com/docs/openapi.yaml \
+docker compose up -d</code></pre>
+    <p>The document must be OpenAPI 3, in JSON or YAML, and served by the same origin as <code>UPSTREAM_BASE_URL</code>: Ovid refuses to call any other host. It's fetched with the caller's credentials and cached for 5 minutes.</p>
+
+    <h2 id="tools">The two tools</h2>
+    <pre><code>read_api_resource(uri)
+invoke_api_operation(uri, method | action, payload)</code></pre>
+    <p><code>read_api_resource</code> returns the resource and what can be done with it. Here's a draft book on a Hydra API whose <code>publish</code> action can't run:</p>
+    <pre><code>{
+  "resource": { "@id": "/books/42", "@type": "Book", "status": "draft" },
+  "operations": [
+    { "method": "GET", "uri": "/books/42", "title": "getBook", "inputSchema": { "type": "object" } }
+  ],
+  "actions": [
+    { "action": "publish", "available": false, "reason": "This book cannot be published." }
+  ]
+}</code></pre>
+    <p>A collection also has <code>memberOperations</code>, and a resource that points elsewhere has <code>links</code>.</p>
+    <p><code>invoke_api_operation</code> reads the resource again and refuses, without calling your API:</p>
+    <ul>
+      <li>a call with both <code>method</code> and <code>action</code>, or neither,</li>
+      <li>a method the resource doesn't list,</li>
+      <li>an action the resource doesn't offer right now, with the reason when the API gave one,</li>
+      <li>a payload that doesn't match the operation's <code>inputSchema</code>.</li>
+    </ul>
+    <p>Both tools only call <code>UPSTREAM_BASE_URL</code>.</p>
+
+    <h2 id="auth">Authentication</h2>
+    <h3>OAuth 2.1</h3>
+    <p>With <code>GATEWAY_AUTH=oauth</code> the endpoint checks the agent's token (a JWT from your identity provider). Ovid doesn't send that token to your API. With <code>UPSTREAM_AUTH=exchange</code> it trades it for a new token made for your API (<a href="https://www.rfc-editor.org/rfc/rfc8693">RFC 8693</a>), so your API sees the real user.</p>
+    <div class="table"><table>
+      <thead><tr><th>Variable</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>OAUTH_ISSUER</code></td><td>Issuer URL, exactly as in the <code>iss</code> of the tokens. Ovid must reach it under that URL.</td></tr>
+        <tr><td><code>OAUTH_RESOURCE</code></td><td>URL of the MCP endpoint as clients reach it.</td></tr>
+        <tr><td><code>OAUTH_AUDIENCE</code></td><td>Accepted <code>aud</code> values, defaults to <code>OAUTH_RESOURCE</code>. With Keycloak, the gateway's client id.</td></tr>
+        <tr><td><code>UPSTREAM_AUTH</code></td><td><code>exchange</code>, or <code>none</code> to send no credential to your API.</td></tr>
+        <tr><td><code>OAUTH_CLIENT_ID</code>, <code>OAUTH_CLIENT_SECRET</code></td><td>The gateway's client at the identity provider, for the exchange.</td></tr>
+        <tr><td><code>UPSTREAM_AUDIENCE</code></td><td>Who the new token is for. With Keycloak, your API's client id.</td></tr>
+      </tbody>
+    </table></div>
+    <p>It was tested with Keycloak only.</p>
+    <h3>Static tokens</h3>
+    <p>For development and tests, <code>GATEWAY_AUTH=static</code> maps gateway tokens to an <code>Authorization</code> value for your API, with <code>UPSTREAM_CREDENTIALS</code> (a JSON map).</p>
+
+    <h2 id="config">Configuration</h2>
+    <div class="table"><table>
+      <thead><tr><th>Variable</th><th>Default</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>UPSTREAM_BASE_URL</code></td><td>required</td><td>Your API. Every other origin is refused.</td></tr>
+        <tr><td><code>UPSTREAM_ACCEPT</code></td><td>negotiated</td><td>Force a format: <code>application/ld+json</code>, <code>application/prs.hal-forms+json</code>, <code>application/json</code>, <code>application/vnd.api+json</code>.</td></tr>
+        <tr><td><code>OPENAPI_DOCUMENT_URL</code></td><td>empty</td><td>OpenAPI document to use when the API doesn't link one.</td></tr>
+        <tr><td><code>UPSTREAM_TLS_VERIFY</code></td><td><code>true</code></td><td><code>false</code> only for a local API with a self-signed certificate.</td></tr>
+        <tr><td><code>MCP_ALLOWED_HOSTS</code></td><td>empty</td><td>Host names the endpoint answers under besides localhost, comma separated.</td></tr>
+        <tr><td><code>MCP_CORS_ALLOW_ORIGIN</code></td><td>empty</td><td>Origins a browser client may call from, comma separated, or <code>*</code>.</td></tr>
+        <tr><td><code>GATEWAY_AUTH</code></td><td>empty</td><td><code>none</code>, <code>static</code> or <code>oauth</code>.</td></tr>
+        <tr><td><code>MCP_LEGACY_DISCOVERY_MODE</code></td><td><code>static</code></td><td>What clients older than MCP 2026-07-28 get. Keep <code>static</code>, the other modes are older designs.</td></tr>
+      </tbody>
+    </table></div>
+    <p>A wrong combination of authentication settings stops Ovid at boot, and so does a variable under its old name (<code>HYDRA_API_BASE_URL</code>).</p>
+
+    <h2 id="limits">Limits</h2>
+    <ul>
+      <li>One API per deployment.</li>
+      <li>With OpenAPI and JSON:API the agent sees what exists, not what's allowed right now.</li>
+      <li>OAuth was tested with Keycloak only.</li>
+    </ul>
+    <p>Your API isn't ready for this? <a href="https://tilia.coop">Tilia.coop</a> can help.</p>
+  </main>
+</div>
+
+</div>
+</body>
+</html>
