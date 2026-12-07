@@ -29,10 +29,19 @@ class Kernel extends BaseKernel implements CompilerPassInterface
         }
 
         $this->container->get('app.renamed_variables.boot_check');
+        if ($this->checksUpstreamAtBoot()) {
+            $this->container->get('app.upstream_base_url.boot_check');
+        }
         $this->container->get('app.auth_config.boot_check');
         $this->container->get('app.allowed_hosts.boot_check');
         // The check must not freeze the variables it read: services resolve them when they are first built.
         $this->container->resetEnvCache();
+    }
+
+    // The CLI is exempt: the production image runs cache:clear, which boots the kernel, before any variable is set.
+    protected function checksUpstreamAtBoot(): bool
+    {
+        return \PHP_SAPI !== 'cli';
     }
 
     public function process(ContainerBuilder $container): void

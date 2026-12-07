@@ -26,7 +26,7 @@ bash tests/e2e.sh                               # E2E tests (requires gateway on
 The E2E tests (`tests/e2e.sh`) are the primary integration tests — they exercise the full 3-phase discovery model over HTTP using curl against a running gateway + upstream Hydra API.
 
 ### Environment
-- `UPSTREAM_BASE_URL` — base URL of the upstream API (default: `https://localhost`)
+- `UPSTREAM_BASE_URL` — base URL of the upstream API (required, no default; the web server refuses to boot without it)
 - `MCP_LEGACY_DISCOVERY_MODE` — discovery mode for clients older than MCP 2026-07-28: `static` (default), `dynamic`, `groups`, `flat`
 - MCP endpoint: `POST /mcp` (HTTP transport) or stdio
 

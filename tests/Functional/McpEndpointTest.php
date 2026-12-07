@@ -17,7 +17,7 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 /**
  * Functional tests for the MCP JSON-RPC endpoint.
  *
- * Requires the demo API (Hydra) running at UPSTREAM_BASE_URL (default: https://localhost).
+ * Requires the demo API (Hydra) running at UPSTREAM_BASE_URL (https://localhost in .env.test).
  * Tests exercise the full 3-phase lazy discovery model and dynamic tool execution.
  */
 class McpEndpointTest extends WebTestCase

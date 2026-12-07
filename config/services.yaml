@@ -126,6 +126,12 @@ services:
         public: true
         shared: false
 
+    # The gateway has no upstream to serve without it, and .env sets no default: https://localhost would be the gateway itself.
+    app.upstream_base_url.boot_check:
+        class: App\Configuration\UpstreamBaseUrl
+        public: true
+        shared: false
+
     app.allowed_hosts.boot_check:
         class: App\Mcp\AllowedHosts
         public: true

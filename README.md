@@ -115,7 +115,7 @@ Environment variables. Defaults are those of `.env` and `config/services.yaml`.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `UPSTREAM_BASE_URL` | `https://localhost` | The API. Requests to any other origin are refused. |
+| `UPSTREAM_BASE_URL` | required | The API. Requests to any other origin are refused. |
 | `UPSTREAM_ACCEPT` | empty (negotiate) | `Accept` header sent to the API, to pin a format: `application/ld+json`, `application/prs.hal-forms+json`, `application/json`, `application/vnd.api+json`. |
 | `OPENAPI_DOCUMENT_URL` | empty | OpenAPI document to use when the API's answers do not link one. |
 | `UPSTREAM_TLS_VERIFY` | `true` | `false` only for a local API with a self-signed certificate (`.env.dev` and `.env.test` set it). |
