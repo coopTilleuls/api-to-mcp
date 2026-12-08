@@ -12,6 +12,7 @@ use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\ConfigurationExtensionInterface;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
+use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
 
 final class ApiToMcpBundleTest extends TestCase
 {
@@ -47,7 +48,7 @@ final class ApiToMcpBundleTest extends TestCase
 
     public function testTheUpstreamClientAndTheMcpServerArePrepended(): void
     {
-        $builder = new ContainerBuilder();
+        $builder = new ContainerBuilder(new ParameterBag(['kernel.environment' => 'test']));
         $builder->prependExtensionConfig('api_to_mcp', ['upstream' => ['base_url' => '%env(UPSTREAM_BASE_URL)%', 'tls_verify' => '%env(bool:UPSTREAM_TLS_VERIFY)%'], 'mcp' => ['path' => '/gateway']]);
 
         $extension = new ApiToMcpBundle()->getContainerExtension();
