@@ -1,10 +1,10 @@
-# Ovid
+# api-to-mcp
 
-Ovid is an [MCP](https://modelcontextprotocol.io) gateway you put in front of one HTTP API: it turns what the API already says about itself
+api-to-mcp is an [MCP](https://modelcontextprotocol.io) gateway you put in front of one HTTP API: it turns what the API already says about itself
 (Hydra, HAL-FORMS, HAL, OpenAPI, JSON:API) into two MCP tools.
 
 A generated MCP server gives an agent one tool per endpoint, written once from a specification and kept in sync by hand or by a build step.
-Ovid gives it two tools, whatever the size of the API. Each read returns the resource together with the operations and actions that resource
+api-to-mcp gives it two tools, whatever the size of the API. Each read returns the resource together with the operations and actions that resource
 offers at that moment and, when the API says so, the reason another one is not available. There is nothing to declare: the list comes from
 the API's own responses, so it changes when the API does.
 
@@ -171,5 +171,5 @@ See [`eval/README.md`](eval/README.md).
 
 MIT, see [`LICENSE`](LICENSE).
 
-Ovid is published by Tilia.coop. It is built on [API Platform](https://api-platform.com) and the MCP PHP SDK (`mcp/sdk`), and started as a
+api-to-mcp is published by Tilia.coop. It is built on [API Platform](https://api-platform.com) and the MCP PHP SDK (`mcp/sdk`), and started as a
 Hydra-only bridge: the paper about that first version is in [`paper/`](paper/).
