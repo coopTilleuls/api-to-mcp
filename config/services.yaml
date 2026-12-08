@@ -18,6 +18,7 @@ services:
     App\Eval\McpEvalLogger:
         arguments:
             $evalDir: '%kernel.project_dir%/var/eval'
+            $enabled: '%env(bool:default::MCP_EVAL_LOG)%'
 
 
 when@test:

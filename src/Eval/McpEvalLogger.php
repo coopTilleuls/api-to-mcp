@@ -13,44 +13,42 @@ use Mcp\Server\Event\RequestEvent;
 use Mcp\Server\Event\ResponseEvent;
 use Mcp\Server\Session\SessionInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * Logs all MCP request/response pairs as NDJSON for evaluation.
- *
- * Writes to var/eval/{clientName}_{sessionId}.ndjson.
- * Each line is a JSON object with: ts, session, client, direction, method, and method-specific fields.
+ * Logs every MCP request and response, tool arguments included, as NDJSON in {evalDir}/{client}_{session}.ndjson
+ * for the evaluation (eval/). Off unless MCP_EVAL_LOG is set: the arguments may hold anything a caller sent.
  */
 #[AsEventListener(event: RequestEvent::class, method: 'onRequest')]
 #[AsEventListener(event: ResponseEvent::class, method: 'onResponse')]
 #[AsEventListener(event: ErrorEvent::class, method: 'onError')]
-final class McpEvalLogger
+final class McpEvalLogger implements ResetInterface
 {
+    private const int PREVIEW_LENGTH = 500;
+
     /** @var array<string, string> session ID → client name */
     private array $clientNames = [];
 
     public function __construct(
         private readonly string $evalDir,
+        private readonly bool $enabled,
     ) {
     }
 
     public function onRequest(RequestEvent $event): void
     {
+        if (!$this->enabled) {
+            return;
+        }
+
         $request = $event->getRequest();
         $sessionId = (string) $event->getSession()->getId();
 
-        // Capture client name from initialize
         if ($request instanceof InitializeRequest) {
-            $this->clientNames[$sessionId] = $this->slugify($request->clientInfo->name);
+            $this->clientNames[$sessionId] = self::slugify($request->clientInfo->name);
         }
 
-        $entry = [
-            'ts' => (new \DateTimeImmutable())->format('c'),
-            'session' => $sessionId,
-            'client' => $this->resolveClientName($sessionId, $event->getSession()),
-            'direction' => 'in',
-            'method' => $request::getMethod(),
-        ];
-
+        $entry = $this->entry($sessionId, $event->getSession(), 'in', $request::getMethod());
         if ($request instanceof CallToolRequest) {
             $entry['tool'] = $request->name;
             $entry['arguments'] = $request->arguments;
@@ -61,35 +59,32 @@ final class McpEvalLogger
 
     public function onResponse(ResponseEvent $event): void
     {
+        if (!$this->enabled) {
+            return;
+        }
+
         $request = $event->getRequest();
-        $response = $event->getResponse();
         $sessionId = (string) $event->getSession()->getId();
-
-        $entry = [
-            'ts' => (new \DateTimeImmutable())->format('c'),
-            'session' => $sessionId,
-            'client' => $this->resolveClientName($sessionId, $event->getSession()),
-            'direction' => 'out',
-            'method' => $request::getMethod(),
-        ];
-
-        $result = $response->result;
+        $entry = $this->entry($sessionId, $event->getSession(), 'out', $request::getMethod());
+        $result = $event->getResponse()->result;
 
         if ($result instanceof ListToolsResult) {
-            $entry['tool_count'] = \count($result->tools);
-            $entry['tool_names'] = array_map(static fn ($t) => $t->name, $result->tools);
+            $names = [];
+            foreach ($result->tools as $tool) {
+                $names[] = $tool->name;
+            }
+            $entry['tool_count'] = \count($names);
+            $entry['tool_names'] = $names;
         }
 
         if ($result instanceof CallToolResult) {
             $entry['tool'] = $request instanceof CallToolRequest ? $request->name : null;
             $entry['is_error'] = $result->isError;
-            // Log a truncated preview of the content to keep logs manageable
             $texts = [];
-            foreach ($result->content as $c) {
-                $serialized = $c->jsonSerialize();
-                $text = $serialized['text'] ?? null;
-                if (null !== $text && \strlen($text) > 500) {
-                    $text = substr($text, 0, 500) . '…[truncated]';
+            foreach ($result->content as $content) {
+                $text = $content->jsonSerialize()['text'] ?? null;
+                if (null !== $text && \strlen($text) > self::PREVIEW_LENGTH) {
+                    $text = substr($text, 0, self::PREVIEW_LENGTH) . '…[truncated]';
                 }
                 $texts[] = $text;
             }
@@ -101,20 +96,17 @@ final class McpEvalLogger
 
     public function onError(ErrorEvent $event): void
     {
+        if (!$this->enabled) {
+            return;
+        }
+
         $request = $event->getRequest();
         $error = $event->getError();
         $sessionId = (string) $event->getSession()->getId();
 
-        $entry = [
-            'ts' => (new \DateTimeImmutable())->format('c'),
-            'session' => $sessionId,
-            'client' => $this->resolveClientName($sessionId, $event->getSession()),
-            'direction' => 'error',
-            'method' => $request::getMethod(),
-            'error_code' => $error->code,
-            'error_message' => $error->message,
-        ];
-
+        $entry = $this->entry($sessionId, $event->getSession(), 'error', $request::getMethod());
+        $entry['error_code'] = $error->code;
+        $entry['error_message'] = $error->message;
         if ($request instanceof CallToolRequest) {
             $entry['tool'] = $request->name;
         }
@@ -122,32 +114,42 @@ final class McpEvalLogger
         $this->write($sessionId, $entry);
     }
 
-    private function resolveClientName(string $sessionId, SessionInterface $session): string
+    public function reset(): void
+    {
+        $this->clientNames = [];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function entry(string $sessionId, SessionInterface $session, string $direction, string $method): array
+    {
+        return [
+            'ts' => new \DateTimeImmutable()->format('c'),
+            'session' => $sessionId,
+            'client' => $this->clientName($sessionId, $session),
+            'direction' => $direction,
+            'method' => $method,
+        ];
+    }
+
+    /**
+     * A FrankenPHP worker forgets the names between requests: the session, then the log file already written, give it back.
+     */
+    private function clientName(string $sessionId, SessionInterface $session): string
     {
         if (isset($this->clientNames[$sessionId])) {
             return $this->clientNames[$sessionId];
         }
 
-        // Fallback 1: session storage (set by InitializeHandler)
         $clientInfo = $session->get('client_info');
         if (\is_array($clientInfo) && isset($clientInfo['name'])) {
-            $name = $this->slugify($clientInfo['name']);
-            $this->clientNames[$sessionId] = $name;
-
-            return $name;
+            return $this->clientNames[$sessionId] = self::slugify($clientInfo['name']);
         }
 
-        // Fallback 2: existing log file name on disk
-        if (is_dir($this->evalDir)) {
-            foreach (glob($this->evalDir . '/*_' . $sessionId . '.ndjson') as $file) {
-                $name = basename($file, '_' . $sessionId . '.ndjson');
-                $this->clientNames[$sessionId] = $name;
+        $files = is_dir($this->evalDir) ? glob($this->evalDir . '/*_' . $sessionId . '.ndjson') ?: [] : [];
 
-                return $name;
-            }
-        }
-
-        return 'unknown';
+        return isset($files[0]) ? $this->clientNames[$sessionId] = basename($files[0], '_' . $sessionId . '.ndjson') : 'unknown';
     }
 
     /**
@@ -156,17 +158,16 @@ final class McpEvalLogger
     private function write(string $sessionId, array $entry): void
     {
         if (!is_dir($this->evalDir)) {
-            mkdir($this->evalDir, 0o777, true);
+            mkdir($this->evalDir, 0o755, true);
         }
 
-        $clientName = $entry['client'] ?? 'unknown';
-        $file = \sprintf('%s/%s_%s.ndjson', $this->evalDir, $clientName, $sessionId);
+        $file = \sprintf('%s/%s_%s.ndjson', $this->evalDir, $entry['client'], $sessionId);
 
         file_put_contents($file, json_encode($entry, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE) . "\n", \FILE_APPEND | \LOCK_EX);
     }
 
-    private function slugify(string $name): string
+    private static function slugify(string $name): string
     {
-        return preg_replace('/[^a-z0-9_-]/', '_', strtolower(trim($name)));
+        return (string) preg_replace('/[^a-z0-9_-]/', '_', strtolower(trim($name)));
     }
 }
