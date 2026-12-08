@@ -236,6 +236,7 @@ class ApiToMcpBundle extends AbstractBundle
         ;
         $services->get(OAuthProtectedEndpoint::class)->arg('$path', $mcp['path']);
         $services->get(GatewayTokenListener::class)->arg('$path', $mcp['path']);
+        $builder->setParameter(McpServerPass::PATH_PARAMETER, $mcp['path']);
         $services->get('api_to_mcp.boot_check.allowed_hosts')->arg('$auth', service('api_to_mcp.boot_check.auth_config'));
     }
 

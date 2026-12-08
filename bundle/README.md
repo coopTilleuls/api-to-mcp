@@ -102,8 +102,10 @@ The `upstream.base_url` check is skipped on the CLI, so `cache:clear` runs in an
 ### What the bundle configures
 
 - The MCP server `api_to_mcp` of McpBundle: HTTP on `mcp.path`, stdio, a file session store, the instructions. Run it over stdio with
-  `bin/console mcp:server api_to_mcp`. The application's own `mcp.servers.api_to_mcp` configuration is merged over it. The Host and
-  Origin checks of its transport always come from `mcp.allowed_hosts`, `auth.oauth.resource` and `mcp.cors_allow_origins`.
+  `bin/console mcp:server api_to_mcp`. Other options of `mcp.servers.api_to_mcp` (e.g. `session.lock`, `cache`) can be set in
+  the application's `mcp` configuration, except the HTTP path: a path other than `api_to_mcp.mcp.path` fails the container compilation,
+  since the oauth firewall, the CORS policy and the gateway token check match `api_to_mcp.mcp.path`. The Host and Origin checks of
+  its transport always come from `mcp.allowed_hosts`, `auth.oauth.resource` and `mcp.cors_allow_origins`.
 - The scoped HTTP client `api_to_mcp.upstream_client`, which only reaches `upstream.base_url`.
 - The OAuth protected resource metadata (RFC 9728) under `/.well-known/oauth-protected-resource`, answered in oauth mode only.
 
