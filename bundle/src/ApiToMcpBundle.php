@@ -45,7 +45,6 @@ class ApiToMcpBundle extends AbstractBundle
 
     public function configure(DefinitionConfigurator $definition): void
     {
-        $instructions = fn (string $mode): string => (string) file_get_contents($this->getPath() . "/config/instructions/{$mode}.md");
         $root = $definition->rootNode()->children();
 
         $upstream = $root->arrayNode('upstream')->isRequired()->children();
@@ -85,9 +84,9 @@ class ApiToMcpBundle extends AbstractBundle
             ->arrayNode('instructions')
             ->addDefaultsIfNotSet()
             ->children()
-            ->stringNode('static')->info('Server instructions of the static mode, the one server/discover always serves.')->defaultValue($instructions('static'))->end()
-            ->stringNode('dynamic')->info('Sent on a dynamic-mode initialize instead of the static ones.')->defaultValue($instructions('dynamic'))->end()
-            ->stringNode('groups')->info('Sent on initialize to a client declaring io.modelcontextprotocol/groups.')->defaultValue($instructions('groups'))->end()
+            ->stringNode('static')->info('Server instructions of the static mode, the one server/discover always serves.')->defaultValue($this->defaultInstructions('static'))->end()
+            ->stringNode('dynamic')->info('Sent on a dynamic-mode initialize instead of the static ones.')->defaultValue($this->defaultInstructions('dynamic'))->end()
+            ->stringNode('groups')->info('Sent on initialize to a client declaring io.modelcontextprotocol/groups.')->defaultValue($this->defaultInstructions('groups'))->end()
             ->end()
             ->end()
         ;
@@ -155,7 +154,7 @@ class ApiToMcpBundle extends AbstractBundle
         }
 
         $builder->prependExtensionConfig('mcp', ['servers' => ['default' => [
-            'instructions' => self::rawSetting($configs, ['mcp', 'instructions', 'static']) ?? (string) file_get_contents($this->getPath() . '/config/instructions/static.md'),
+            'instructions' => self::rawSetting($configs, ['mcp', 'instructions', 'static']) ?? $this->defaultInstructions('static'),
             'http' => ['path' => self::rawSetting($configs, ['mcp', 'path']) ?? self::DEFAULT_PATH],
         ]]]);
     }
@@ -239,6 +238,17 @@ class ApiToMcpBundle extends AbstractBundle
     protected function checksUpstreamAtBoot(): bool
     {
         return \PHP_SAPI !== 'cli';
+    }
+
+    private function defaultInstructions(string $mode): string
+    {
+        $file = $this->getPath() . "/config/instructions/{$mode}.txt";
+
+        if (!is_file($file)) {
+            throw new \LogicException(\sprintf('The default instructions "%s" are missing.', $file));
+        }
+
+        return (string) file_get_contents($file);
     }
 
     /**

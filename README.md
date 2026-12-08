@@ -149,7 +149,7 @@ api_to_mcp:
         legacy_discovery_mode: static   # static, dynamic, groups or flat
         allowed_hosts: []               # besides localhost, 127.0.0.1 and [::1]
         cors_allow_origins: []
-        instructions: { static: ~, dynamic: ~, groups: ~ }  # defaults in bundle/config/instructions/
+        instructions: {}                # static, dynamic, groups: defaults in bundle/config/instructions/
     auth:
         mode: ''                        # none, static or oauth; empty: static when static_credentials is set
         static_credentials: {}          # gateway token => upstream Authorization value
