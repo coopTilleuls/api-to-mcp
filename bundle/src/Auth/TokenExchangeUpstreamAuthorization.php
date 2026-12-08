@@ -7,6 +7,7 @@ namespace ApiToMcp\Auth;
 use ApiToMcp\Http\UpstreamAuthorization;
 use ApiToMcp\Security\CachedTokenExchange;
 use ApiToMcp\Security\IssuedToken;
+use ApiToMcp\Security\KeyedHash;
 use ApiToMcp\Security\SubjectTokenRefusedException;
 use ApiToMcp\Security\TokenExchangeException;
 use ApiToMcp\Security\TokenExchangeTarget;
@@ -41,6 +42,7 @@ final readonly class TokenExchangeUpstreamAuthorization implements UpstreamAutho
         private \Closure $introspection,
         private RequestStack $requests,
         private LoggerInterface $logger,
+        private KeyedHash $hash,
     ) {
     }
 
@@ -74,11 +76,14 @@ final readonly class TokenExchangeUpstreamAuthorization implements UpstreamAutho
         return 'Bearer ' . $this->issue($caller)->accessToken;
     }
 
+    /**
+     * Two tokens of one subject may carry different rights, so what one may read is cached for that token only.
+     */
     public function cacheScope(): string
     {
         $caller = $this->caller->get();
 
-        return null === $caller ? '' : '.' . $caller->identityHash();
+        return null === $caller ? '' : '.' . $this->hash->of($caller->token);
     }
 
     private function issue(AuthenticatedCaller $caller): IssuedToken
