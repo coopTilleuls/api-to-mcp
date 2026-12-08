@@ -101,3 +101,14 @@ After registering new tools, `Fiber::suspend()` sends a `ToolListChangedNotifica
 - FrankenPHP (Docker) with Caddy
 - `sweetrdf/json-ld` for JSON-LD expansion
 - No database — this is a stateless gateway (session state is file-based in cache dir)
+
+## Coding Rules
+
+Same rules as api-platform/core (`~/forks/core/.claude/skills/api-platform/SKILL.md`):
+
+- No closure where a plain `foreach` does the job: no `array_map`/`array_filter`/`array_reduce` chains, no callables passed in to iterate.
+- No `array_unique`/`array_filter`/`in_array` in loops: dedupe and test membership with a keyed array built while looping (`$seen[$k] = true`, `isset($seen[$k])`, `array_keys($seen)` at the end); `foreach` that breaks or continues on the first match instead of `array_filter`.
+- Precompute shapes once (in a cached structure) instead of `array_reverse`/`array_keys`/`array_unshift` per call. Parsed documents and expanded JSON-LD are not free: parse once, pass the result along.
+- Modern PHP 8.4: constructor promotion, readonly, enums, match, named arguments. Imports grouped by type and sorted, never an inline FQCN.
+- No comments unless the why is non-obvious, no docblocks restating the code.
+- Tests: PHPUnit only, `createMock()`/`createStub()`, never Prophecy. Never run the full suite locally.
