@@ -18,6 +18,14 @@ final class ProtectedResourceMetadataTest extends WebTestCase
         parent::tearDown();
     }
 
+    public function testTheRoutesAreNamedAfterTheBundle(): void
+    {
+        $routes = self::getContainer()->get('router')->getRouteCollection();
+
+        $this->assertNotNull($routes->get('api_to_mcp_oauth_protected_resource_metadata_root'));
+        $this->assertNotNull($routes->get('api_to_mcp_oauth_protected_resource_metadata'));
+    }
+
     #[DataProvider('metadataPaths')]
     public function testOAuthModeServesTheMetadataDocument(string $path): void
     {
