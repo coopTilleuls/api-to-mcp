@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace ApiToMcp\Mcp;
 
+use Mcp\Schema\Content\TextContent;
+use Mcp\Schema\Result\CallToolResult;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * Runs a typed tool upstream: a search as GET with its query, an operation with its HTTP method and JSON-LD body.
@@ -21,7 +24,7 @@ final readonly class AffordanceInvoker
     /**
      * @param array<string, mixed> $arguments
      */
-    public function invoke(StoredAffordance $config, array $arguments): string
+    public function invoke(StoredAffordance $config, array $arguments): CallToolResult
     {
         return match ($config->type) {
             'search' => $this->search($config, $arguments),
@@ -33,7 +36,7 @@ final readonly class AffordanceInvoker
     /**
      * @param array<string, mixed> $arguments
      */
-    private function search(StoredAffordance $config, array $arguments): string
+    private function search(StoredAffordance $config, array $arguments): CallToolResult
     {
         $query = [];
         foreach ($config->paramNames as $name) {
@@ -42,15 +45,15 @@ final readonly class AffordanceInvoker
             }
         }
 
-        return $this->upstreamClient->request('GET', $this->target($config, $arguments), [
-            'query' => $query,
-        ])->getContent();
+        $target = $this->target($config, $arguments);
+
+        return self::result("{$config->name} (GET {$target})", $this->upstreamClient->request('GET', $target, ['query' => $query]));
     }
 
     /**
      * @param array<string, mixed> $arguments
      */
-    private function operation(StoredAffordance $config, array $arguments): string
+    private function operation(StoredAffordance $config, array $arguments): CallToolResult
     {
         $contentType = 'PATCH' === $config->method ? 'application/merge-patch+json' : 'application/ld+json';
         $options = [
@@ -71,7 +74,19 @@ final readonly class AffordanceInvoker
             }
         }
 
-        return $this->upstreamClient->request($config->method, $target, $options)->getContent();
+        return self::result("{$config->name} ({$config->method} {$target})", $this->upstreamClient->request((string) $config->method, $target, $options));
+    }
+
+    private static function result(string $label, ResponseInterface $response): CallToolResult
+    {
+        $status = $response->getStatusCode();
+        $body = $response->getContent(false);
+
+        if ($status >= 400) {
+            return CallToolResult::error([new TextContent("{$label} answered HTTP {$status}:\n{$body}")]);
+        }
+
+        return new CallToolResult([new TextContent('' === $body ? "{$label} succeeded (HTTP {$status})." : $body)]);
     }
 
     /**

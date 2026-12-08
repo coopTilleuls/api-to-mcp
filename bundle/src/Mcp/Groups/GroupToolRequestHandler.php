@@ -7,7 +7,6 @@ namespace ApiToMcp\Mcp\Groups;
 use ApiToMcp\Mcp\AffordanceInvoker;
 use ApiToMcp\Mcp\DiscoveryMode;
 use ApiToMcp\Mcp\DiscoveryModeResolver;
-use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
 use Mcp\Schema\JsonRpc\Response;
@@ -49,7 +48,7 @@ final readonly class GroupToolRequestHandler implements RequestHandlerInterface
         $tool = $this->groups->find($request->name) ?? throw new \LogicException('supports() found it.');
 
         try {
-            return new Response($request->getId(), new CallToolResult([new TextContent($this->invoker->invoke($tool, $request->arguments))]));
+            return new Response($request->getId(), $this->invoker->invoke($tool, $request->arguments));
         } catch (\Throwable $e) {
             $this->logger->error('Scoped tool error', ['tool' => $request->name, 'exception' => $e->getMessage()]);
 

@@ -8,7 +8,6 @@ use ApiToMcp\Mcp\AffordanceInvoker;
 use ApiToMcp\Mcp\AffordanceStore;
 use ApiToMcp\Mcp\DiscoveryMode;
 use ApiToMcp\Mcp\DiscoveryModeResolver;
-use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
 use Mcp\Schema\JsonRpc\Response;
@@ -57,7 +56,7 @@ final class DynamicToolRequestHandler implements RequestHandlerInterface
         }
 
         try {
-            return new Response($request->getId(), new CallToolResult([new TextContent($this->invoker->invoke($config, $request->arguments))]));
+            return new Response($request->getId(), $this->invoker->invoke($config, $request->arguments));
         } catch (\Throwable $e) {
             $this->logger->error('Dynamic tool error', [
                 'tool' => $request->name,
