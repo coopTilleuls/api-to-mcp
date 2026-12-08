@@ -33,3 +33,13 @@ vendor/
 .env.local.php
 .env.test
 examples/
+site/
+paper/
+eval/
+.claude/
+.php-cs-fixer.php
+**/vendor/
+**/var/
+dist/
+**/*.dist.*
+.env.dev
