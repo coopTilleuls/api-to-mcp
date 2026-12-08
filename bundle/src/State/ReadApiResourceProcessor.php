@@ -74,7 +74,6 @@ final class ReadApiResourceProcessor implements ProcessorInterface
             return new CallToolResult([new TextContent($content)]);
         }
 
-        // Expand JSON-LD to canonical form with full IRIs
         // Clone because sweetrdf/json-ld mutates the input stdClass (strips @context)
         try {
             $expanded = $this->expander->expand(clone $compactJsonLd);
@@ -91,19 +90,16 @@ final class ReadApiResourceProcessor implements ProcessorInterface
         $entrypointLinks = $this->affordanceStore->getEntrypointLinks($session);
 
         if ($this->isEntrypoint($compactJsonLd)) {
-            // Phase 1: cache docs.jsonld URL and the entrypoint links — no tool registration
             $this->cacheDocsUrl($session, $response);
             $entrypointLinks = $this->parser->entrypointLinks($compactJsonLd);
             $this->affordanceStore->saveEntrypointLinks($session, $entrypointLinks);
         } elseif ($this->isCollection($expanded)) {
-            // Phase 2: collection visit — discover CRUD tools for the managed class
             $docsUrl = $this->affordanceStore->getDocsUrl($session) ?? ApiDocumentation::linkedFrom($response);
             $docs = null === $docsUrl ? null : $this->documentation->forUrl($docsUrl);
             $entrypointLinks ??= $this->fetchEntrypointLinks($session, $docs);
             $affordances = $this->discoverFromCollection($expanded, $compactJsonLd, $docs, $entrypointLinks ?? []);
         }
 
-        // Discover inline affordances (hydra:search, hydra:operation) — always
         if (!$expanded->isEmpty()) {
             $inline = $this->parser->extractAffordances($expanded, $compactJsonLd, $entrypointLinks ?? []);
             $affordances = array_merge($affordances, $inline);
@@ -159,9 +155,6 @@ final class ReadApiResourceProcessor implements ProcessorInterface
         return \in_array(Vocab::COLLECTION, $types, true);
     }
 
-    /**
-     * Phase 1: Extract and cache the docs.jsonld URL from the Link header.
-     */
     private function cacheDocsUrl(SessionInterface $session, ResponseInterface $response): void
     {
         $docsUrl = ApiDocumentation::linkedFrom($response);
@@ -176,8 +169,6 @@ final class ReadApiResourceProcessor implements ProcessorInterface
     }
 
     /**
-     * Phase 2: On collection visit, resolve the managed class and register typed CRUD tools.
-     *
      * @param array<string, string> $entrypointLinks
      *
      * @return StoredAffordance[]

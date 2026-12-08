@@ -9,20 +9,12 @@ use ApiToMcp\JsonLd\JsonLdNode;
 use ApiToMcp\JsonLd\Vocab;
 use ApiToMcp\Mcp\Format\SnakeCase;
 
-/**
- * Parses expanded JSON-LD responses to extract Hydra affordances.
- *
- * All input is expected to be in JSON-LD expanded form (full IRIs, values as arrays).
- * Use {@see \ApiToMcp\JsonLd\Expander} to expand compact JSON-LD before passing to this parser.
- */
 final class HydraResponseParser
 {
     private const int MAX_TOOL_NAME_LENGTH = 64;
     private const array RENAMED_TARGETS = ['uri' => 'resource_uri'];
 
     /**
-     * Extract affordances from an expanded resource response (inline hydra:search and hydra:operation).
-     *
      * @param \stdClass             $compactJsonLd   the original compact JSON-LD, whose @id is the IRI the client sees
      * @param array<string, string> $entrypointLinks entrypoint link name => collection IRI
      *
@@ -143,15 +135,6 @@ final class HydraResponseParser
         return $classId === $otherClassId || $this->localName($classId) === $this->localName($otherClassId);
     }
 
-    /**
-     * Resolve the managed class IRI from a collection's expanded JSON-LD.
-     *
-     * Strategy:
-     * 1. hydra:memberAssertion with property=rdf:type → use object as class IRI
-     * 2. Fallback: resolve from the compact @context — expand the context URL
-     *    against the vocabulary base to derive the full class IRI
-     *    (e.g., @context "/contexts/Book" + @vocab "https://localhost/docs.jsonld#" → "https://localhost/docs.jsonld#Book")
-     */
     public function resolveManagedClass(JsonLdDocument $doc, ?\stdClass $compactJsonLd = null): ?string
     {
         $node = $doc->first();
@@ -159,7 +142,6 @@ final class HydraResponseParser
             return null;
         }
 
-        // Strategy 1: hydra:memberAssertion
         foreach ($node->all(Vocab::MEMBER_ASSERTION) as $assertion) {
             $property = $assertion->id(Vocab::PROPERTY);
             if (Vocab::RDF_TYPE === $property) {
@@ -170,7 +152,6 @@ final class HydraResponseParser
             }
         }
 
-        // Strategy 2: resolve class IRI from the compact @context
         if (null !== $compactJsonLd) {
             return $this->resolveClassFromContext($compactJsonLd);
         }
@@ -178,21 +159,10 @@ final class HydraResponseParser
         return null;
     }
 
-    /**
-     * Resolve the managed class IRI from the compact JSON-LD @context.
-     *
-     * When the @context is a string URL like "/contexts/Book", we extract the
-     * class name from the URL path. The expanded document's vocabulary base
-     * (from @vocab in the dereferenced context) provides the namespace.
-     * Together they form the full class IRI.
-     *
-     * If @context is an object/array (already inline), we look for @vocab directly.
-     */
     private function resolveClassFromContext(\stdClass $compactJsonLd): ?string
     {
         $context = $compactJsonLd->{'@context'} ?? null;
 
-        // @context is a URL string like "/contexts/Book"
         if (\is_string($context) && preg_match('#/contexts/(\w+)$#', $context, $m)) {
             return $m[1];
         }
@@ -408,8 +378,6 @@ final class HydraResponseParser
         return [$properties, $required];
     }
 
-    // --- Stateless descriptions: operations described in a result, invoked by URI ---
-
     /**
      * Operations the documentation declares for the first of the candidate classes it knows.
      * "collection" operations target the collection URI, "member" operations target each member URI.
@@ -589,8 +557,6 @@ final class HydraResponseParser
     }
 
     /**
-     * Look up a class in the classMap by @id, with local-name fallback.
-     *
      * @param array<string, JsonLdNode> $classMap
      */
     private function resolveClass(?string $classId, array $classMap): ?JsonLdNode
@@ -603,7 +569,6 @@ final class HydraResponseParser
             return $classMap[$classId];
         }
 
-        // Fallback: match by local name
         $localName = $this->localName($classId);
         foreach ($classMap as $id => $class) {
             if ($this->localName($id) === $localName) {
@@ -614,9 +579,6 @@ final class HydraResponseParser
         return null;
     }
 
-    /**
-     * Resolve the target class @id from an expanded property's hydra:memberAssertion, falling back to rdfs:range.
-     */
     private function resolveTargetClass(JsonLdNode $property): ?string
     {
         // Hydra Core 5.2: a rdf:type member assertion makes every member an instance of its object
@@ -648,9 +610,6 @@ final class HydraResponseParser
         return null;
     }
 
-    /**
-     * Get the first @id from rdfs:range entries.
-     */
     private function getFirstRangeId(JsonLdNode $propDef): ?string
     {
         foreach ($propDef->all(Vocab::RANGE) as $entry) {
@@ -663,9 +622,6 @@ final class HydraResponseParser
         return null;
     }
 
-    /**
-     * Map full IRI range types to JSON Schema types.
-     */
     private function iriToJsonSchemaType(?string $iri): string
     {
         if (null === $iri) {
@@ -679,8 +635,6 @@ final class HydraResponseParser
             default => 'string',
         };
     }
-
-    // --- Inline response parsing ---
 
     /**
      * A search on an entrypoint collection targets it; any other collection of that kind is given at call time.
@@ -770,7 +724,6 @@ final class HydraResponseParser
             $properties = [];
             $required = [];
 
-            // Inline expects with supportedProperty
             $expectsNode = $operation->first(Vocab::EXPECTS);
             if (null !== $expectsNode) {
                 foreach ($expectsNode->all(Vocab::SUPPORTED_PROPERTY_PROP) as $prop) {
@@ -821,12 +774,6 @@ final class HydraResponseParser
         return SnakeCase::of($lastSegment);
     }
 
-    /**
-     * Extract the local/fragment name from a full IRI.
-     * "https://localhost/#Book" → "Book"
-     * "http://www.w3.org/ns/hydra/core#Collection" → "Collection"
-     * "https://localhost/admin/books" → "books".
-     */
     private function localName(string $iri): string
     {
         if (str_contains($iri, '#')) {
@@ -836,10 +783,6 @@ final class HydraResponseParser
         return basename($iri);
     }
 
-    /**
-     * Extract the property name from an @id with fragment.
-     * "https://localhost/#Entrypoint/book" → "book".
-     */
     private function fragmentName(?string $iri): ?string
     {
         if (null === $iri) {

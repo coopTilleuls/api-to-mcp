@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace ApiToMcp\JsonLd;
 
-/**
- * The top-level nodes of an expanded JSON-LD document.
- */
 final class JsonLdDocument
 {
     /**

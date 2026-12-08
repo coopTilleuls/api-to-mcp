@@ -20,9 +20,7 @@ use Mcp\Server\Exception\ToolNotFoundException;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * Decorates the MCP Registry to lazily restore dynamically discovered tools
- * from persistent storage. This ensures tools survive PHP process boundaries
- * and the DiscoveryLoader's clear() during server build.
+ * Restored tools survive PHP process boundaries and the DiscoveryLoader's clear() during server build.
  *
  * Each discovery mode only sees its own tools: the static mode never the dynamic ones,
  * the dynamic mode never the invocation tool.

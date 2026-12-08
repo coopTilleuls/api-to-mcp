@@ -18,7 +18,6 @@ use Symfony\Contracts\Service\ResetInterface;
 final class DynamicToolRegistry implements ResetInterface
 {
     /**
-     * Handler string stored in the registry's ToolReference.
      * Never resolved by ReferenceHandler — DynamicToolRequestHandler intercepts first.
      */
     public const HANDLER = 'dynamic_tool_handler';
@@ -34,8 +33,7 @@ final class DynamicToolRegistry implements ResetInterface
     }
 
     /**
-     * Register a discovered affordance as a dynamic MCP tool. An inline operation seen again on another
-     * resource is extended to that resource; any other existing tool is kept as is.
+     * An inline operation seen again on another resource is extended to that resource; any other existing tool is kept as is.
      *
      * @return bool true if a new tool was registered, false if it already existed
      */
@@ -72,9 +70,6 @@ final class DynamicToolRegistry implements ResetInterface
         return false;
     }
 
-    /**
-     * Restore previously discovered tools from persistent storage.
-     */
     public function restoreFromStore(?SessionInterface $session = null): void
     {
         foreach ($this->store->all($session) as $affordance) {

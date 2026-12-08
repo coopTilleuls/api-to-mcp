@@ -12,9 +12,7 @@ use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * Persists affordance configuration (URI, params, method) per MCP session.
  * The in-memory caches belong to the current request only and are cleared on reset.
- * Uses the MCP session's built-in key-value storage instead of file I/O.
  *
  * Write methods require the active SessionInterface (from handler context).
  * Read methods accept an optional session — when null, a read-only session
@@ -40,7 +38,6 @@ final class AffordanceStore implements ResetInterface
 
     public function get(?SessionInterface $session, string $toolName): ?StoredAffordance
     {
-        // Check in-memory cache first (handles stdio + same-process)
         if (isset($this->affordancesCache[$toolName])) {
             return new StoredAffordance(...$this->affordancesCache[$toolName]);
         }

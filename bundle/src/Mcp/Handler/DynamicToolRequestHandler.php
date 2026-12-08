@@ -19,9 +19,7 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 /**
- * Handles all dynamically discovered tools (search + operation).
- * Implements RequestHandlerInterface so it intercepts CallToolRequest
- * before the SDK's CallToolHandler — no container resolution needed.
+ * Intercepts CallToolRequest before the SDK's CallToolHandler: no container resolution needed.
  *
  * @implements RequestHandlerInterface<CallToolResult>
  */
