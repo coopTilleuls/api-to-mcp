@@ -70,18 +70,12 @@ final class HydraResponseParser
      *
      * @return list<array{id: string, title: string, description: ?string}>
      */
-    public function reachableClasses(JsonLdDocument $docs, array $entrypointLinks): array
+    public function reachableClasses(HydraDocumentation $docs, array $entrypointLinks): array
     {
-        $docsNode = $docs->first();
-        if (null === $docsNode) {
-            return [];
-        }
-
-        $classMap = $this->buildClassMap($docsNode);
-        $pending = array_values(array_intersect_key($this->entrypointLinkClasses($docs), $entrypointLinks));
+        $pending = array_values(array_intersect_key($docs->entrypointLinkClasses, $entrypointLinks));
         $reached = [];
         while (null !== $classId = array_shift($pending)) {
-            $class = $this->resolveClass($classId, $classMap);
+            $class = $this->resolveClass($classId, $docs->classes);
             $id = $class?->nodeId();
             if (null === $class || null === $id || isset($reached[$id])) {
                 continue;
@@ -97,7 +91,7 @@ final class HydraResponseParser
         }
 
         $classes = [];
-        foreach ($classMap as $id => $class) {
+        foreach ($docs->classes as $id => $class) {
             if (isset($reached[$id])) {
                 $classes[] = ['id' => $id, 'title' => $class->value(Vocab::TITLE) ?? $this->localName($id), 'description' => $class->value(Vocab::DESCRIPTION)];
             }
@@ -107,17 +101,21 @@ final class HydraResponseParser
     }
 
     /**
-     * @return array<string, string> entrypoint link name => @id of the class its collection holds
+     * Indexes an expanded API documentation once, for every reader of it.
      */
-    public function entrypointLinkClasses(JsonLdDocument $docs): array
+    public function index(JsonLdDocument $docs): HydraDocumentation
     {
         $docsNode = $docs->first();
-        if (null === $docsNode) {
-            return [];
+        $classes = [];
+        foreach ($docsNode?->all(Vocab::SUPPORTED_CLASS) ?? [] as $class) {
+            $classId = $class->nodeId();
+            if (null !== $classId) {
+                $classes[$classId] = $class;
+            }
         }
 
         $links = [];
-        foreach ($this->buildClassMap($docsNode) as $id => $class) {
+        foreach ($classes as $id => $class) {
             if (!$this->isEntrypointClass($id, $class)) {
                 continue;
             }
@@ -132,7 +130,7 @@ final class HydraResponseParser
             }
         }
 
-        return $links;
+        return new HydraDocumentation($docs, $classes, $links, $docsNode?->id(Vocab::ENTRYPOINT));
     }
 
     private function isEntrypointClass(string $id, JsonLdNode $class): bool
@@ -143,11 +141,6 @@ final class HydraResponseParser
     public function isSameClass(string $classId, string $otherClassId): bool
     {
         return $classId === $otherClassId || $this->localName($classId) === $this->localName($otherClassId);
-    }
-
-    public function entrypointIri(JsonLdDocument $docs): ?string
-    {
-        return $docs->first()?->id(Vocab::ENTRYPOINT);
     }
 
     /**
@@ -214,20 +207,14 @@ final class HydraResponseParser
      * link targets the collection the entrypoint gives for that link. An operation on another class's link
      * takes the IRI of the resource holding the link, named after that class; the link is followed at call time.
      *
-     * @param JsonLdDocument        $docs            the expanded docs.jsonld document
      * @param string                $managedClassId  the @id (or local name) of the managed class
      * @param array<string, string> $entrypointLinks entrypoint link name => collection IRI
      *
      * @return StoredAffordance[]
      */
-    public function extractClassOperations(JsonLdDocument $docs, string $managedClassId, array $entrypointLinks): array
+    public function extractClassOperations(HydraDocumentation $docs, string $managedClassId, array $entrypointLinks): array
     {
-        $docsNode = $docs->first();
-        if (null === $docsNode) {
-            return [];
-        }
-
-        $classMap = $this->buildClassMap($docsNode);
+        $classMap = $docs->classes;
         $targetClass = $this->resolveClass($managedClassId, $classMap);
         if (null === $targetClass) {
             return [];
@@ -431,15 +418,10 @@ final class HydraResponseParser
      *
      * @return array{collection: list<OperationDescription>, member: list<OperationDescription>}
      */
-    public function describeClassOperations(JsonLdDocument $docs, array $classCandidates): array
+    public function describeClassOperations(HydraDocumentation $docs, array $classCandidates): array
     {
         $described = ['collection' => [], 'member' => []];
-        $docsNode = $docs->first();
-        if (null === $docsNode) {
-            return $described;
-        }
-
-        $classMap = $this->buildClassMap($docsNode);
+        $classMap = $docs->classes;
         $class = null;
         foreach ($classCandidates as $candidate) {
             if (null !== $class = $this->resolveClass($candidate, $classMap)) {
@@ -490,15 +472,14 @@ final class HydraResponseParser
      *
      * @return list<OperationDescription>
      */
-    public function describeInlineOperations(JsonLdDocument $doc, ?JsonLdDocument $docs = null): array
+    public function describeInlineOperations(JsonLdDocument $doc, ?HydraDocumentation $docs = null): array
     {
         $node = $doc->first();
         if (null === $node) {
             return [];
         }
 
-        $docsNode = $docs?->first();
-        $classMap = null !== $docsNode ? $this->buildClassMap($docsNode) : [];
+        $classMap = $docs->classes ?? [];
         $described = [];
 
         foreach ($node->all(Vocab::OPERATION_PROP) as $operation) {
@@ -566,22 +547,6 @@ final class HydraResponseParser
         }
 
         return new OperationDescription($method, $title, $description, BodySchema::close($inputSchema, $method));
-    }
-
-    /**
-     * @return array<string, JsonLdNode>
-     */
-    private function buildClassMap(JsonLdNode $docsNode): array
-    {
-        $classMap = [];
-        foreach ($docsNode->all(Vocab::SUPPORTED_CLASS) as $class) {
-            $classId = $class->nodeId();
-            if (null !== $classId) {
-                $classMap[$classId] = $class;
-            }
-        }
-
-        return $classMap;
     }
 
     /**

@@ -64,7 +64,7 @@ After registering new tools, `Fiber::suspend()` sends a `ToolListChangedNotifica
 
 ### Static Mode (MCP 2026-07-28)
 
-2026-07-28 forbids a per-connection tool list and removes sessions, so those requests get a fixed `tools/list`: `read_api_resource` and `invoke_api_operation`. `ResourceDescriber` returns the resource with its `operations` (class-level from `docs.jsonld`, replaced by inline `hydra:operation` when present, `hydra:search` as `GET`) and, for collections, `memberOperations`. `InvokeApiOperationProcessor` re-describes the target URI, validates the payload against the operation schema, then calls upstream. `docs.jsonld` is cached app-wide by URL (`ApiDocumentation`). `DiscoveryModeResolver` picks the mode: static for 2026-07-28, `api_to_mcp.mcp.legacy_discovery_mode` (`MCP_LEGACY_DISCOVERY_MODE`, `static` default) for older clients.
+2026-07-28 forbids a per-connection tool list and removes sessions, so those requests get a fixed `tools/list`: `read_api_resource` and `invoke_api_operation`. `ResourceDescriber` returns the resource with its `operations` (class-level from `docs.jsonld`, replaced by inline `hydra:operation` when present, `hydra:search` as `GET`) and, for collections, `memberOperations`. `InvokeApiOperationProcessor` re-describes the target URI, validates the payload against the operation schema, then calls upstream. `docs.jsonld` is cached app-wide by URL and caller credential, expanded and indexed once (`ApiDocumentation`, `HydraDocumentation`); every mode reads it from there. `DiscoveryModeResolver` picks the mode: static for 2026-07-28, `api_to_mcp.mcp.legacy_discovery_mode` (`MCP_LEGACY_DISCOVERY_MODE`, `static` default) for older clients.
 
 ### Request Flow
 
@@ -80,7 +80,7 @@ After registering new tools, `Fiber::suspend()` sends a `ToolListChangedNotifica
 - **`HydraResponseParser`** — Stateless parser extracting affordances from expanded JSON-LD. Handles `hydra:search`, `hydra:operation`, and `hydra:supportedClass` operations from `docs.jsonld`.
 - **`DynamicToolRegistry`** — Registers `StoredAffordance` as MCP tools. Uses a plain string handler constant — never container-resolved.
 - **`DynamicToolRequestHandler`** — `RequestHandlerInterface` that intercepts dynamic tool calls. Resolves the target (see Tool Binding), then routes `search` → GET with query params, `operation` → HTTP method with JSON-LD body.
-- **`AffordanceStore`** — File-based persistence per MCP session (`var/cache/<env>/mcp/api_to_mcp/{sessionId}`, `api_to_mcp.mcp.session.directory`). Stores affordances, docs URL, entrypoint links, and cached expanded docs.
+- **`AffordanceStore`** — File-based persistence per MCP session (`var/cache/<env>/mcp/api_to_mcp/{sessionId}`, `api_to_mcp.mcp.session.directory`). Stores affordances, docs URL and entrypoint links.
 - **`RestoringRegistryDecorator`** — Decorates `mcp.server.api_to_mcp.registry` to lazily restore tools from `AffordanceStore` across PHP process boundaries.
 - **`Expander` + `Vocab`** — JSON-LD expansion via `sweetrdf/json-ld`. `Vocab` holds IRI constants. `Expander` has static helpers for navigating expanded nodes (`value()`, `id()`, `all()`, `first()`, `types()`).
 

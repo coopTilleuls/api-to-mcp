@@ -24,14 +24,11 @@ final class AffordanceStore implements ResetInterface
 {
     private const KEY_AFFORDANCES = 'upstream.affordances';
     private const KEY_DOCS_URL = 'upstream.docs_url';
-    private const KEY_DOCS_CACHE = 'upstream.docs_cache';
     private const KEY_ENTRYPOINT_LINKS = 'upstream.entrypoint_links';
 
     /** @var array<string, array<string, mixed>> in-memory cache (for stdio / same-process reads) */
     private array $affordancesCache = [];
     private ?string $docsUrlCache = null;
-    /** @var array<\stdClass>|null */
-    private ?array $docsCacheCache = null;
     /** @var array<string, string>|null */
     private ?array $entrypointLinksCache = null;
 
@@ -126,39 +123,6 @@ final class AffordanceStore implements ResetInterface
     }
 
     /**
-     * @param array<\stdClass> $expandedDocs
-     */
-    public function saveDocsCache(SessionInterface $session, array $expandedDocs): void
-    {
-        $session->set(self::KEY_DOCS_CACHE, $expandedDocs);
-        $this->docsCacheCache = $expandedDocs;
-    }
-
-    /**
-     * @return array<\stdClass>|null
-     */
-    public function getDocsCache(?SessionInterface $session): ?array
-    {
-        if (null !== $this->docsCacheCache) {
-            return $this->docsCacheCache;
-        }
-
-        $session ??= $this->resolveSession();
-        if (null === $session) {
-            return null;
-        }
-
-        $cached = $session->get(self::KEY_DOCS_CACHE);
-        if (null === $cached) {
-            return null;
-        }
-
-        // Session stores JSON with associative arrays; convert back to stdClass
-        // for JsonLdDocument::fromExpanded() which expects stdClass nodes.
-        return json_decode(json_encode($cached));
-    }
-
-    /**
      * @return list<StoredAffordance>
      */
     public function all(?SessionInterface $session): array
@@ -188,7 +152,6 @@ final class AffordanceStore implements ResetInterface
     {
         $this->affordancesCache = [];
         $this->docsUrlCache = null;
-        $this->docsCacheCache = null;
         $this->entrypointLinksCache = null;
     }
 

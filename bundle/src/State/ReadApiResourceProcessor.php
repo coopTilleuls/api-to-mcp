@@ -15,6 +15,7 @@ use ApiToMcp\Mcp\ApiDocumentation;
 use ApiToMcp\Mcp\DiscoveryMode;
 use ApiToMcp\Mcp\DiscoveryModeResolver;
 use ApiToMcp\Mcp\DynamicToolRegistry;
+use ApiToMcp\Mcp\HydraDocumentation;
 use ApiToMcp\Mcp\HydraResponseParser;
 use ApiToMcp\Mcp\ResourceDescriber;
 use ApiToMcp\Mcp\StoredAffordance;
@@ -42,6 +43,7 @@ final class ReadApiResourceProcessor implements ProcessorInterface
         private readonly LoggerInterface $logger,
         private readonly DiscoveryModeResolver $modeResolver,
         private readonly ResourceDescriber $describer,
+        private readonly ApiDocumentation $documentation,
     ) {
     }
 
@@ -95,9 +97,10 @@ final class ReadApiResourceProcessor implements ProcessorInterface
             $this->affordanceStore->saveEntrypointLinks($session, $entrypointLinks);
         } elseif ($this->isCollection($expanded)) {
             // Phase 2: collection visit — discover CRUD tools for the managed class
-            $expandedDocs = $this->getOrFetchDocs($session, $response);
-            $entrypointLinks ??= $this->fetchEntrypointLinks($session, $expandedDocs);
-            $affordances = $this->discoverFromCollection($expanded, $compactJsonLd, $expandedDocs, $entrypointLinks ?? []);
+            $docsUrl = $this->affordanceStore->getDocsUrl($session) ?? ApiDocumentation::linkedFrom($response);
+            $docs = null === $docsUrl ? null : $this->documentation->forUrl($docsUrl);
+            $entrypointLinks ??= $this->fetchEntrypointLinks($session, $docs);
+            $affordances = $this->discoverFromCollection($expanded, $compactJsonLd, $docs, $entrypointLinks ?? []);
         }
 
         // Discover inline affordances (hydra:search, hydra:operation) — always
@@ -179,7 +182,7 @@ final class ReadApiResourceProcessor implements ProcessorInterface
      *
      * @return StoredAffordance[]
      */
-    private function discoverFromCollection(JsonLdDocument $expanded, \stdClass $compactJsonLd, ?JsonLdDocument $expandedDocs, array $entrypointLinks): array
+    private function discoverFromCollection(JsonLdDocument $expanded, \stdClass $compactJsonLd, ?HydraDocumentation $docs, array $entrypointLinks): array
     {
         $managedClassId = $this->parser->resolveManagedClass($expanded, $compactJsonLd);
         if (null === $managedClassId) {
@@ -190,11 +193,11 @@ final class ReadApiResourceProcessor implements ProcessorInterface
 
         $this->logger->info('Resolved managed class for collection', ['class' => $managedClassId]);
 
-        if (null === $expandedDocs) {
+        if (null === $docs) {
             return [];
         }
 
-        return $this->parser->extractClassOperations($expandedDocs, $managedClassId, $entrypointLinks);
+        return $this->parser->extractClassOperations($docs, $managedClassId, $entrypointLinks);
     }
 
     /**
@@ -202,9 +205,9 @@ final class ReadApiResourceProcessor implements ProcessorInterface
      *
      * @return array<string, string>|null
      */
-    private function fetchEntrypointLinks(SessionInterface $session, ?JsonLdDocument $expandedDocs): ?array
+    private function fetchEntrypointLinks(SessionInterface $session, ?HydraDocumentation $docs): ?array
     {
-        $entrypoint = null !== $expandedDocs ? $this->parser->entrypointIri($expandedDocs) : null;
+        $entrypoint = $docs?->entrypoint;
         if (null === $entrypoint) {
             return null;
         }
@@ -225,44 +228,5 @@ final class ReadApiResourceProcessor implements ProcessorInterface
         $this->affordanceStore->saveEntrypointLinks($session, $links);
 
         return $links;
-    }
-
-    /**
-     * Get cached docs.jsonld or fetch it (from cached URL or response Link header).
-     */
-    private function getOrFetchDocs(SessionInterface $session, ResponseInterface $response): ?JsonLdDocument
-    {
-        // Try cache first
-        $cached = $this->affordanceStore->getDocsCache($session);
-        if (null !== $cached) {
-            return JsonLdDocument::fromExpanded($cached);
-        }
-
-        // Get URL from store (Phase 1 cache) or from this response's Link header
-        $docsUrl = $this->affordanceStore->getDocsUrl($session) ?? ApiDocumentation::linkedFrom($response);
-        if (null === $docsUrl) {
-            $this->logger->debug('No docs.jsonld URL available for collection discovery.');
-
-            return null;
-        }
-
-        $this->logger->info('Fetching API documentation for collection discovery', ['url' => $docsUrl]);
-
-        try {
-            $docsResponse = $this->upstreamClient->request('GET', $docsUrl, [
-                'headers' => ['Accept' => 'application/ld+json'],
-            ]);
-            $docsCompact = json_decode($docsResponse->getContent(), false, 512, \JSON_THROW_ON_ERROR);
-            $expandedDocs = $this->expander->expand($docsCompact);
-        } catch (\Throwable $e) {
-            $this->logger->warning('Failed to fetch/expand API documentation', ['url' => $docsUrl, 'error' => $e->getMessage()]);
-
-            return null;
-        }
-
-        // Cache for subsequent collection visits
-        $this->affordanceStore->saveDocsCache($session, $expandedDocs->toExpandedArray());
-
-        return $expandedDocs;
     }
 }

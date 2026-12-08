@@ -58,7 +58,7 @@ final class DynamicToolRegistryTest extends TestCase
         $cache = new ArrayAdapter();
         $credentials = new WithoutUpstreamAuthorization(new CurrentCaller(new TokenStorage()));
 
-        return new ToolGroups($http, new ApiDocumentation($http, $expander, $cache, new NullLogger(), $credentials), $expander, new HydraResponseParser(), $cache, new NullLogger(), $credentials);
+        return new ToolGroups($http, new ApiDocumentation($http, $expander, new HydraResponseParser(), $cache, new NullLogger(), $credentials), $expander, new HydraResponseParser(), $cache, new NullLogger(), $credentials);
     }
 
     public function testInlineOperationSeenOnAnotherResourceExtendsItsAdvertisingResources(): void

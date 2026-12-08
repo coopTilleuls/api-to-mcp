@@ -90,8 +90,8 @@ class HydraResponseParserTest extends TestCase
             ],
         ])));
 
-        $invoice = $this->parser->describeClassOperations($docs, ['https://localhost/#Invoice']);
-        $undocumented = $this->parser->describeClassOperations($docs, ['https://localhost/#Undocumented']);
+        $invoice = $this->parser->describeClassOperations($this->parser->index($docs), ['https://localhost/#Invoice']);
+        $undocumented = $this->parser->describeClassOperations($this->parser->index($docs), ['https://localhost/#Undocumented']);
 
         return array_column([...$invoice['member'], ...$undocumented['member']], null, 'method');
     }
@@ -178,7 +178,7 @@ class HydraResponseParserTest extends TestCase
         $expandedDocs = $this->expander->expand($docsJsonLd);
 
         // Extract operations for the Book class from expanded docs
-        $affordances = $this->parser->extractClassOperations($expandedDocs, 'https://localhost/#Book', ['book' => '/admin/books']);
+        $affordances = $this->parser->extractClassOperations($this->parser->index($expandedDocs), 'https://localhost/#Book', ['book' => '/admin/books']);
 
         // Should find the POST operation from Entrypoint's supportedProperty
         // Tool name comes from hydra:title ("postBook" → "post_book"), not from HTTP method
@@ -240,7 +240,7 @@ class HydraResponseParserTest extends TestCase
         ]));
 
         $expanded = $this->expander->expand($docs);
-        $affordances = $this->parser->extractClassOperations($expanded, 'https://localhost/#Book', []);
+        $affordances = $this->parser->extractClassOperations($this->parser->index($expanded), 'https://localhost/#Book', []);
 
         $this->assertSame([], $affordances);
     }
@@ -283,7 +283,7 @@ class HydraResponseParserTest extends TestCase
 
         $expanded = $this->expander->expand($docsJsonLd);
         // GET operations should now be registered as read_ tools
-        $affordances = $this->parser->extractClassOperations($expanded, 'https://localhost/#Book', ['book' => '/books']);
+        $affordances = $this->parser->extractClassOperations($this->parser->index($expanded), 'https://localhost/#Book', ['book' => '/books']);
 
         // The Entrypoint property targets Collection (no owl:allValuesFrom → #Book match),
         // so no affordances are extracted for #Book from this minimal docs
@@ -417,7 +417,7 @@ class HydraResponseParserTest extends TestCase
         ]));
 
         $expandedDocs = $this->expander->expand($docsJsonLd);
-        $affordances = $this->parser->extractClassOperations($expandedDocs, 'https://localhost/#Book', ['book' => '/books']);
+        $affordances = $this->parser->extractClassOperations($this->parser->index($expandedDocs), 'https://localhost/#Book', ['book' => '/books']);
 
         $byName = [];
         foreach ($affordances as $a) {
@@ -542,7 +542,7 @@ class HydraResponseParserTest extends TestCase
             ]],
         ])));
 
-        [$put] = $this->parser->extractClassOperations($docs, 'https://localhost/#Webhook', []);
+        [$put] = $this->parser->extractClassOperations($this->parser->index($docs), 'https://localhost/#Webhook', []);
 
         $this->assertSame('resource_uri', $put->targetParam);
         $this->assertNull($put->payloadParam);
@@ -592,7 +592,7 @@ class HydraResponseParserTest extends TestCase
         $docs = $this->expander->expand($this->bookReviewsDocs());
 
         foreach (['https://schema.org/Book', 'https://schema.org/Review'] as $managedClass) {
-            $byName = array_column($this->parser->extractClassOperations($docs, $managedClass, ['book' => '/books']), null, 'name');
+            $byName = array_column($this->parser->extractClassOperations($this->parser->index($docs), $managedClass, ['book' => '/books']), null, 'name');
 
             $this->assertArrayHasKey('create_review', $byName, $managedClass);
             $create = $byName['create_review'];
@@ -609,10 +609,10 @@ class HydraResponseParserTest extends TestCase
     {
         $docs = $this->expander->expand($this->bookReviewsDocs());
 
-        $byName = array_column($this->parser->extractClassOperations($docs, 'https://schema.org/Review', ['book' => '/books']), null, 'name');
+        $byName = array_column($this->parser->extractClassOperations($this->parser->index($docs), 'https://schema.org/Review', ['book' => '/books']), null, 'name');
         $this->assertArrayNotHasKey('post_review', $byName, 'The entrypoint has no review link: the target is unknown');
 
-        $byName = array_column($this->parser->extractClassOperations($docs, 'https://schema.org/Review', ['book' => '/books', 'review' => '/reviews']), null, 'name');
+        $byName = array_column($this->parser->extractClassOperations($this->parser->index($docs), 'https://schema.org/Review', ['book' => '/books', 'review' => '/reviews']), null, 'name');
         $this->assertSame('/reviews', $byName['post_review']->uri);
         $this->assertNull($byName['post_review']->link);
         $this->assertArrayNotHasKey('uri', $byName['post_review']->inputSchema['properties']);
@@ -629,7 +629,7 @@ class HydraResponseParserTest extends TestCase
             'writeable' => true,
         ]));
 
-        $byName = array_column($this->parser->extractClassOperations($this->expander->expand($docs), 'https://schema.org/Book', []), null, 'name');
+        $byName = array_column($this->parser->extractClassOperations($this->parser->index($this->expander->expand($docs)), 'https://schema.org/Book', []), null, 'name');
 
         $this->assertSame('book_iri', $byName['create_review']->parentParam);
         $this->assertSame(['book_iri', 'body'], $byName['create_review']->inputSchema['required']);
@@ -639,7 +639,7 @@ class HydraResponseParserTest extends TestCase
     {
         $docs = $this->expander->expand($this->memberAssertionDocs());
 
-        $byName = array_column($this->parser->extractClassOperations($docs, 'https://localhost/docs.jsonld#Book', ['book' => '/books']), null, 'name');
+        $byName = array_column($this->parser->extractClassOperations($this->parser->index($docs), 'https://localhost/docs.jsonld#Book', ['book' => '/books']), null, 'name');
 
         $this->assertArrayHasKey('post_book', $byName);
         $this->assertSame('POST', $byName['post_book']->method);
@@ -648,7 +648,7 @@ class HydraResponseParserTest extends TestCase
         $this->assertSame('GET', $byName['get_book_collection']->method);
         $this->assertSame('/books', $byName['get_book_collection']->uri);
 
-        $byName = array_column($this->parser->extractClassOperations($docs, 'https://localhost/docs.jsonld#Book', []), null, 'name');
+        $byName = array_column($this->parser->extractClassOperations($this->parser->index($docs), 'https://localhost/docs.jsonld#Book', []), null, 'name');
         $this->assertArrayNotHasKey('post_book', $byName, 'The entrypoint has no book link: the target is unknown');
     }
 
@@ -657,7 +657,7 @@ class HydraResponseParserTest extends TestCase
         $docs = $this->memberAssertionDocs();
         $docs->supportedClass[1]->title = 'The API entrypoint';
 
-        $described = $this->parser->describeClassOperations($this->expander->expand($docs), ['https://localhost/docs.jsonld#Book']);
+        $described = $this->parser->describeClassOperations($this->parser->index($this->expander->expand($docs)), ['https://localhost/docs.jsonld#Book']);
 
         $this->assertSame(['GET', 'POST'], array_map(static fn (OperationDescription $operation): string => $operation->method, $described['collection']));
     }
