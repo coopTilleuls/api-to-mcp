@@ -628,6 +628,7 @@ class McpEndpointTest extends WebTestCase
         $this->assertCount(1, $posts);
         $this->assertSame('https://localhost/hal/books/1/publication', $posts[0][1]);
         $this->assertContains('Content-Type: application/json', $posts[0][2]['headers']);
+        $this->assertSame('{}', $posts[0][2]['body'], 'An empty payload is an empty object');
     }
 
     public function testStatelessHalFormsMissingTemplateIsRefusedWithoutUpstreamWrite(): void

@@ -187,7 +187,7 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
             return [];
         }
 
-        return ['json' => $body, 'headers' => ['Content-Type' => $encodingType ?? ('PATCH' === $method ? 'application/merge-patch+json' : 'application/ld+json')]];
+        return ['json' => [] === $body ? new \stdClass() : $body, 'headers' => ['Content-Type' => $encodingType ?? ('PATCH' === $method ? 'application/merge-patch+json' : 'application/ld+json')]];
     }
 
     private static function error(string $message): CallToolResult
