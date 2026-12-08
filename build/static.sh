@@ -21,6 +21,7 @@ docker buildx build \
 	${PHP_EXTENSIONS:+--build-arg "PHP_EXTENSIONS=$PHP_EXTENSIONS"} \
 	${PHP_EXTENSION_LIBS:+--build-arg "PHP_EXTENSION_LIBS=$PHP_EXTENSION_LIBS"} \
 	${MIMALLOC:+--build-arg "MIMALLOC=$MIMALLOC"} \
+	${GITHUB_TOKEN:+--secret id=github_token,env=GITHUB_TOKEN} \
 	--output "type=local,dest=$out/.build" \
 	"$root"
 

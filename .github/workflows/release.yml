@@ -1,0 +1,116 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FRANKENPHP_REF: v1.14.1
+  PHP_VERSION: '8.5'
+  PHP_EXTENSIONS: apcu,ctype,curl,dom,fileinfo,filter,iconv,intl,mbstring,opcache,openssl,pcntl,posix,session,simplexml,tokenizer,xml,xmlreader,xmlwriter,zlib
+
+jobs:
+  linux:
+    name: Binary linux/${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build
+        run: build/static.sh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Smoke test
+        run: |
+          chmod +x dist/api-to-mcp-linux-${{ matrix.arch }}
+          dist/api-to-mcp-linux-${{ matrix.arch }} version
+          UPSTREAM_BASE_URL=https://example.org dist/api-to-mcp-linux-${{ matrix.arch }} php-cli bin/console about --env=prod
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: api-to-mcp-linux-${{ matrix.arch }}
+          path: dist/api-to-mcp-linux-${{ matrix.arch }}
+          if-no-files-found: error
+
+  macos:
+    name: Binary darwin/arm64
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: intl, mbstring
+          tools: composer:v2
+
+      - name: Prepare the application
+        run: build/prepare.sh . "$RUNNER_TEMP/app"
+
+      - name: Fetch FrankenPHP
+        run: |
+          git clone --depth 1 --branch "$FRANKENPHP_REF" https://github.com/php/frankenphp.git "$RUNNER_TEMP/frankenphp"
+
+      - name: Build
+        working-directory: ${{ runner.temp }}/frankenphp
+        run: ./build-static.sh
+        env:
+          EMBED: ${{ runner.temp }}/app
+          FRANKENPHP_VERSION: ${{ env.FRANKENPHP_REF }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Smoke test
+        run: |
+          binary=$(ls "$RUNNER_TEMP"/frankenphp/dist/frankenphp-mac-arm64)
+          cp "$binary" api-to-mcp-darwin-arm64
+          chmod +x api-to-mcp-darwin-arm64
+          ./api-to-mcp-darwin-arm64 version
+          UPSTREAM_BASE_URL=https://example.org ./api-to-mcp-darwin-arm64 php-cli bin/console about --env=prod
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: api-to-mcp-darwin-arm64
+          path: api-to-mcp-darwin-arm64
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: assets
+          pattern: api-to-mcp-*
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: assets
+        run: sha256sum api-to-mcp-* > checksums.txt
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes ${{ contains(github.ref_name, '-') && '--prerelease' || '' }}
+          gh release upload "$GITHUB_REF_NAME" assets/* --clobber

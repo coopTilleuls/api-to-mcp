@@ -30,12 +30,9 @@ ENV MIMALLOC=${MIMALLOC}
 
 WORKDIR /go/src/app
 
-# Builds PHP and its libraries once, so that changing the application only recompiles FrankenPHP
-RUN ./build-static.sh
-
 COPY --from=app /app dist/app
 
-RUN EMBED=dist/app/ ./build-static.sh
+RUN --mount=type=secret,id=github_token,env=GITHUB_TOKEN,required=false EMBED=dist/app/ ./build-static.sh
 
 RUN mkdir /out && cp dist/frankenphp-linux-* /out/api-to-mcp
 
