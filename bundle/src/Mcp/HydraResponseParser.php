@@ -7,6 +7,7 @@ namespace ApiToMcp\Mcp;
 use ApiToMcp\JsonLd\JsonLdDocument;
 use ApiToMcp\JsonLd\JsonLdNode;
 use ApiToMcp\JsonLd\Vocab;
+use ApiToMcp\Mcp\Format\SnakeCase;
 
 /**
  * Parses expanded JSON-LD responses to extract Hydra affordances.
@@ -16,6 +17,8 @@ use ApiToMcp\JsonLd\Vocab;
  */
 final class HydraResponseParser
 {
+    private const int MAX_TOOL_NAME_LENGTH = 64;
+
     /**
      * Extract affordances from an expanded resource response (inline hydra:search and hydra:operation).
      *
@@ -305,7 +308,7 @@ final class HydraResponseParser
                         continue;
                     }
 
-                    $parentParam = $this->toSnakeCase($domainName);
+                    $parentParam = SnakeCase::of($domainName);
                     if ($this->bodyDeclares($expects, $classMap, $method, $parentParam)) {
                         $parentParam .= '_iri';
                     }
@@ -361,7 +364,7 @@ final class HydraResponseParser
     ): StoredAffordance {
         // Use the operation's own name (hydra:title) as tool name — never guess from HTTP method
         $operationTitle = $operation->value(Vocab::TITLE);
-        $toolName = $this->toSnakeCase($operationTitle ?? $resourceName);
+        $toolName = self::toolName($operationTitle ?? $resourceName, $method);
 
         $description = $operation->value(Vocab::DESCRIPTION)
             ?? $operationTitle
@@ -755,7 +758,7 @@ final class HydraResponseParser
 
         return [
             new StoredAffordance(
-                name: 'search_' . $resourceName,
+                name: self::toolName('search_' . $resourceName),
                 description: "Search {$resourceName} by: " . implode(', ', $paramNames),
                 inputSchema: $inputSchema,
                 type: 'search',
@@ -793,7 +796,7 @@ final class HydraResponseParser
 
             $method = strtoupper($method);
             $operationTitle = $operation->value(Vocab::TITLE);
-            $toolName = $this->toSnakeCase($operationTitle ?? $resourceName);
+            $toolName = self::toolName($operationTitle ?? $resourceName, $method);
             $description = $operation->value(Vocab::DESCRIPTION)
                 ?? $operationTitle
                 ?? $toolName;
@@ -838,7 +841,7 @@ final class HydraResponseParser
         $types = $node->types();
         foreach ($types as $type) {
             if (Vocab::COLLECTION !== $type) {
-                return $this->toSnakeCase($this->localName($type));
+                return SnakeCase::of($this->localName($type));
             }
         }
 
@@ -846,7 +849,7 @@ final class HydraResponseParser
         $segments = explode('/', trim($id, '/'));
         $lastSegment = end($segments) ?: 'resource';
 
-        return $this->toSnakeCase($lastSegment);
+        return SnakeCase::of($lastSegment);
     }
 
     /**
@@ -885,13 +888,19 @@ final class HydraResponseParser
         return $iri;
     }
 
-    private function toSnakeCase(string $input): string
+    /**
+     * The first label that makes a name, in the characters and the length an MCP tool name allows.
+     */
+    private static function toolName(string ...$labels): string
     {
-        $result = preg_replace('/[A-Z]/', '_$0', $input);
-        $result = strtolower(trim($result, '_'));
-        $result = preg_replace('/_+/', '_', $result);
+        foreach ($labels as $label) {
+            $name = rtrim(substr(SnakeCase::of($label), 0, self::MAX_TOOL_NAME_LENGTH), '_');
+            if ('' !== $name) {
+                return $name;
+            }
+        }
 
-        return trim($result, '_');
+        return 'operation';
     }
 
     /**

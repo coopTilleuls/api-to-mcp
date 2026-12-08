@@ -517,6 +517,25 @@ class HydraResponseParserTest extends TestCase
         $this->assertArrayHasKey('payload', $operation->inputSchema['properties']);
     }
 
+    public function testToolNamesAreValidMcpToolNames(): void
+    {
+        $compactJsonLd = json_decode(json_encode([
+            '@context' => ['@vocab' => 'http://www.w3.org/ns/hydra/core#'],
+            '@id' => '/orders/1',
+            '@type' => 'Order',
+            'operation' => [
+                ['@type' => 'Operation', 'method' => 'POST', 'title' => 'Return the order (partially)!'],
+                ['@type' => 'Operation', 'method' => 'PUT', 'title' => str_repeat('replaceTheWholeOrder', 5)],
+            ],
+        ]));
+
+        [$return, $replace] = $this->parser->extractAffordances($this->expander->expand(clone $compactJsonLd), $compactJsonLd);
+
+        $this->assertSame('return_the_order_partially', $return->name);
+        $this->assertMatchesRegularExpression('/^[a-z0-9_]{1,64}$/', $replace->name);
+        $this->assertStringStartsWith('replace_the_whole_order', $replace->name);
+    }
+
     public function testLinkOperationsAreBoundToTheLinkFromEitherEnd(): void
     {
         $docs = $this->expander->expand($this->bookReviewsDocs());
