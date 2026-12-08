@@ -601,6 +601,16 @@ class HydraResponseParserTest extends TestCase
         $this->assertArrayNotHasKey('post_book', $byName, 'The entrypoint has no book link: the target is unknown');
     }
 
+    public function testEntrypointClassIsFoundByItsIdWhateverItsTitle(): void
+    {
+        $docs = $this->memberAssertionDocs();
+        $docs->supportedClass[1]->title = 'The API entrypoint';
+
+        $described = $this->parser->describeClassOperations($this->expander->expand($docs), ['https://localhost/docs.jsonld#Book']);
+
+        $this->assertSame(['GET', 'POST'], array_map(static fn (OperationDescription $operation): string => $operation->method, $described['collection']));
+    }
+
     private function memberAssertionDocs(): \stdClass
     {
         return json_decode(json_encode([

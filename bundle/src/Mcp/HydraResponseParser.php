@@ -117,7 +117,7 @@ final class HydraResponseParser
 
         $links = [];
         foreach ($this->buildClassMap($docsNode) as $id => $class) {
-            if ('Entrypoint' !== $this->localName($id) && 'Entrypoint' !== $class->value(Vocab::TITLE)) {
+            if (!$this->isEntrypointClass($id, $class)) {
                 continue;
             }
 
@@ -132,6 +132,11 @@ final class HydraResponseParser
         }
 
         return $links;
+    }
+
+    private function isEntrypointClass(string $id, JsonLdNode $class): bool
+    {
+        return 'Entrypoint' === $this->localName($id) || 'Entrypoint' === $class->value(Vocab::TITLE);
     }
 
     public function isSameClass(string $classId, string $otherClassId): bool
@@ -268,7 +273,7 @@ final class HydraResponseParser
         $managedName = $this->localName($managedClassId);
 
         foreach ($classMap as $domainId => $domainClass) {
-            $isEntrypoint = 'Entrypoint' === $this->localName($domainId) || 'Entrypoint' === $domainClass->value(Vocab::TITLE);
+            $isEntrypoint = $this->isEntrypointClass($domainId, $domainClass);
             $domainName = $domainClass->value(Vocab::TITLE) ?? $this->localName($domainId);
 
             foreach ($domainClass->all(Vocab::SUPPORTED_PROPERTY_PROP) as $supportedProp) {
@@ -469,8 +474,8 @@ final class HydraResponseParser
             }
         }
 
-        foreach ($classMap as $entrypointClass) {
-            if ('Entrypoint' !== $entrypointClass->value(Vocab::TITLE)) {
+        foreach ($classMap as $entrypointId => $entrypointClass) {
+            if (!$this->isEntrypointClass($entrypointId, $entrypointClass)) {
                 continue;
             }
 
