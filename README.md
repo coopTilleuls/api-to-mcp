@@ -50,6 +50,34 @@ docker compose up -d --build --wait
 ./check.sh
 ```
 
+## Static binary
+
+Each release attaches a self-contained binary (PHP, the web server and the application in one file) for Linux amd64, Linux arm64 and macOS arm64,
+with a `checksums.txt`:
+
+```console
+gh release download --repo coopTilleuls/api-to-mcp --pattern 'api-to-mcp-linux-amd64' --pattern checksums.txt
+sha256sum --check --ignore-missing checksums.txt
+chmod +x api-to-mcp-linux-amd64
+```
+
+HTTP, on `http://localhost:9000/mcp`. The embedded `Caddyfile` is what `php-server` serves, so `--listen` and the other flags are ignored for now:
+the address comes from `SERVER_NAME`.
+
+```console
+UPSTREAM_BASE_URL=https://api.example.com SERVER_NAME=:9000 ./api-to-mcp-linux-amd64 php-server
+```
+
+stdio, for a client that starts the server itself:
+
+```console
+UPSTREAM_BASE_URL=https://api.example.com ./api-to-mcp-linux-amd64 php-cli bin/console mcp:server api_to_mcp
+```
+
+Settings are environment variables; a `.env` file next to the binary is not read. The application is extracted to
+`$TMPDIR/frankenphp_<uid>_<checksum>` and writes its cache and MCP sessions there, in a directory that is new for every build.
+Set `APP_CACHE_DIR` to keep them elsewhere, for example `APP_CACHE_DIR=$HOME/.cache/api-to-mcp`; the HTTP and stdio modes then share them.
+
 ## Does it work with my API?
 
 | Your API answers | What an agent sees on each resource | |

@@ -13,7 +13,6 @@ permissions:
   contents: read
 
 env:
-  FRANKENPHP_REF: v1.14.1
   PHP_VERSION: '8.5'
   PHP_EXTENSIONS: apcu,ctype,curl,dom,fileinfo,filter,iconv,intl,mbstring,opcache,openssl,pcntl,posix,session,simplexml,tokenizer,xml,xmlreader,xmlwriter,zlib
 
@@ -71,14 +70,14 @@ jobs:
 
       - name: Fetch FrankenPHP
         run: |
-          git clone --depth 1 --branch "$FRANKENPHP_REF" https://github.com/php/frankenphp.git "$RUNNER_TEMP/frankenphp"
+          . build/frankenphp.env
+          git clone --depth 1 --branch "v$FRANKENPHP_VERSION" https://github.com/php/frankenphp.git "$RUNNER_TEMP/frankenphp"
 
       - name: Build
         working-directory: ${{ runner.temp }}/frankenphp
         run: ./build-static.sh
         env:
           EMBED: ${{ runner.temp }}/app
-          FRANKENPHP_VERSION: ${{ env.FRANKENPHP_REF }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Smoke test

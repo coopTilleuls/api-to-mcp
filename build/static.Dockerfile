@@ -1,6 +1,7 @@
 #syntax=docker/dockerfile:1
 
-ARG LIBC=musl
+ARG FRANKENPHP_VERSION
+ARG BUILDER_DIGEST
 
 FROM dunglas/frankenphp:1-php8.5 AS app
 
@@ -16,7 +17,7 @@ COPY --link . ./
 
 RUN --mount=type=cache,target=/root/.cache/composer prepare-app /app /app
 
-FROM dunglas/frankenphp:static-builder-${LIBC} AS builder
+FROM dunglas/frankenphp:static-builder-musl-${FRANKENPHP_VERSION}@${BUILDER_DIGEST} AS builder
 
 ARG PHP_VERSION=8.5
 ARG PHP_EXTENSIONS=apcu,ctype,curl,dom,fileinfo,filter,iconv,intl,mbstring,opcache,openssl,pcntl,posix,session,simplexml,tokenizer,xml,xmlreader,xmlwriter,zlib

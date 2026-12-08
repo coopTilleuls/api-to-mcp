@@ -3,7 +3,7 @@ set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 out=${OUTPUT_DIR:-$root/dist}
-libc=${LIBC:-musl}
+. "$root/build/frankenphp.env"
 
 case $(uname -m) in
 	x86_64|amd64) arch=amd64 ;;
@@ -16,7 +16,8 @@ mkdir -p "$out"
 docker buildx build \
 	--file "$root/build/static.Dockerfile" \
 	--target binary \
-	--build-arg "LIBC=$libc" \
+	--build-arg "FRANKENPHP_VERSION=$FRANKENPHP_VERSION" \
+	--build-arg "BUILDER_DIGEST=$BUILDER_DIGEST" \
 	${PHP_VERSION:+--build-arg "PHP_VERSION=$PHP_VERSION"} \
 	${PHP_EXTENSIONS:+--build-arg "PHP_EXTENSIONS=$PHP_EXTENSIONS"} \
 	${PHP_EXTENSION_LIBS:+--build-arg "PHP_EXTENSION_LIBS=$PHP_EXTENSION_LIBS"} \
