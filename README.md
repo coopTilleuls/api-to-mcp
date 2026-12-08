@@ -111,7 +111,7 @@ Both tools only call `UPSTREAM_BASE_URL`: a URI on another scheme, host or port 
 
 ## Configuration
 
-Environment variables. Defaults are those of `.env` and `config/services.yaml`.
+Environment variables. Defaults are those of `.env` and `config/packages/api_to_mcp.yaml`.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -126,8 +126,48 @@ Environment variables. Defaults are those of `.env` and `config/services.yaml`.
 | `UPSTREAM_CREDENTIALS` | `{}` | JSON map of gateway bearer token to upstream `Authorization` value, for `static`. |
 | `OAUTH_*`, `UPSTREAM_AUTH`, `UPSTREAM_AUDIENCE`, … | | See [`docs/oauth.md`](docs/oauth.md). |
 
-Every setting is documented in [`config/services.yaml`](config/services.yaml). A wrong combination of the authentication settings stops the
-application at boot, and so does a variable still set under a former name (`HYDRA_API_BASE_URL`, `HYDRA_LEGACY_DISCOVERY`).
+Every setting is documented in [`config/packages/api_to_mcp.yaml`](config/packages/api_to_mcp.yaml). A wrong combination of the
+authentication settings stops the application at boot, and so does a variable still set under a former name (`HYDRA_API_BASE_URL`,
+`HYDRA_LEGACY_DISCOVERY`).
+
+## In another Symfony application
+
+The gateway is a bundle, [`bundle/`](bundle/) (`tilia/api-to-mcp-bundle`, namespace `ApiToMcp\`); this repository's application only maps
+the variables above to its configuration. The bundle needs FrameworkBundle, SecurityBundle, ApiPlatformBundle and McpBundle, and serves the
+`default` MCP server:
+
+```yaml
+# config/packages/api_to_mcp.yaml (every key but upstream.base_url is optional)
+api_to_mcp:
+    upstream:
+        base_url: 'https://api.example.com'
+        accept: ''                      # pin a format, e.g. application/ld+json
+        openapi_document_url: ''
+        tls_verify: true
+    mcp:
+        path: /mcp
+        legacy_discovery_mode: static   # static, dynamic, groups or flat
+        allowed_hosts: []               # besides localhost, 127.0.0.1 and [::1]
+        cors_allow_origins: []
+        instructions: { static: ~, dynamic: ~, groups: ~ }  # defaults in bundle/config/instructions/
+    auth:
+        mode: ''                        # none, static or oauth; empty: static when static_credentials is set
+        static_credentials: {}          # gateway token => upstream Authorization value
+        oauth:
+            issuer: ''
+            resource: ''
+            audiences: []
+            jwt_algorithms: [RS256, ES256]
+            required_claims: {}
+        upstream:
+            mode: ''                    # oauth mode: none or exchange
+            exchange: { client_id: '', client_secret: '', audience: '', resource: '', scope: '', token_endpoint: '', introspection_endpoint: '' }
+```
+
+A list or a map may come from one variable: `allowed_hosts: '%env(csv:MCP_ALLOWED_HOSTS)%'`, `static_credentials: '%env(json:UPSTREAM_CREDENTIALS)%'`.
+The bundle sets the `upstream.client` scoped HTTP client, and the path and instructions of the `default` MCP server. The application imports
+the routes of the OAuth metadata (`@ApiToMcpBundle/config/routes.php`) and declares the firewall of the oauth mode: copy
+[`config/packages/security.yaml`](config/packages/security.yaml).
 
 ## Status and limits
 
@@ -149,11 +189,17 @@ PHP 8.4 or later and Composer; Node for the evaluation harness.
 composer install
 vendor/bin/php-cs-fixer fix                          # coding standard
 bin/console cache:warmup --env=test                  # the container PHPStan reads
-vendor/bin/phpstan analyse                           # level 6, src/ and tests/
-vendor/bin/phpunit tests/Mcp/QueryStringTest.php     # one test file
+vendor/bin/phpstan analyse                           # level 6, bundle/ and the application
+vendor/bin/phpunit bundle/tests/Mcp/QueryStringTest.php  # one test file
+composer reinstall tilia/api-to-mcp-bundle           # after editing bundle/: vendor/ holds a copy of it
 vendor/bin/phpunit --exclude-group live              # everything that needs no API
 node --test "eval/**/*.test.mjs"                     # the evaluation harness's own tests
 ```
+
+The bundle is required through a path repository that copies it into `vendor/` instead of linking it (the Docker image and the static binary
+need real files), so the autoloader reads `vendor/tilia/api-to-mcp-bundle/src`, not `bundle/src`: run `composer reinstall
+tilia/api-to-mcp-bundle` after a change to `bundle/`, or the tests run the previous code. Unit tests of the bundle are in `bundle/tests`, tests
+that boot the application in `tests/`. CI also installs the bundle alone, at its highest and lowest dependencies.
 
 The 12 tests of the group `live` (in `tests/Functional/McpEndpointTest.php`) read and write a running demo API at `https://localhost`: the
 `gateway-eval` branch of `soyuka/demo`, with its fixtures loaded. CI (`.github/workflows/ci.yml`) starts it and runs them on every push,
