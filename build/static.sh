@@ -4,6 +4,8 @@ set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 out=${OUTPUT_DIR:-$root/dist}
 . "$root/build/frankenphp.env"
+: "${FRANKENPHP_VERSION:?set FRANKENPHP_VERSION in build/frankenphp.env}"
+: "${BUILDER_DIGEST:?set BUILDER_DIGEST in build/frankenphp.env}"
 
 case $(uname -m) in
 	x86_64|amd64) arch=amd64 ;;
