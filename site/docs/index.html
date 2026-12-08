@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ovid docs</title>
+<title>api-to-mcp docs</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=B612+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -76,7 +76,7 @@ td:first-child { white-space: nowrap; }
 <div class="wrap">
 
 <header class="top">
-  <a class="home" href="../">Ovid</a>
+  <a class="home" href="../">api-to-mcp</a>
   <span class="anno">Docs · <a href="https://tilia.coop">Tilia.coop</a></span>
 </header>
 
@@ -96,12 +96,12 @@ td:first-child { white-space: nowrap; }
   </nav>
 
   <main>
-    <h1>Ovid docs</h1>
-    <p class="lede">Put Ovid in front of one HTTP API and agents get two MCP tools. There's nothing to declare, the tools read what your API says about itself.</p>
-    <p class="note">Ovid is not released yet: no version is tagged and names may still change.</p>
+    <h1>api-to-mcp docs</h1>
+    <p class="lede">Put api-to-mcp in front of one HTTP API and agents get two MCP tools. There's nothing to declare, the tools read what your API says about itself.</p>
+    <p class="note">api-to-mcp is not released yet: no version is tagged and names may still change.</p>
 
     <h2 id="install">Install</h2>
-    <p>You need Docker with Compose, and an API the container can reach. Clone <a href="https://github.com/coopTilleuls/ovid-mcp">the repository</a>, then:</p>
+    <p>You need Docker with Compose, and an API the container can reach. Clone <a href="https://github.com/coopTilleuls/api-to-mcp">the repository</a>, then:</p>
     <pre><code>UPSTREAM_BASE_URL=https://api.example.com docker compose up -d</code></pre>
     <p>The first start builds the image and installs the dependencies, <code>docker compose logs -f php</code> shows when it's ready.</p>
     <p>The MCP endpoint is <code>https://localhost/mcp</code>, with a certificate your client won't trust. For plain HTTP start with <code>SERVER_NAME=:80</code>, the endpoint is then <code>http://localhost/mcp</code>. <code>HTTP_PORT</code>, <code>HTTPS_PORT</code> and <code>HTTP3_PORT</code> change the published ports.</p>
@@ -116,31 +116,31 @@ td:first-child { white-space: nowrap; }
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1"}}}}'</code></pre>
 
     <h2 id="formats">Your API's format</h2>
-    <p>Ovid asks your API for every format it reads, and the <code>Content-Type</code> of the answer decides. Set <code>UPSTREAM_ACCEPT</code> to force one.</p>
+    <p>api-to-mcp asks your API for every format it reads, and the <code>Content-Type</code> of the answer decides. Set <code>UPSTREAM_ACCEPT</code> to force one.</p>
     <div class="table"><table>
       <thead><tr><th>Format</th><th>What the agent sees on a resource</th></tr></thead>
       <tbody>
         <tr><td class="ok">Hydra</td><td>The operations of the resource and its actions (schema.org <code>potentialAction</code>). An action that can't run now is listed with the API's reason.</td></tr>
         <tr><td class="ok">HAL-FORMS</td><td>Links, and one action per template. A missing template is an action the resource doesn't offer, the format can't say why.</td></tr>
-        <tr><td class="ok">HAL</td><td>Links. HAL has no methods, so Ovid asks <code>OPTIONS</code> what each link allows.</td></tr>
+        <tr><td class="ok">HAL</td><td>Links. HAL has no methods, so api-to-mcp asks <code>OPTIONS</code> what each link allows.</td></tr>
         <tr><td>OpenAPI</td><td>Every operation of the matching path, always. The agent finds out an operation is refused by calling it.</td></tr>
         <tr><td>JSON:API</td><td>Links. Operations come from an OpenAPI document, without one the agent can only read.</td></tr>
       </tbody>
     </table></div>
 
     <h2 id="openapi">Your own OpenAPI document</h2>
-    <p>With a plain JSON or JSON:API answer, Ovid needs an OpenAPI document to know the operations. It looks for it in this order:</p>
+    <p>With a plain JSON or JSON:API answer, api-to-mcp needs an OpenAPI document to know the operations. It looks for it in this order:</p>
     <ul>
       <li>a <code>Link</code> header with <code>rel="service-desc"</code> on the API's answer (<a href="https://www.rfc-editor.org/rfc/rfc8631">RFC 8631</a>),</li>
       <li>the <code>OPENAPI_DOCUMENT_URL</code> variable.</li>
     </ul>
     <p>If your API can send the header, that's the best option:</p>
     <pre><code>Link: &lt;https://api.example.com/openapi.json&gt;; rel="service-desc"</code></pre>
-    <p>If it can't, give the URL when you start Ovid:</p>
+    <p>If it can't, give the URL when you start api-to-mcp:</p>
     <pre><code>UPSTREAM_BASE_URL=https://api.example.com \
 OPENAPI_DOCUMENT_URL=https://api.example.com/docs/openapi.yaml \
 docker compose up -d</code></pre>
-    <p>The document must be OpenAPI 3, in JSON or YAML, and served by the same origin as <code>UPSTREAM_BASE_URL</code>: Ovid refuses to call any other host. It's fetched with the caller's credentials and cached for 5 minutes.</p>
+    <p>The document must be OpenAPI 3, in JSON or YAML, and served by the same origin as <code>UPSTREAM_BASE_URL</code>: api-to-mcp refuses to call any other host. It's fetched with the caller's credentials and cached for 5 minutes.</p>
 
     <h2 id="tools">The two tools</h2>
     <pre><code>read_api_resource(uri)
@@ -167,11 +167,11 @@ invoke_api_operation(uri, method | action, payload)</code></pre>
 
     <h2 id="auth">Authentication</h2>
     <h3>OAuth 2.1</h3>
-    <p>With <code>GATEWAY_AUTH=oauth</code> the endpoint checks the agent's token (a JWT from your identity provider). Ovid doesn't send that token to your API. With <code>UPSTREAM_AUTH=exchange</code> it trades it for a new token made for your API (<a href="https://www.rfc-editor.org/rfc/rfc8693">RFC 8693</a>), so your API sees the real user.</p>
+    <p>With <code>GATEWAY_AUTH=oauth</code> the endpoint checks the agent's token (a JWT from your identity provider). api-to-mcp doesn't send that token to your API. With <code>UPSTREAM_AUTH=exchange</code> it trades it for a new token made for your API (<a href="https://www.rfc-editor.org/rfc/rfc8693">RFC 8693</a>), so your API sees the real user.</p>
     <div class="table"><table>
       <thead><tr><th>Variable</th><th>Meaning</th></tr></thead>
       <tbody>
-        <tr><td><code>OAUTH_ISSUER</code></td><td>Issuer URL, exactly as in the <code>iss</code> of the tokens. Ovid must reach it under that URL.</td></tr>
+        <tr><td><code>OAUTH_ISSUER</code></td><td>Issuer URL, exactly as in the <code>iss</code> of the tokens. api-to-mcp must reach it under that URL.</td></tr>
         <tr><td><code>OAUTH_RESOURCE</code></td><td>URL of the MCP endpoint as clients reach it.</td></tr>
         <tr><td><code>OAUTH_AUDIENCE</code></td><td>Accepted <code>aud</code> values, defaults to <code>OAUTH_RESOURCE</code>. With Keycloak, the gateway's client id.</td></tr>
         <tr><td><code>UPSTREAM_AUTH</code></td><td><code>exchange</code>, or <code>none</code> to send no credential to your API.</td></tr>
@@ -197,7 +197,7 @@ invoke_api_operation(uri, method | action, payload)</code></pre>
         <tr><td><code>MCP_LEGACY_DISCOVERY_MODE</code></td><td><code>static</code></td><td>What clients older than MCP 2026-07-28 get. Keep <code>static</code>, the other modes are older designs.</td></tr>
       </tbody>
     </table></div>
-    <p>A wrong combination of authentication settings stops Ovid at boot, and so does a variable under its old name (<code>HYDRA_API_BASE_URL</code>).</p>
+    <p>A wrong combination of authentication settings stops api-to-mcp at boot, and so does a variable under its old name (<code>HYDRA_API_BASE_URL</code>).</p>
 
     <h2 id="limits">Limits</h2>
     <ul>
