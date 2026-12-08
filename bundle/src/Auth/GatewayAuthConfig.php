@@ -6,7 +6,6 @@ namespace ApiToMcp\Auth;
 
 use ApiToMcp\Security\AsymmetricSignatureAlgorithms;
 use ApiToMcp\Security\ProtectedResource;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final readonly class GatewayAuthConfig
 {
@@ -29,37 +28,22 @@ final readonly class GatewayAuthConfig
      * @param array<string, mixed>  $requiredClaims    claim name => the value an accepted token must carry
      */
     public function __construct(
-        #[Autowire(env: 'GATEWAY_AUTH')]
         string $mode,
         #[\SensitiveParameter]
-        #[Autowire(env: 'json:UPSTREAM_CREDENTIALS')]
         array $staticCredentials,
-        #[Autowire(env: 'OAUTH_ISSUER')]
         string $issuer,
-        #[Autowire(env: 'OAUTH_RESOURCE')]
         string $resource,
-        #[Autowire(env: 'csv:OAUTH_AUDIENCE')]
         array $audiences,
-        #[Autowire(env: 'csv:OAUTH_JWT_ALGORITHMS')]
         array $algorithms,
-        #[Autowire(env: 'json:OAUTH_REQUIRED_CLAIMS')]
         array $requiredClaims,
-        #[Autowire(env: 'UPSTREAM_AUTH')]
         string $upstreamAuth = '',
-        #[Autowire(env: 'OAUTH_CLIENT_ID')]
         string $clientId = '',
         #[\SensitiveParameter]
-        #[Autowire(env: 'OAUTH_CLIENT_SECRET')]
         string $clientSecret = '',
-        #[Autowire(env: 'UPSTREAM_AUDIENCE')]
         string $upstreamAudience = '',
-        #[Autowire(env: 'UPSTREAM_RESOURCE')]
         string $upstreamResource = '',
-        #[Autowire(env: 'UPSTREAM_SCOPE')]
         string $upstreamScope = '',
-        #[Autowire(env: 'OAUTH_TOKEN_ENDPOINT')]
         string $tokenEndpoint = '',
-        #[Autowire(env: 'OAUTH_INTROSPECTION_ENDPOINT')]
         string $introspectionEndpoint = '',
     ) {
         $mode = trim($mode);

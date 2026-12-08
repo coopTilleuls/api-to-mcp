@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace ApiToMcp\Http;
 
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 final readonly class UpstreamCredentials implements UpstreamAuthorization
@@ -13,7 +12,6 @@ final readonly class UpstreamCredentials implements UpstreamAuthorization
      * @param array<string, string> $credentials gateway bearer token => upstream Authorization header value
      */
     public function __construct(
-        #[Autowire(env: 'json:UPSTREAM_CREDENTIALS')]
         private array $credentials,
         private RequestStack $requestStack,
     ) {

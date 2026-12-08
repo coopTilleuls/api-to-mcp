@@ -35,9 +35,9 @@ final readonly class TokenExchangeUpstreamAuthorization implements UpstreamAutho
     public function __construct(
         private CurrentCaller $caller,
         private GatewayAuthConfig $config,
-        #[AutowireServiceClosure('app.oauth.token_exchange')]
+        #[AutowireServiceClosure('api_to_mcp.oauth.token_exchange')]
         private \Closure $exchange,
-        #[AutowireServiceClosure('app.oauth.token_introspection')]
+        #[AutowireServiceClosure('api_to_mcp.oauth.token_introspection')]
         private \Closure $introspection,
         private RequestStack $requests,
         private LoggerInterface $logger,

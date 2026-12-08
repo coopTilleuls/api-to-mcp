@@ -6,10 +6,9 @@ namespace ApiToMcp\Mcp;
 
 use ApiToMcp\Auth\AuthMode;
 use ApiToMcp\Auth\GatewayAuthConfig;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * The Host headers the MCP transport accepts (DNS rebinding protection): the loopback names, MCP_ALLOWED_HOSTS and, in oauth mode, the host of OAUTH_RESOURCE.
+ * The Host headers the MCP transport accepts (DNS rebinding protection): the loopback names, mcp.allowed_hosts and, in oauth mode, the host of auth.oauth.resource.
  */
 final readonly class AllowedHosts
 {
@@ -18,14 +17,16 @@ final readonly class AllowedHosts
     /** @var list<string> */
     private array $hosts;
 
+    /**
+     * @param list<?string> $allowed
+     */
     public function __construct(
-        #[Autowire(env: 'MCP_ALLOWED_HOSTS')]
-        string $setting,
+        array $allowed,
         GatewayAuthConfig $auth,
     ) {
         $hosts = self::LOOPBACK;
-        foreach (explode(',', $setting) as $entry) {
-            if ('' === $entry = strtolower(trim($entry))) {
+        foreach ($allowed as $entry) {
+            if ('' === $entry = strtolower(trim($entry ?? ''))) {
                 continue;
             }
             if (!preg_match('/^(?:[a-z0-9_]+(?:-+[a-z0-9_]+)*)(?:\.[a-z0-9_]+(?:-+[a-z0-9_]+)*)*$|^\[[0-9a-f:.]+\]$/', $entry)) {

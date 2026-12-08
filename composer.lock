@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "59026616fc44d770ca63f5720aadc55c",
+    "content-hash": "eb48cfdfaeef9940257c762f62029930",
     "packages": [
         {
             "name": "api-platform/core",
@@ -592,57 +592,6 @@
                 "source": "https://github.com/modelcontextprotocol/php-sdk/tree/v0.10.0"
             },
             "time": "2026-11-10T17:11:02+00:00"
-        },
-        {
-            "name": "ml/iri",
-            "version": "1.1.4",
-            "target-dir": "ML/IRI",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/lanthaler/IRI.git",
-                "reference": "cbd44fa913e00ea624241b38cefaa99da8d71341"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/lanthaler/IRI/zipball/cbd44fa913e00ea624241b38cefaa99da8d71341",
-                "reference": "cbd44fa913e00ea624241b38cefaa99da8d71341",
-                "shasum": ""
-            },
-            "require": {
-                "lib-pcre": ">=4.0",
-                "php": ">=5.3.0"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-0": {
-                    "ML\\IRI": ""
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Markus Lanthaler",
-                    "email": "mail@markus-lanthaler.com",
-                    "homepage": "http://www.markus-lanthaler.com",
-                    "role": "Developer"
-                }
-            ],
-            "description": "IRI handling for PHP",
-            "homepage": "http://www.markus-lanthaler.com",
-            "keywords": [
-                "URN",
-                "iri",
-                "uri",
-                "url"
-            ],
-            "support": {
-                "issues": "https://github.com/lanthaler/IRI/issues",
-                "source": "https://github.com/lanthaler/IRI/tree/master"
-            },
-            "time": "2014-01-21T13:43:39+00:00"
         },
         {
             "name": "nyholm/psr7",
@@ -1949,35 +1898,97 @@
             "time": "2026-12-05T22:21:51+00:00"
         },
         {
-            "name": "sweetrdf/json-ld",
-            "version": "1.3.0",
+            "name": "sweetrdf/iri",
+            "version": "1.2.1",
             "source": {
                 "type": "git",
-                "url": "https://github.com/sweetrdf/json-ld.git",
-                "reference": "14785df8821f4ec4c6025bf587a161383878e9f7"
+                "url": "https://github.com/sweetrdf/IRI.git",
+                "reference": "31246f99f7cf0f9b38f0f83ada28e1d019054bb8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sweetrdf/json-ld/zipball/14785df8821f4ec4c6025bf587a161383878e9f7",
-                "reference": "14785df8821f4ec4c6025bf587a161383878e9f7",
+                "url": "https://api.github.com/repos/sweetrdf/IRI/zipball/31246f99f7cf0f9b38f0f83ada28e1d019054bb8",
+                "reference": "31246f99f7cf0f9b38f0f83ada28e1d019054bb8",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.1.0"
+            },
+            "replace": {
+                "ml/iri": "1.1.*"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^10|^11"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "ML\\IRI\\": "src/",
+                    "ML\\IRI\\Tests\\": "tests/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Markus Lanthaler",
+                    "email": "mail@markus-lanthaler.com",
+                    "homepage": "http://www.markus-lanthaler.com",
+                    "role": "Developer"
+                },
+                {
+                    "name": "Konrad Abicht",
+                    "email": "hi@inspirito.de",
+                    "homepage": "http://inspirito.de/",
+                    "role": "Maintainer, Developer"
+                }
+            ],
+            "description": "IRI handling for PHP",
+            "homepage": "http://www.markus-lanthaler.com",
+            "keywords": [
+                "URN",
+                "iri",
+                "uri",
+                "url"
+            ],
+            "support": {
+                "source": "https://github.com/sweetrdf/IRI/tree/1.2.1"
+            },
+            "time": "2026-03-19T13:47:04+00:00"
+        },
+        {
+            "name": "sweetrdf/json-ld",
+            "version": "1.4.3",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/sweetrdf/json-ld.git",
+                "reference": "b030f706af4c0266026da71d7ec52d439e024faa"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/sweetrdf/json-ld/zipball/b030f706af4c0266026da71d7ec52d439e024faa",
+                "reference": "b030f706af4c0266026da71d7ec52d439e024faa",
                 "shasum": ""
             },
             "require": {
                 "ext-json": "*",
-                "ml/iri": "^1.1.1",
-                "php": ">=8.1.0"
+                "ext-mbstring": "*",
+                "php": ">=8.1.0",
+                "sweetrdf/iri": "^1"
             },
             "replace": {
                 "ml/json-ld": "1.2.*"
             },
             "require-dev": {
-                "phpunit/phpunit": "^10||^11",
+                "phpunit/phpunit": "^10|^11",
                 "symfony/process": "^6|^7|^8"
             },
             "type": "library",
             "autoload": {
                 "psr-4": {
-                    "ML\\JsonLD\\": ""
+                    "ML\\JsonLD\\": "src/"
                 }
             },
             "notification-url": "https://packagist.org/downloads/",
@@ -2006,9 +2017,9 @@
             ],
             "support": {
                 "issues": "https://github.com/sweetrdf/json-ld/issues",
-                "source": "https://github.com/sweetrdf/json-ld/tree/1.3.0"
+                "source": "https://github.com/sweetrdf/json-ld/tree/1.4.3"
             },
-            "time": "2025-12-29T11:00:01+00:00"
+            "time": "2026-05-07T15:35:18+00:00"
         },
         {
             "name": "symfony/asset",
@@ -6361,6 +6372,76 @@
             "time": "2026-11-16T12:51:10+00:00"
         },
         {
+            "name": "tilia/api-to-mcp-bundle",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "bundle"
+            },
+            "require": {
+                "api-platform/mcp": "^5.0",
+                "api-platform/metadata": "^5.0",
+                "api-platform/state": "^5.0",
+                "api-platform/symfony": "^5.0",
+                "mcp/sdk": "^0.10",
+                "php": ">=8.4",
+                "psr/cache": "^2.0 || ^3.0",
+                "psr/clock": "^1.0",
+                "psr/log": "^2.0 || ^3.0",
+                "sweetrdf/json-ld": "^1.3",
+                "symfony/cache": "^7.4 || ^8.0",
+                "symfony/cache-contracts": "^3.0",
+                "symfony/clock": "^7.4 || ^8.0",
+                "symfony/config": "^7.4 || ^8.0",
+                "symfony/dependency-injection": "^7.4 || ^8.0",
+                "symfony/event-dispatcher": "^7.4 || ^8.0",
+                "symfony/framework-bundle": "^7.4 || ^8.0",
+                "symfony/http-client": "^7.4 || ^8.0",
+                "symfony/http-client-contracts": "^3.0",
+                "symfony/http-foundation": "^7.4 || ^8.0",
+                "symfony/http-kernel": "^7.4 || ^8.0",
+                "symfony/mcp-bundle": "^0.15 || ^1.0 || dev-main",
+                "symfony/routing": "^7.4 || ^8.0",
+                "symfony/security-bundle": "^7.4 || ^8.0",
+                "symfony/service-contracts": "^3.0",
+                "symfony/uid": "^7.4 || ^8.0",
+                "symfony/yaml": "^7.4 || ^8.0",
+                "web-token/jwt-library": "^4.3"
+            },
+            "require-dev": {
+                "api-platform/core": "5.0.x-dev",
+                "nyholm/psr7": "^1.8.2",
+                "phpunit/phpunit": "^13.0.5"
+            },
+            "type": "symfony-bundle",
+            "autoload": {
+                "psr-4": {
+                    "ApiToMcp\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "ApiToMcp\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Symfony bundle projecting one HTTP API's self-description (Hydra, HAL-FORMS, HAL, OpenAPI, JSON:API) into MCP tools.",
+            "keywords": [
+                "api-platform",
+                "hal",
+                "hydra",
+                "json-api",
+                "mcp",
+                "openapi"
+            ],
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
+        },
+        {
             "name": "twig/twig",
             "version": "v3.31.1",
             "source": {
@@ -10249,7 +10330,8 @@
     "minimum-stability": "dev",
     "stability-flags": {
         "api-platform/core": 20,
-        "symfony/mcp-bundle": 20
+        "symfony/mcp-bundle": 20,
+        "tilia/api-to-mcp-bundle": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,

@@ -5,13 +5,6 @@ framework:
     # Note that the session will be started ONLY if you read or write from it.
     session: true
 
-    http_client:
-        scoped_clients:
-            upstream.client:
-                base_uri: '%env(UPSTREAM_BASE_URL)%'
-                verify_peer: '%env(bool:UPSTREAM_TLS_VERIFY)%'
-                verify_host: '%env(bool:UPSTREAM_TLS_VERIFY)%'
-
 when@test:
     framework:
         test: true

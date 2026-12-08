@@ -18,7 +18,7 @@ final readonly class OAuthTokenHandlerFactory
 {
     public function __construct(
         private GatewayAuthConfig $config,
-        #[Autowire(service: 'oauth.identity_provider.client')]
+        #[Autowire(service: 'api_to_mcp.identity_provider.client')]
         private HttpClientInterface $identityProviderClient,
         private CacheInterface $cache,
         private LoggerInterface $logger,

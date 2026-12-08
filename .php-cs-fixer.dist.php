@@ -9,6 +9,7 @@ $finder = new Finder()
     ->in([
         __DIR__ . '/bundle/src',
         __DIR__ . '/bundle/tests',
+        __DIR__ . '/bundle/config',
         __DIR__ . '/src',
         __DIR__ . '/tests',
         __DIR__ . '/config',

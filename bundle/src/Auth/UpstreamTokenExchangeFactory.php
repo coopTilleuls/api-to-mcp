@@ -21,9 +21,9 @@ final readonly class UpstreamTokenExchangeFactory
 
     public function __construct(
         private GatewayAuthConfig $config,
-        #[Autowire(service: 'oauth.identity_provider.client')]
+        #[Autowire(service: 'api_to_mcp.identity_provider.client')]
         private HttpClientInterface $identityProviderClient,
-        #[Autowire(service: 'cache.upstream_tokens')]
+        #[Autowire(service: 'api_to_mcp.cache.upstream_tokens')]
         private CacheItemPoolInterface $tokens,
         private CacheInterface $cache,
         private ClockInterface $clock,

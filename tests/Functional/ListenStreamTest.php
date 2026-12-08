@@ -105,7 +105,7 @@ final class ListenStreamTest extends WebTestCase
         $this->browser = self::createClient();
         $this->browser->disableReboot();
         self::getContainer()->get('cache.app')->clear();
-        self::getContainer()->set('oauth.identity_provider.client', new MockHttpClient(static fn (string $method, string $url): JsonMockResponse => match ($url) {
+        self::getContainer()->set('api_to_mcp.identity_provider.client', new MockHttpClient(static fn (string $method, string $url): JsonMockResponse => match ($url) {
             self::ISSUER . '/.well-known/openid-configuration' => new JsonMockResponse(['issuer' => self::ISSUER, 'jwks_uri' => self::ISSUER . '/certs']),
             self::ISSUER . '/certs' => new JsonMockResponse(['keys' => [$key->toPublic()->jsonSerialize()]]),
             default => new JsonMockResponse([], ['http_code' => 404]),

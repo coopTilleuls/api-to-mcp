@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace ApiToMcp\Http;
 
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Which origins a browser may call the MCP endpoint from (MCP_CORS_ALLOW_ORIGIN): none by default, a list of exact origins, or any.
+ * Which origins a browser may call the MCP endpoint from (mcp.cors_allow_origins): none by default, a list of exact origins, or any.
  */
 final readonly class CorsPolicy
 {
@@ -17,13 +16,14 @@ final readonly class CorsPolicy
     /** @var list<string> */
     private array $origins;
 
+    /**
+     * @param list<?string> $allowOrigins
+     */
     public function __construct(
-        #[Autowire(env: 'MCP_CORS_ALLOW_ORIGIN')]
-        string $allowOrigin,
-        #[Autowire(param: 'app.mcp.path')]
+        array $allowOrigins,
         private string $path,
     ) {
-        $origins = array_values(array_filter(array_map(trim(...), explode(',', $allowOrigin)), static fn (string $origin): bool => '' !== $origin));
+        $origins = array_values(array_filter(array_map(static fn (?string $origin): string => trim($origin ?? ''), $allowOrigins), static fn (string $origin): bool => '' !== $origin));
         $this->origins = \in_array(self::ANY, $origins, true) ? [self::ANY] : $origins;
     }
 

@@ -7,7 +7,6 @@ namespace ApiToMcp\Mcp;
 use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Result\InitializeResult;
 use Mcp\Server\Event\ResponseEvent;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 /**
@@ -19,9 +18,7 @@ final readonly class DynamicModeInstructions
 {
     public function __construct(
         private DiscoveryModeResolver $modeResolver,
-        #[Autowire(param: 'app.mcp.dynamic_instructions')]
         private string $instructions,
-        #[Autowire(param: 'app.mcp.groups_instructions')]
         private string $groupsInstructions,
     ) {
     }

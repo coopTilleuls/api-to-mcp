@@ -15,7 +15,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
- * OpenAPI documents, found through the response's RFC 8631 service-desc link or OPENAPI_DOCUMENT_URL, and
+ * OpenAPI documents, found through the response's RFC 8631 service-desc link or upstream.openapi_document_url, and
  * cached by URL and by the upstream credential of the caller like ApiDocumentation.
  */
 final readonly class OpenApiDocuments
@@ -28,7 +28,6 @@ final readonly class OpenApiDocuments
         private CacheInterface $cache,
         private LoggerInterface $logger,
         private UpstreamAuthorization $credentials,
-        #[Autowire(env: 'OPENAPI_DOCUMENT_URL')]
         private string $configuredUrl = '',
         private int $ttl = 300,
     ) {

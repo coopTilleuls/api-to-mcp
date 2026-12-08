@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Configuration;
 
+use ApiToMcp\ApiToMcpBundle;
 use ApiToMcp\Configuration\UpstreamBaseUrlInvalid;
 use App\Kernel;
 use PHPUnit\Framework\TestCase;
@@ -26,9 +27,18 @@ final class UpstreamBaseUrlAtBootTest extends TestCase
     public function testAnEmptyVariableStopsTheWebBoot(): void
     {
         $kernel = new class('test', true) extends Kernel {
-            protected function checksUpstreamAtBoot(): bool
+            public function registerBundles(): iterable
             {
-                return true;
+                foreach (parent::registerBundles() as $bundle) {
+                    yield $bundle instanceof ApiToMcpBundle ? new class extends ApiToMcpBundle {
+                        protected string $name = 'ApiToMcpBundle';
+
+                        protected function checksUpstreamAtBoot(): bool
+                        {
+                            return true;
+                        }
+                    } : $bundle;
+                }
             }
         };
 

@@ -5,14 +5,14 @@ security:
             pattern: ^/\.well-known/oauth-protected-resource
             security: false
 
-        # The MCP endpoint when GATEWAY_AUTH=oauth (ApiToMcp\Auth\OAuthProtectedEndpoint). No firewall applies in the other modes.
+        # The MCP endpoint in oauth mode (ApiToMcp\Auth\OAuthProtectedEndpoint). No firewall applies in the other modes.
         mcp:
             request_matcher: ApiToMcp\Auth\OAuthProtectedEndpoint
             stateless: true
             entry_point: ApiToMcp\Security\ProtectedResourceChallenge
             access_denied_handler: ApiToMcp\Security\ProtectedResourceChallenge
             access_token:
-                token_handler: app.oauth.token_handler
+                token_handler: api_to_mcp.oauth.token_handler
                 failure_handler: ApiToMcp\Security\ProtectedResourceChallenge
 
     access_control:

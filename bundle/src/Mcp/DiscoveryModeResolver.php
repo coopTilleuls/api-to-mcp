@@ -8,7 +8,6 @@ use ApiToMcp\Mcp\Groups\GroupsExtension;
 use Mcp\Schema\JsonRpc\Request;
 use Mcp\Server\Event\RequestEvent;
 use Mcp\Server\Session\SessionInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 /**
@@ -23,7 +22,6 @@ final class DiscoveryModeResolver
     private DiscoveryMode $current;
 
     public function __construct(
-        #[Autowire(env: 'enum:' . DiscoveryMode::class . ':MCP_LEGACY_DISCOVERY_MODE')]
         private readonly DiscoveryMode $legacyMode = DiscoveryMode::Static,
     ) {
         $this->current = $legacyMode;

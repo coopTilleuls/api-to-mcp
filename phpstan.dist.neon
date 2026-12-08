@@ -1,6 +1,7 @@
 parameters:
     level: 6
     paths:
+        - bundle/config/
         - bundle/src/
         - bundle/tests/
         - src/

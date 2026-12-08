@@ -13,3 +13,6 @@ controllers:
 mcp:
     resource: .
     type: mcp
+
+api_to_mcp:
+    resource: '@ApiToMcpBundle/config/routes.php'

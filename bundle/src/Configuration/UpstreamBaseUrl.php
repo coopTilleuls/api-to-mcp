@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace ApiToMcp\Configuration;
 
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
-
 final readonly class UpstreamBaseUrl
 {
     public function __construct(
-        #[Autowire(env: 'UPSTREAM_BASE_URL')]
         string $url,
     ) {
         if ('' === $url) {
