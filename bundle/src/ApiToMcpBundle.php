@@ -8,6 +8,7 @@ use ApiToMcp\Auth\GatewayAuthConfig;
 use ApiToMcp\Auth\OAuthProtectedEndpoint;
 use ApiToMcp\DependencyInjection\McpServerPass;
 use ApiToMcp\Http\CorsPolicy;
+use ApiToMcp\Http\GatewayTokenListener;
 use ApiToMcp\Http\SameOriginHttpClient;
 use ApiToMcp\Http\UpstreamCredentials;
 use ApiToMcp\JsonLd\Expander;
@@ -234,6 +235,7 @@ class ApiToMcpBundle extends AbstractBundle
             ->arg('$path', $mcp['path'])
         ;
         $services->get(OAuthProtectedEndpoint::class)->arg('$path', $mcp['path']);
+        $services->get(GatewayTokenListener::class)->arg('$path', $mcp['path']);
         $services->get('api_to_mcp.boot_check.allowed_hosts')->arg('$auth', service('api_to_mcp.boot_check.auth_config'));
     }
 

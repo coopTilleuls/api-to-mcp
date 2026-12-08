@@ -13,14 +13,16 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 #[AsEventListener(event: RequestEvent::class, priority: 64)]
 final readonly class GatewayTokenListener
 {
-    public function __construct(private UpstreamCredentials $credentials)
-    {
+    public function __construct(
+        private UpstreamCredentials $credentials,
+        private string $path,
+    ) {
     }
 
     public function __invoke(RequestEvent $event): void
     {
         $request = $event->getRequest();
-        if (!$event->isMainRequest() || '/mcp' !== $request->getPathInfo() || !$this->credentials->enabled() || !$request->headers->has('Authorization')) {
+        if (!$event->isMainRequest() || $this->path !== $request->getPathInfo() || !$this->credentials->enabled() || !$request->headers->has('Authorization')) {
             return;
         }
 
