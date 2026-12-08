@@ -16,10 +16,13 @@ final class QueryString
         foreach ($parameters as $name => $value) {
             $style = $styles[$name] ?? null;
             $part = \is_array($value) && null !== $style ? $style->write((string) $name, $value) : null;
-            $parts[] = $part ?? http_build_query([$name => self::booleansAsJson($value)], encoding_type: \PHP_QUERY_RFC3986);
+            $part ??= http_build_query([$name => self::booleansAsJson($value)], encoding_type: \PHP_QUERY_RFC3986);
+            if ('' !== $part) {
+                $parts[] = $part;
+            }
         }
 
-        return implode('&', array_filter($parts, static fn (string $part): bool => '' !== $part));
+        return implode('&', $parts);
     }
 
     /**
@@ -28,7 +31,12 @@ final class QueryString
     private static function booleansAsJson(mixed $value): mixed
     {
         if (\is_array($value)) {
-            return array_map(self::booleansAsJson(...), $value);
+            $converted = [];
+            foreach ($value as $key => $item) {
+                $converted[$key] = self::booleansAsJson($item);
+            }
+
+            return $converted;
         }
 
         return \is_bool($value) ? ($value ? 'true' : 'false') : $value;
