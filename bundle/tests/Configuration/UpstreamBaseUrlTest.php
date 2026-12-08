@@ -14,7 +14,7 @@ final class UpstreamBaseUrlTest extends TestCase
     public function testEmptyIsRefused(): void
     {
         $this->expectException(UpstreamBaseUrlInvalid::class);
-        $this->expectExceptionMessage('UPSTREAM_BASE_URL is not set: set it to the base URL of the API the gateway serves, e.g. https://api.example.com.');
+        $this->expectExceptionMessage('api_to_mcp.upstream.base_url is not set: set it to the base URL of the API the gateway serves, e.g. https://api.example.com.');
 
         new UpstreamBaseUrl('');
     }
@@ -23,7 +23,7 @@ final class UpstreamBaseUrlTest extends TestCase
     public function testANonAbsoluteHttpUrlIsRefused(string $url): void
     {
         $this->expectException(UpstreamBaseUrlInvalid::class);
-        $this->expectExceptionMessage(\sprintf('UPSTREAM_BASE_URL must be an absolute http or https URL, got "%s".', $url));
+        $this->expectExceptionMessage(\sprintf('api_to_mcp.upstream.base_url must be an absolute http or https URL, got "%s".', $url));
 
         new UpstreamBaseUrl($url);
     }

@@ -53,7 +53,7 @@ final class UpstreamBaseUrlAtBootTest extends TestCase
         };
 
         $this->expectException(UpstreamBaseUrlInvalid::class);
-        $this->expectExceptionMessage('UPSTREAM_BASE_URL is not set');
+        $this->expectExceptionMessage('api_to_mcp.upstream.base_url is not set');
 
         $kernel->boot();
     }

@@ -142,7 +142,7 @@ final readonly class OpenApiFormat implements ResourceFormat
     }
 
     /**
-     * The upstream root answers nothing usable, but OPENAPI_DOCUMENT_URL describes the API.
+     * The upstream root answers nothing usable, but api_to_mcp.upstream.openapi_document_url describes the API.
      */
     private function entryPointDocument(ResponseInterface $response): ?OpenApiDocument
     {

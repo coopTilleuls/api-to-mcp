@@ -53,37 +53,37 @@ final readonly class GatewayAuthConfig
 
         $this->mode = match (true) {
             '' === $mode => $hasTable ? AuthMode::Static : AuthMode::None,
-            default => AuthMode::tryFrom($mode) ?? throw new InvalidAuthConfiguration(\sprintf('GATEWAY_AUTH must be one of none, static, oauth; "%s" given.', $mode)),
+            default => AuthMode::tryFrom($mode) ?? throw new InvalidAuthConfiguration(\sprintf('api_to_mcp.auth.mode must be one of none, static, oauth; "%s" given.', $mode)),
         };
 
         $upstreamAuth = trim($upstreamAuth);
-        $exchange = ['OAUTH_CLIENT_ID' => trim($clientId), 'OAUTH_CLIENT_SECRET' => $clientSecret, 'UPSTREAM_AUDIENCE' => trim($upstreamAudience), 'UPSTREAM_RESOURCE' => trim($upstreamResource), 'UPSTREAM_SCOPE' => trim($upstreamScope), 'OAUTH_TOKEN_ENDPOINT' => trim($tokenEndpoint), 'OAUTH_INTROSPECTION_ENDPOINT' => trim($introspectionEndpoint)];
+        $exchange = ['api_to_mcp.auth.upstream.exchange.client_id' => trim($clientId), 'api_to_mcp.auth.upstream.exchange.client_secret' => $clientSecret, 'api_to_mcp.auth.upstream.exchange.audience' => trim($upstreamAudience), 'api_to_mcp.auth.upstream.exchange.resource' => trim($upstreamResource), 'api_to_mcp.auth.upstream.exchange.scope' => trim($upstreamScope), 'api_to_mcp.auth.upstream.exchange.token_endpoint' => trim($tokenEndpoint), 'api_to_mcp.auth.upstream.exchange.introspection_endpoint' => trim($introspectionEndpoint)];
 
         if (!\in_array($upstreamAuth, ['', UpstreamAuthMode::None->value, UpstreamAuthMode::Exchange->value], true)) {
-            throw new InvalidAuthConfiguration(\sprintf('UPSTREAM_AUTH must be one of none, exchange; "%s" given.', $upstreamAuth));
+            throw new InvalidAuthConfiguration(\sprintf('api_to_mcp.auth.upstream.mode must be one of none, exchange; "%s" given.', $upstreamAuth));
         }
         if (AuthMode::OAuth !== $this->mode && UpstreamAuthMode::Exchange->value === $upstreamAuth) {
-            throw new InvalidAuthConfiguration(\sprintf('UPSTREAM_AUTH=exchange trades the token of an OAuth caller, and the gateway runs in "%s" mode: set GATEWAY_AUTH=oauth, or remove UPSTREAM_AUTH.', $this->mode->value));
+            throw new InvalidAuthConfiguration(\sprintf('api_to_mcp.auth.upstream.mode=exchange trades the token of an OAuth caller, and the gateway runs in "%s" mode: set api_to_mcp.auth.mode=oauth, or remove api_to_mcp.auth.upstream.mode.', $this->mode->value));
         }
         if (UpstreamAuthMode::Exchange->value !== $upstreamAuth && [] !== $unused = array_keys(array_filter($exchange, static fn (string $value): bool => '' !== $value))) {
-            throw new InvalidAuthConfiguration(\sprintf('%s is set but no token exchange is configured and it would not be used: set UPSTREAM_AUTH=exchange (with GATEWAY_AUTH=oauth), or remove it.', implode(', ', $unused)));
+            throw new InvalidAuthConfiguration(\sprintf('%s is set but no token exchange is configured and it would not be used: set api_to_mcp.auth.upstream.mode=exchange (with api_to_mcp.auth.mode=oauth), or remove it.', implode(', ', $unused)));
         }
 
         if (AuthMode::OAuth !== $this->mode) {
             if (AuthMode::Static === $this->mode && '' !== $upstreamAuth) {
-                throw new InvalidAuthConfiguration('UPSTREAM_AUTH=none contradicts the static token table, whose credentials are sent upstream: remove UPSTREAM_AUTH, or empty UPSTREAM_CREDENTIALS.');
+                throw new InvalidAuthConfiguration('api_to_mcp.auth.upstream.mode=none contradicts the static token table, whose credentials are sent upstream: remove api_to_mcp.auth.upstream.mode, or empty api_to_mcp.auth.static_credentials.');
             }
             $this->upstream = AuthMode::Static === $this->mode ? UpstreamAuthMode::Static : UpstreamAuthMode::None;
             $this->exchange = null;
 
             if ('' !== $issuer || '' !== $resource) {
-                throw new InvalidAuthConfiguration(\sprintf('OAUTH_ISSUER or OAUTH_RESOURCE is set but the gateway runs in "%s" mode and would not validate any token: set GATEWAY_AUTH=oauth, or remove them.', $this->mode->value));
+                throw new InvalidAuthConfiguration(\sprintf('api_to_mcp.auth.oauth.issuer or api_to_mcp.auth.oauth.resource is set but the gateway runs in "%s" mode and would not validate any token: set api_to_mcp.auth.mode=oauth, or remove them.', $this->mode->value));
             }
             if (AuthMode::Static === $this->mode && !$hasTable) {
-                throw new InvalidAuthConfiguration('GATEWAY_AUTH=static needs the token table: set UPSTREAM_CREDENTIALS to a JSON map of gateway token => upstream Authorization value.');
+                throw new InvalidAuthConfiguration('api_to_mcp.auth.mode=static needs the token table: set api_to_mcp.auth.static_credentials to a map of gateway token => upstream Authorization value.');
             }
             if (AuthMode::None === $this->mode && $hasTable) {
-                throw new InvalidAuthConfiguration('GATEWAY_AUTH=none ignores the token table: set GATEWAY_AUTH=static (or leave it unset) to use UPSTREAM_CREDENTIALS, or empty UPSTREAM_CREDENTIALS.');
+                throw new InvalidAuthConfiguration('api_to_mcp.auth.mode=none ignores the token table: set api_to_mcp.auth.mode=static (or leave it unset) to use api_to_mcp.auth.static_credentials, or empty api_to_mcp.auth.static_credentials.');
             }
 
             $this->issuer = '';
@@ -94,32 +94,32 @@ final readonly class GatewayAuthConfig
         }
 
         if ($hasTable) {
-            throw new InvalidAuthConfiguration('GATEWAY_AUTH=oauth does not use the static token table: empty UPSTREAM_CREDENTIALS, or set GATEWAY_AUTH=static.');
+            throw new InvalidAuthConfiguration('api_to_mcp.auth.mode=oauth does not use the static token table: empty api_to_mcp.auth.static_credentials, or set api_to_mcp.auth.mode=static.');
         }
         if ('' === $issuer) {
-            throw new InvalidAuthConfiguration('GATEWAY_AUTH=oauth needs the authorization server: set OAUTH_ISSUER to its issuer URL, e.g. https://idp.example.com/realms/demo.');
+            throw new InvalidAuthConfiguration('api_to_mcp.auth.mode=oauth needs the authorization server: set api_to_mcp.auth.oauth.issuer to its issuer URL, e.g. https://idp.example.com/realms/demo.');
         }
         if ('' === $resource) {
-            throw new InvalidAuthConfiguration('GATEWAY_AUTH=oauth needs the canonical URI of the MCP endpoint: set OAUTH_RESOURCE, e.g. https://gateway.example.com/mcp.');
+            throw new InvalidAuthConfiguration('api_to_mcp.auth.mode=oauth needs the canonical URI of the MCP endpoint: set api_to_mcp.auth.oauth.resource, e.g. https://gateway.example.com/mcp.');
         }
 
         $parts = parse_url($issuer);
         if (false === $parts || !isset($parts['host']) || !\in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true) || isset($parts['query']) || isset($parts['fragment'])) {
-            throw new InvalidAuthConfiguration(\sprintf('OAUTH_ISSUER must be an absolute http(s) URL without a query or a fragment; "%s" given.', $issuer));
+            throw new InvalidAuthConfiguration(\sprintf('api_to_mcp.auth.oauth.issuer must be an absolute http(s) URL without a query or a fragment; "%s" given.', $issuer));
         }
 
         try {
             $this->resource = new ProtectedResource($resource);
         } catch (\InvalidArgumentException) {
-            throw new InvalidAuthConfiguration(\sprintf('OAUTH_RESOURCE must be an absolute http(s) URI without a fragment or a query; "%s" given.', $resource));
+            throw new InvalidAuthConfiguration(\sprintf('api_to_mcp.auth.oauth.resource must be an absolute http(s) URI without a fragment or a query; "%s" given.', $resource));
         }
 
         $algorithms = self::clean($algorithms);
         if ([] === $algorithms) {
-            throw new InvalidAuthConfiguration('GATEWAY_AUTH=oauth needs at least one signature algorithm: set OAUTH_JWT_ALGORITHMS, e.g. RS256,ES256.');
+            throw new InvalidAuthConfiguration('api_to_mcp.auth.mode=oauth needs at least one signature algorithm: set api_to_mcp.auth.oauth.jwt_algorithms, e.g. [RS256, ES256].');
         }
         if ([] !== $refused = array_diff($algorithms, AsymmetricSignatureAlgorithms::names())) {
-            throw new InvalidAuthConfiguration(\sprintf('OAUTH_JWT_ALGORITHMS only accepts asymmetric algorithms (%s); "%s" given.', implode(', ', AsymmetricSignatureAlgorithms::names()), implode(', ', $refused)));
+            throw new InvalidAuthConfiguration(\sprintf('api_to_mcp.auth.oauth.jwt_algorithms only accepts asymmetric algorithms (%s); "%s" given.', implode(', ', AsymmetricSignatureAlgorithms::names()), implode(', ', $refused)));
         }
 
         $this->issuer = $issuer;
@@ -128,7 +128,7 @@ final readonly class GatewayAuthConfig
         $this->requiredClaims = $requiredClaims;
 
         if ('' === $upstreamAuth) {
-            throw new InvalidAuthConfiguration('GATEWAY_AUTH=oauth needs UPSTREAM_AUTH to say how the upstream API is called: "none" sends no credential upstream; "exchange" needs OAUTH_CLIENT_ID, OAUTH_CLIENT_SECRET and UPSTREAM_AUDIENCE or UPSTREAM_RESOURCE (RFC 8693 token exchange at OAUTH_ISSUER).');
+            throw new InvalidAuthConfiguration('api_to_mcp.auth.mode=oauth needs api_to_mcp.auth.upstream.mode to say how the upstream API is called: "none" sends no credential upstream; "exchange" needs api_to_mcp.auth.upstream.exchange.client_id, api_to_mcp.auth.upstream.exchange.client_secret and api_to_mcp.auth.upstream.exchange.audience or api_to_mcp.auth.upstream.exchange.resource (RFC 8693 token exchange at api_to_mcp.auth.oauth.issuer).');
         }
         $this->upstream = UpstreamAuthMode::from($upstreamAuth);
         $this->exchange = UpstreamAuthMode::Exchange === $this->upstream ? self::exchangeSettings($exchange, $issuer) : null;
@@ -136,7 +136,7 @@ final readonly class GatewayAuthConfig
 
     public function exchange(): TokenExchangeSettings
     {
-        return $this->exchange ?? throw new \LogicException(\sprintf('There is no token exchange with UPSTREAM_AUTH=%s.', $this->upstream->value));
+        return $this->exchange ?? throw new \LogicException(\sprintf('There is no token exchange with api_to_mcp.auth.upstream.mode=%s.', $this->upstream->value));
     }
 
     /**
@@ -144,21 +144,21 @@ final readonly class GatewayAuthConfig
      */
     private static function exchangeSettings(#[\SensitiveParameter] array $values, string $issuer): TokenExchangeSettings
     {
-        foreach (['OAUTH_CLIENT_ID' => 'the client the gateway is at the authorization server', 'OAUTH_CLIENT_SECRET' => 'the secret of that client'] as $name => $meaning) {
+        foreach (['api_to_mcp.auth.upstream.exchange.client_id' => 'the client the gateway is at the authorization server', 'api_to_mcp.auth.upstream.exchange.client_secret' => 'the secret of that client'] as $name => $meaning) {
             if ('' === $values[$name]) {
-                throw new InvalidAuthConfiguration(\sprintf('UPSTREAM_AUTH=exchange needs %s: set %s.', $meaning, $name));
+                throw new InvalidAuthConfiguration(\sprintf('api_to_mcp.auth.upstream.mode=exchange needs %s: set %s.', $meaning, $name));
             }
         }
-        if ('' === $values['UPSTREAM_AUDIENCE'] && '' === $values['UPSTREAM_RESOURCE']) {
-            throw new InvalidAuthConfiguration('UPSTREAM_AUTH=exchange needs the target of the exchanged token: set UPSTREAM_AUDIENCE (the name the authorization server knows the upstream API by, e.g. its Keycloak client id) or UPSTREAM_RESOURCE (its URI, RFC 8707).');
+        if ('' === $values['api_to_mcp.auth.upstream.exchange.audience'] && '' === $values['api_to_mcp.auth.upstream.exchange.resource']) {
+            throw new InvalidAuthConfiguration('api_to_mcp.auth.upstream.mode=exchange needs the target of the exchanged token: set api_to_mcp.auth.upstream.exchange.audience (the name the authorization server knows the upstream API by, e.g. its Keycloak client id) or api_to_mcp.auth.upstream.exchange.resource (its URI, RFC 8707).');
         }
 
-        $resource = $values['UPSTREAM_RESOURCE'];
+        $resource = $values['api_to_mcp.auth.upstream.exchange.resource'];
         if ('' !== $resource && (!\is_string(parse_url($resource, \PHP_URL_SCHEME)) || str_contains($resource, '#'))) {
-            throw new InvalidAuthConfiguration(\sprintf('UPSTREAM_RESOURCE must be an absolute URI without a fragment; "%s" given.', $resource));
+            throw new InvalidAuthConfiguration(\sprintf('api_to_mcp.auth.upstream.exchange.resource must be an absolute URI without a fragment; "%s" given.', $resource));
         }
 
-        foreach (['OAUTH_TOKEN_ENDPOINT', 'OAUTH_INTROSPECTION_ENDPOINT'] as $name) {
+        foreach (['api_to_mcp.auth.upstream.exchange.token_endpoint', 'api_to_mcp.auth.upstream.exchange.introspection_endpoint'] as $name) {
             if ('' === $endpoint = $values[$name]) {
                 continue;
             }
@@ -167,18 +167,18 @@ final readonly class GatewayAuthConfig
                 throw new InvalidAuthConfiguration(\sprintf('%s must be an absolute http(s) URL without a fragment; "%s" given.', $name, $endpoint));
             }
             if ('https' !== $scheme && str_starts_with(strtolower($issuer), 'https://')) {
-                throw new InvalidAuthConfiguration(\sprintf('%s must use the "https" scheme, as OAUTH_ISSUER does: the client secret and the caller\'s token are sent to it.', $name));
+                throw new InvalidAuthConfiguration(\sprintf('%s must use the "https" scheme, as api_to_mcp.auth.oauth.issuer does: the client secret and the caller\'s token are sent to it.', $name));
             }
         }
 
         return new TokenExchangeSettings(
-            $values['OAUTH_CLIENT_ID'],
-            $values['OAUTH_CLIENT_SECRET'],
-            $values['UPSTREAM_AUDIENCE'] ?: null,
+            $values['api_to_mcp.auth.upstream.exchange.client_id'],
+            $values['api_to_mcp.auth.upstream.exchange.client_secret'],
+            $values['api_to_mcp.auth.upstream.exchange.audience'] ?: null,
             $resource ?: null,
-            implode(' ', preg_split('/\s+/', $values['UPSTREAM_SCOPE'], flags: \PREG_SPLIT_NO_EMPTY) ?: []) ?: null,
-            $values['OAUTH_TOKEN_ENDPOINT'] ?: null,
-            $values['OAUTH_INTROSPECTION_ENDPOINT'] ?: null,
+            implode(' ', preg_split('/\s+/', $values['api_to_mcp.auth.upstream.exchange.scope'], flags: \PREG_SPLIT_NO_EMPTY) ?: []) ?: null,
+            $values['api_to_mcp.auth.upstream.exchange.token_endpoint'] ?: null,
+            $values['api_to_mcp.auth.upstream.exchange.introspection_endpoint'] ?: null,
         );
     }
 

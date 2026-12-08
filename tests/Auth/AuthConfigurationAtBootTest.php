@@ -27,7 +27,7 @@ final class AuthConfigurationAtBootTest extends KernelTestCase
         $_SERVER['GATEWAY_AUTH'] = 'oauth';
 
         $this->expectException(InvalidAuthConfiguration::class);
-        $this->expectExceptionMessage('set OAUTH_ISSUER');
+        $this->expectExceptionMessage('set api_to_mcp.auth.oauth.issuer');
 
         self::bootKernel();
     }
@@ -59,7 +59,7 @@ final class AuthConfigurationAtBootTest extends KernelTestCase
         $_SERVER['OAUTH_RESOURCE'] = 'https://gw.example.com/mcp';
 
         $this->expectException(InvalidAuthConfiguration::class);
-        $this->expectExceptionMessage('GATEWAY_AUTH=oauth needs UPSTREAM_AUTH');
+        $this->expectExceptionMessage('api_to_mcp.auth.mode=oauth needs api_to_mcp.auth.upstream.mode');
 
         self::bootKernel();
     }
@@ -96,7 +96,7 @@ final class AuthConfigurationAtBootTest extends KernelTestCase
         $_SERVER['UPSTREAM_AUDIENCE'] = 'api-platform';
 
         $this->expectException(InvalidAuthConfiguration::class);
-        $this->expectExceptionMessage('set OAUTH_CLIENT_SECRET');
+        $this->expectExceptionMessage('set api_to_mcp.auth.upstream.exchange.client_secret');
 
         self::bootKernel();
     }

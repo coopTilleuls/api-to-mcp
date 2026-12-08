@@ -30,7 +30,7 @@ final readonly class AllowedHosts
                 continue;
             }
             if (!preg_match('/^(?:[a-z0-9_]+(?:-+[a-z0-9_]+)*)(?:\.[a-z0-9_]+(?:-+[a-z0-9_]+)*)*$|^\[[0-9a-f:.]+\]$/', $entry)) {
-                throw new \InvalidArgumentException(\sprintf('MCP_ALLOWED_HOSTS lists host names only, without scheme, port or path (gateway.example.com); "%s" given.', $entry));
+                throw new \InvalidArgumentException(\sprintf('api_to_mcp.mcp.allowed_hosts lists host names only, without scheme, port or path (gateway.example.com); "%s" given.', $entry));
             }
             $hosts[] = $entry;
         }

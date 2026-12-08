@@ -7,7 +7,7 @@ namespace ApiToMcp\Auth;
 use ApiToMcp\Http\UpstreamAuthorization;
 
 /**
- * oauth mode with UPSTREAM_AUTH=none: the upstream is called without any credential, never with the caller's token.
+ * oauth mode with api_to_mcp.auth.upstream.mode=none: the upstream is called without any credential, never with the caller's token.
  */
 final readonly class WithoutUpstreamAuthorization implements UpstreamAuthorization
 {

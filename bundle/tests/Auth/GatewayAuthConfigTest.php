@@ -122,38 +122,38 @@ final class GatewayAuthConfigTest extends TestCase
      */
     public static function inconsistent(): iterable
     {
-        yield 'unknown mode' => [['mode' => 'jwt'], 'GATEWAY_AUTH must be one of none, static, oauth'];
-        yield 'static without a table' => [['mode' => 'static'], 'set UPSTREAM_CREDENTIALS'];
-        yield 'none with a table' => [['mode' => 'none', 'staticCredentials' => self::TABLE], 'set GATEWAY_AUTH=static'];
-        yield 'oauth with a table' => [[...self::OAUTH, 'staticCredentials' => self::TABLE], 'empty UPSTREAM_CREDENTIALS'];
-        yield 'oauth without an issuer' => [[...self::OAUTH, 'issuer' => ''], 'set OAUTH_ISSUER'];
-        yield 'oauth without a resource' => [[...self::OAUTH, 'resource' => ''], 'set OAUTH_RESOURCE'];
-        yield 'relative issuer' => [[...self::OAUTH, 'issuer' => 'idp.example.com'], 'OAUTH_ISSUER must be an absolute http(s) URL without a query or a fragment'];
-        yield 'relative resource' => [[...self::OAUTH, 'resource' => '/mcp'], 'OAUTH_RESOURCE must be an absolute http(s) URI without a fragment or a query'];
-        yield 'resource with a fragment' => [[...self::OAUTH, 'resource' => 'https://gw.example.com/mcp#x'], 'OAUTH_RESOURCE must be an absolute http(s) URI without a fragment or a query'];
-        yield 'no algorithm' => [[...self::OAUTH, 'algorithms' => ['']], 'set OAUTH_JWT_ALGORITHMS'];
-        yield 'unsigned tokens' => [[...self::OAUTH, 'algorithms' => ['RS256', 'none']], 'OAUTH_JWT_ALGORITHMS only accepts asymmetric algorithms'];
-        yield 'shared secret' => [[...self::OAUTH, 'algorithms' => ['HS256']], 'OAUTH_JWT_ALGORITHMS only accepts asymmetric algorithms'];
-        yield 'issuer without the mode' => [['issuer' => 'https://idp.example.com'], 'set GATEWAY_AUTH=oauth'];
-        yield 'oauth without an upstream mode' => [[...self::OAUTH, 'upstreamAuth' => ''], '"none" sends no credential upstream; "exchange" needs OAUTH_CLIENT_ID, OAUTH_CLIENT_SECRET and UPSTREAM_AUDIENCE or UPSTREAM_RESOURCE'];
-        yield 'unknown upstream mode' => [[...self::OAUTH, 'upstreamAuth' => 'passthrough'], 'UPSTREAM_AUTH must be one of none, exchange'];
-        yield 'static upstream mode named' => [['staticCredentials' => self::TABLE, 'upstreamAuth' => 'static'], 'UPSTREAM_AUTH must be one of none, exchange'];
-        yield 'exchange without oauth' => [['upstreamAuth' => 'exchange', 'clientId' => 'mcp-gateway', 'clientSecret' => 's3cr3t-value', 'upstreamAudience' => 'api-platform'], 'set GATEWAY_AUTH=oauth'];
-        yield 'exchange in static mode' => [['staticCredentials' => self::TABLE, 'upstreamAuth' => 'exchange', 'clientSecret' => 's3cr3t-value'], 'set GATEWAY_AUTH=oauth'];
-        yield 'no upstream credential in static mode' => [['staticCredentials' => self::TABLE, 'upstreamAuth' => 'none'], 'remove UPSTREAM_AUTH'];
-        yield 'exchange without a client id' => [[...self::EXCHANGE, 'clientId' => ''], 'set OAUTH_CLIENT_ID'];
-        yield 'exchange without a client secret' => [[...self::EXCHANGE, 'clientSecret' => ''], 'set OAUTH_CLIENT_SECRET'];
-        yield 'exchange without a target' => [[...self::EXCHANGE, 'upstreamAudience' => ''], 'set UPSTREAM_AUDIENCE'];
-        yield 'relative upstream resource' => [[...self::EXCHANGE, 'upstreamResource' => '/api'], 'UPSTREAM_RESOURCE must be an absolute URI without a fragment'];
-        yield 'upstream resource with a fragment' => [[...self::EXCHANGE, 'upstreamResource' => 'https://api.example.com/#books'], 'UPSTREAM_RESOURCE must be an absolute URI without a fragment'];
-        yield 'relative token endpoint' => [[...self::EXCHANGE, 'tokenEndpoint' => '/token'], 'OAUTH_TOKEN_ENDPOINT must be an absolute http(s) URL'];
-        yield 'token endpoint weaker than the issuer' => [[...self::EXCHANGE, 'tokenEndpoint' => 'http://idp.example.com/token'], 'OAUTH_TOKEN_ENDPOINT must use the "https" scheme'];
-        yield 'relative introspection endpoint' => [[...self::EXCHANGE, 'introspectionEndpoint' => '/introspect'], 'OAUTH_INTROSPECTION_ENDPOINT must be an absolute http(s) URL'];
-        yield 'introspection endpoint weaker than the issuer' => [[...self::EXCHANGE, 'introspectionEndpoint' => 'http://idp.example.com/introspect'], 'OAUTH_INTROSPECTION_ENDPOINT must use the "https" scheme'];
-        yield 'introspection endpoint without the exchange' => [[...self::OAUTH, 'introspectionEndpoint' => 'https://idp.example.com/introspect'], 'OAUTH_INTROSPECTION_ENDPOINT is set but no token exchange is configured'];
-        yield 'exchange settings without the exchange' => [[...self::OAUTH, 'clientSecret' => 's3cr3t-value', 'upstreamAudience' => 'api-platform'], 'set UPSTREAM_AUTH=exchange'];
-        yield 'exchange settings without oauth' => [['upstreamAudience' => 'api-platform'], 'set UPSTREAM_AUTH=exchange'];
-        yield 'resource in static mode' => [['mode' => 'static', 'staticCredentials' => self::TABLE, 'resource' => 'https://gw.example.com/mcp'], 'set GATEWAY_AUTH=oauth'];
+        yield 'unknown mode' => [['mode' => 'jwt'], 'api_to_mcp.auth.mode must be one of none, static, oauth'];
+        yield 'static without a table' => [['mode' => 'static'], 'set api_to_mcp.auth.static_credentials'];
+        yield 'none with a table' => [['mode' => 'none', 'staticCredentials' => self::TABLE], 'set api_to_mcp.auth.mode=static'];
+        yield 'oauth with a table' => [[...self::OAUTH, 'staticCredentials' => self::TABLE], 'empty api_to_mcp.auth.static_credentials'];
+        yield 'oauth without an issuer' => [[...self::OAUTH, 'issuer' => ''], 'set api_to_mcp.auth.oauth.issuer'];
+        yield 'oauth without a resource' => [[...self::OAUTH, 'resource' => ''], 'set api_to_mcp.auth.oauth.resource'];
+        yield 'relative issuer' => [[...self::OAUTH, 'issuer' => 'idp.example.com'], 'api_to_mcp.auth.oauth.issuer must be an absolute http(s) URL without a query or a fragment'];
+        yield 'relative resource' => [[...self::OAUTH, 'resource' => '/mcp'], 'api_to_mcp.auth.oauth.resource must be an absolute http(s) URI without a fragment or a query'];
+        yield 'resource with a fragment' => [[...self::OAUTH, 'resource' => 'https://gw.example.com/mcp#x'], 'api_to_mcp.auth.oauth.resource must be an absolute http(s) URI without a fragment or a query'];
+        yield 'no algorithm' => [[...self::OAUTH, 'algorithms' => ['']], 'set api_to_mcp.auth.oauth.jwt_algorithms'];
+        yield 'unsigned tokens' => [[...self::OAUTH, 'algorithms' => ['RS256', 'none']], 'api_to_mcp.auth.oauth.jwt_algorithms only accepts asymmetric algorithms'];
+        yield 'shared secret' => [[...self::OAUTH, 'algorithms' => ['HS256']], 'api_to_mcp.auth.oauth.jwt_algorithms only accepts asymmetric algorithms'];
+        yield 'issuer without the mode' => [['issuer' => 'https://idp.example.com'], 'set api_to_mcp.auth.mode=oauth'];
+        yield 'oauth without an upstream mode' => [[...self::OAUTH, 'upstreamAuth' => ''], '"none" sends no credential upstream; "exchange" needs api_to_mcp.auth.upstream.exchange.client_id, api_to_mcp.auth.upstream.exchange.client_secret and api_to_mcp.auth.upstream.exchange.audience or api_to_mcp.auth.upstream.exchange.resource'];
+        yield 'unknown upstream mode' => [[...self::OAUTH, 'upstreamAuth' => 'passthrough'], 'api_to_mcp.auth.upstream.mode must be one of none, exchange'];
+        yield 'static upstream mode named' => [['staticCredentials' => self::TABLE, 'upstreamAuth' => 'static'], 'api_to_mcp.auth.upstream.mode must be one of none, exchange'];
+        yield 'exchange without oauth' => [['upstreamAuth' => 'exchange', 'clientId' => 'mcp-gateway', 'clientSecret' => 's3cr3t-value', 'upstreamAudience' => 'api-platform'], 'set api_to_mcp.auth.mode=oauth'];
+        yield 'exchange in static mode' => [['staticCredentials' => self::TABLE, 'upstreamAuth' => 'exchange', 'clientSecret' => 's3cr3t-value'], 'set api_to_mcp.auth.mode=oauth'];
+        yield 'no upstream credential in static mode' => [['staticCredentials' => self::TABLE, 'upstreamAuth' => 'none'], 'remove api_to_mcp.auth.upstream.mode'];
+        yield 'exchange without a client id' => [[...self::EXCHANGE, 'clientId' => ''], 'set api_to_mcp.auth.upstream.exchange.client_id'];
+        yield 'exchange without a client secret' => [[...self::EXCHANGE, 'clientSecret' => ''], 'set api_to_mcp.auth.upstream.exchange.client_secret'];
+        yield 'exchange without a target' => [[...self::EXCHANGE, 'upstreamAudience' => ''], 'set api_to_mcp.auth.upstream.exchange.audience'];
+        yield 'relative upstream resource' => [[...self::EXCHANGE, 'upstreamResource' => '/api'], 'api_to_mcp.auth.upstream.exchange.resource must be an absolute URI without a fragment'];
+        yield 'upstream resource with a fragment' => [[...self::EXCHANGE, 'upstreamResource' => 'https://api.example.com/#books'], 'api_to_mcp.auth.upstream.exchange.resource must be an absolute URI without a fragment'];
+        yield 'relative token endpoint' => [[...self::EXCHANGE, 'tokenEndpoint' => '/token'], 'api_to_mcp.auth.upstream.exchange.token_endpoint must be an absolute http(s) URL'];
+        yield 'token endpoint weaker than the issuer' => [[...self::EXCHANGE, 'tokenEndpoint' => 'http://idp.example.com/token'], 'api_to_mcp.auth.upstream.exchange.token_endpoint must use the "https" scheme'];
+        yield 'relative introspection endpoint' => [[...self::EXCHANGE, 'introspectionEndpoint' => '/introspect'], 'api_to_mcp.auth.upstream.exchange.introspection_endpoint must be an absolute http(s) URL'];
+        yield 'introspection endpoint weaker than the issuer' => [[...self::EXCHANGE, 'introspectionEndpoint' => 'http://idp.example.com/introspect'], 'api_to_mcp.auth.upstream.exchange.introspection_endpoint must use the "https" scheme'];
+        yield 'introspection endpoint without the exchange' => [[...self::OAUTH, 'introspectionEndpoint' => 'https://idp.example.com/introspect'], 'api_to_mcp.auth.upstream.exchange.introspection_endpoint is set but no token exchange is configured'];
+        yield 'exchange settings without the exchange' => [[...self::OAUTH, 'clientSecret' => 's3cr3t-value', 'upstreamAudience' => 'api-platform'], 'set api_to_mcp.auth.upstream.mode=exchange'];
+        yield 'exchange settings without oauth' => [['upstreamAudience' => 'api-platform'], 'set api_to_mcp.auth.upstream.mode=exchange'];
+        yield 'resource in static mode' => [['mode' => 'static', 'staticCredentials' => self::TABLE, 'resource' => 'https://gw.example.com/mcp'], 'set api_to_mcp.auth.mode=oauth'];
     }
 
     /**

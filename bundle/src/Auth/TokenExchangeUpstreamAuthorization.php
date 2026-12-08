@@ -17,7 +17,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
- * oauth mode with UPSTREAM_AUTH=exchange: the upstream is called with a token the authorization server issued for it in exchange
+ * oauth mode with api_to_mcp.auth.upstream.mode=exchange: the upstream is called with a token the authorization server issued for it in exchange
  * for the caller's (RFC 8693), on the first upstream request of an MCP request. The caller's token only ever goes to the token endpoint,
  * and to the introspection endpoint (RFC 7662) of the same server when the exchange is refused without saying whether the token is at fault.
  */
