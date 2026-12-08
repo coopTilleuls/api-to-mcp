@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App;
 
-use App\Http\CorsPolicy;
-use App\Mcp\AllowedHosts;
-use App\Mcp\Groups\GroupsExtension;
+use ApiToMcp\Http\CorsPolicy;
+use ApiToMcp\Mcp\AllowedHosts;
+use ApiToMcp\Mcp\Groups\GroupsExtension;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Container;

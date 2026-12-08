@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Configuration;
 
-use App\Configuration\UpstreamBaseUrlInvalid;
+use ApiToMcp\Configuration\UpstreamBaseUrlInvalid;
 use App\Kernel;
 use PHPUnit\Framework\TestCase;
 

@@ -40,12 +40,14 @@
     },
     "autoload": {
         "psr-4": {
-            "App\\": "src/"
+            "App\\": "src/",
+            "ApiToMcp\\": "bundle/src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "App\\Tests\\": "tests/"
+            "App\\Tests\\": "tests/",
+            "ApiToMcp\\Tests\\": "bundle/tests/"
         }
     },
     "replace": {

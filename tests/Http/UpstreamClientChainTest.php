@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Http;
 
-use App\Http\CallerCredentialHttpClient;
-use App\Http\SameOriginHttpClient;
+use ApiToMcp\Http\CallerCredentialHttpClient;
+use ApiToMcp\Http\SameOriginHttpClient;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;

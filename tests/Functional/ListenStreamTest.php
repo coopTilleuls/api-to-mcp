@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
-use App\Tests\Security\TokenMint;
+use ApiToMcp\Tests\Security\TokenMint;
 use Jose\Component\Core\JWK;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

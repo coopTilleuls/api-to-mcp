@@ -73,12 +73,15 @@ services:
     # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
+
+    ApiToMcp\:
+        resource: '../bundle/src/'
         exclude:
-            - '../src/Mcp/RestoringRegistryDecorator.php'
+            - '../bundle/src/Mcp/RestoringRegistryDecorator.php'
 
     # Decorate the MCP registry to lazily restore dynamic tools from persistent storage.
     # This must decorate mcp.server.default.registry (before the TraceableRegistry in debug mode).
-    App\Mcp\RestoringRegistryDecorator:
+    ApiToMcp\Mcp\RestoringRegistryDecorator:
         decorates: 'mcp.server.default.registry'
         decoration_priority: 10
         arguments:
@@ -86,10 +89,10 @@ services:
 
     Mcp\Server\Capability\RegistryInterface: '@mcp.server.default.registry'
 
-    App\Auth\GatewayAuthConfig:
+    ApiToMcp\Auth\GatewayAuthConfig:
         public: true
 
-    App\Http\UpstreamAuthorization: '@App\Auth\ModeUpstreamAuthorization'
+    ApiToMcp\Http\UpstreamAuthorization: '@ApiToMcp\Auth\ModeUpstreamAuthorization'
 
     # Discovery document and keys of the authorization server, and its token and introspection endpoints for the exchange. Never upstream.client: the identity provider may share the upstream's
     # origin and must not receive its credentials. Bounded, so a slow identity provider costs a 401 and not a stuck worker.
@@ -98,12 +101,12 @@ services:
         factory: ['@http_client', 'withOptions']
         arguments: [{ timeout: 5, max_duration: 10, max_redirects: 0, verify_peer: true, verify_host: true }]
 
-    App\Security\ProtectedResource:
-        factory: ['@App\Auth\GatewayAuthConfig', 'resource']
+    ApiToMcp\Security\ProtectedResource:
+        factory: ['@ApiToMcp\Auth\GatewayAuthConfig', 'resource']
 
     app.oauth.token_handler:
         class: Symfony\Component\Security\Http\AccessToken\AccessTokenHandlerInterface
-        factory: ['@App\Auth\OAuthTokenHandlerFactory', 'create']
+        factory: ['@ApiToMcp\Auth\OAuthTokenHandlerFactory', 'create']
 
     # Tokens exchanged for the upstream API (UPSTREAM_AUTH=exchange): bearer tokens, kept in the memory of the worker and nowhere else.
     # Not a framework.cache pool: those are emptied between two requests (kernel.reset), and their default adapter writes to disk.
@@ -113,12 +116,12 @@ services:
         arguments: { $deepClone: false, $maxItems: 4096, $clock: '@clock' }
 
     app.oauth.token_exchange:
-        class: App\Security\CachedTokenExchange
-        factory: ['@App\Auth\UpstreamTokenExchangeFactory', 'create']
+        class: ApiToMcp\Security\CachedTokenExchange
+        factory: ['@ApiToMcp\Auth\UpstreamTokenExchangeFactory', 'create']
 
     app.oauth.token_introspection:
-        class: App\Security\TokenIntrospectionClient
-        factory: ['@App\Auth\UpstreamTokenExchangeFactory', 'createIntrospection']
+        class: ApiToMcp\Security\TokenIntrospectionClient
+        factory: ['@ApiToMcp\Auth\UpstreamTokenExchangeFactory', 'createIntrospection']
 
     # A variable still set under its former name stops the boot instead of being ignored.
     app.renamed_variables.boot_check:
@@ -128,12 +131,12 @@ services:
 
     # The gateway has no upstream to serve without it, and .env sets no default: https://localhost would be the gateway itself.
     app.upstream_base_url.boot_check:
-        class: App\Configuration\UpstreamBaseUrl
+        class: ApiToMcp\Configuration\UpstreamBaseUrl
         public: true
         shared: false
 
     app.allowed_hosts.boot_check:
-        class: App\Mcp\AllowedHosts
+        class: ApiToMcp\Mcp\AllowedHosts
         public: true
         shared: false
         arguments:
@@ -141,47 +144,47 @@ services:
 
     # Built and thrown away by the kernel at boot, so a wrong combination stops the application instead of the first request.
     app.auth_config.boot_check:
-        class: App\Auth\GatewayAuthConfig
+        class: ApiToMcp\Auth\GatewayAuthConfig
         public: true
         shared: false
 
     # The credential is added below the same-origin check, so a refused request never carries it.
-    App\Http\CallerCredentialHttpClient:
+    ApiToMcp\Http\CallerCredentialHttpClient:
         decorates: 'upstream.client'
         decoration_priority: 10
         arguments:
             $client: '@.inner'
 
-    App\Http\NegotiatingHttpClient:
+    ApiToMcp\Http\NegotiatingHttpClient:
         decorates: 'upstream.client'
         decoration_priority: 5
         arguments:
             $client: '@.inner'
 
-    App\Http\SameOriginHttpClient:
+    ApiToMcp\Http\SameOriginHttpClient:
         decorates: 'upstream.client'
         arguments:
             $client: '@.inner'
             $baseUri: '%env(UPSTREAM_BASE_URL)%'
 
-    App\JsonLd\HttpClientDocumentLoader:
+    ApiToMcp\JsonLd\HttpClientDocumentLoader:
         arguments:
             $httpClient: '@upstream.client'
 
-    App\JsonLd\Expander:
+    ApiToMcp\JsonLd\Expander:
         arguments:
-            $documentLoader: '@App\JsonLd\HttpClientDocumentLoader'
+            $documentLoader: '@ApiToMcp\JsonLd\HttpClientDocumentLoader'
             $baseUrl: '%env(UPSTREAM_BASE_URL)%'
 
-    App\Mcp\AffordanceStore:
+    ApiToMcp\Mcp\AffordanceStore:
         arguments:
             $sessionStore: '@mcp.server.default.session.store'
 
-    App\Mcp\DynamicToolRegistry:
+    ApiToMcp\Mcp\DynamicToolRegistry:
         arguments:
-            $registry: '@App\Mcp\RestoringRegistryDecorator.inner'
+            $registry: '@ApiToMcp\Mcp\RestoringRegistryDecorator.inner'
 
-    App\Mcp\Handler\DynamicToolRequestHandler:
+    ApiToMcp\Mcp\Handler\DynamicToolRequestHandler:
         arguments:
             $logger: '@logger'
 
@@ -189,7 +192,7 @@ services:
         arguments:
             $evalDir: '%kernel.project_dir%/var/eval'
 
-    App\State\ReadApiResourceProcessor:
+    ApiToMcp\State\ReadApiResourceProcessor:
         arguments:
             $upstreamClient: '@upstream.client'
 

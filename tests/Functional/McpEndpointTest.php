@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
-use App\Mcp\DiscoveryMode;
-use App\Mcp\DiscoveryModeResolver;
-use App\Tests\Fixtures\CapturedResponse;
+use ApiToMcp\Mcp\DiscoveryMode;
+use ApiToMcp\Mcp\DiscoveryModeResolver;
+use ApiToMcp\Tests\Fixtures\CapturedResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

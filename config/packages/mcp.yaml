@@ -3,7 +3,7 @@ parameters:
     app.mcp.path: /mcp
 
     # Sent on a dynamic-mode initialize instead of mcp.servers.default.instructions (static mode),
-    # see App\Mcp\DynamicModeInstructions. Same text as the March 2026 evaluation.
+    # see ApiToMcp\Mcp\DynamicModeInstructions. Same text as the March 2026 evaluation.
     app.mcp.dynamic_instructions: |
         You are connected to an API through a hypermedia gateway. You discover what's available by navigating — never guess endpoints, field values, or schemas.
 
@@ -20,7 +20,7 @@ parameters:
         - Never hardcode or assume URIs, field names, or enum values. Discover them.
         - Collections are paginated — look for navigation links in responses.
 
-    # Sent on initialize to a client declaring io.modelcontextprotocol/groups, see App\Mcp\Groups.
+    # Sent on initialize to a client declaring io.modelcontextprotocol/groups, see ApiToMcp\Mcp\Groups.
     # The dynamic text, with step 3 and 4 describing groups instead of tools appearing on navigation.
     app.mcp.groups_instructions: |
         You are connected to an API through a hypermedia gateway. You discover what's available by navigating — never guess endpoints, field values, or schemas.

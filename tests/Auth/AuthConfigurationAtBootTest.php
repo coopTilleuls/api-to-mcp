@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Auth;
 
-use App\Auth\AuthMode;
-use App\Auth\GatewayAuthConfig;
-use App\Auth\InvalidAuthConfiguration;
-use App\Auth\UpstreamAuthMode;
+use ApiToMcp\Auth\AuthMode;
+use ApiToMcp\Auth\GatewayAuthConfig;
+use ApiToMcp\Auth\InvalidAuthConfiguration;
+use ApiToMcp\Auth\UpstreamAuthMode;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class AuthConfigurationAtBootTest extends KernelTestCase

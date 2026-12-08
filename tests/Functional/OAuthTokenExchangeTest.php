@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use ApiToMcp\Tests\Security\TokenMint;
 use App\Tests\Fixtures\RecordingLogger;
-use App\Tests\Security\TokenMint;
 use Jose\Component\Core\JWK;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;

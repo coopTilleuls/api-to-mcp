@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Mcp\Format;
 
-use App\Mcp\Format\HalFormsFormat;
-use App\Mcp\ResourceAction;
-use App\Mcp\ResourceLink;
-use App\Tests\Fixtures\CapturedResponse;
+use ApiToMcp\Mcp\Format\HalFormsFormat;
+use ApiToMcp\Mcp\ResourceAction;
+use ApiToMcp\Mcp\ResourceLink;
+use ApiToMcp\Tests\Fixtures\CapturedResponse;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
