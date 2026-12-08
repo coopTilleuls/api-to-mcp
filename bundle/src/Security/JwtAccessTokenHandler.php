@@ -115,8 +115,14 @@ final readonly class JwtAccessTokenHandler implements AccessTokenHandlerInterfac
             return $keySet;
         }
 
-        // Recomputed in place: a fetch that fails leaves the known keys where they are.
-        return $this->cachedKeySet(\INF);
+        try {
+            return $this->cachedKeySet(\INF);
+        } catch (HttpClientExceptionInterface|\UnexpectedValueException|\RuntimeException $e) {
+            // The token is checked against the known keys, which a failed fetch left in the cache: its fault, not the issuer's, if none matches.
+            $this->logger?->warning('The keys of the identity provider could not be fetched again, the known ones are kept.', ['error' => $e->getMessage(), 'exception' => $e::class]);
+
+            return $keySet;
+        }
     }
 
     private function cachedKeySet(?float $beta = null): JWKSet
