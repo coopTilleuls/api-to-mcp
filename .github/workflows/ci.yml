@@ -104,6 +104,36 @@ jobs:
       # No package.json: the eval harness only uses Node's standard library.
       - run: node --test "eval/**/*.test.mjs"
 
+  # The bundle installed on its own, from bundle/composer.json: its declared requirements, at their highest and lowest versions.
+  bundle:
+    name: Bundle with its ${{ matrix.dependencies }} dependencies
+    if: ${{ !inputs.live_only }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dependencies: [highest, lowest]
+    defaults:
+      run:
+        working-directory: bundle
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          coverage: none
+          tools: composer:v2
+      - id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-bundle-${{ runner.os }}-${{ env.PHP_VERSION }}-${{ matrix.dependencies }}-${{ hashFiles('bundle/composer.json') }}
+          restore-keys: composer-bundle-${{ runner.os }}-${{ env.PHP_VERSION }}-${{ matrix.dependencies }}-
+      - run: composer validate --no-check-publish
+      - run: composer update --prefer-dist --no-progress --no-interaction ${{ matrix.dependencies == 'lowest' && '--prefer-lowest' || '' }}
+      - run: vendor/bin/phpunit
+
   # Runs on every push: about three minutes, most of it building the demo image, in parallel with the other jobs.
   # It follows a branch of another repository: a red cross here can come from the demo, see the "Demo logs" step.
   functional-live:
