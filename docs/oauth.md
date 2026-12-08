@@ -27,24 +27,24 @@ Everything below was run against Keycloak 26.8.2 with `examples/oauth-keycloak` 
 
 ## Environment variables
 
-| Variable | Required | Meaning |
-| --- | --- | --- |
-| `GATEWAY_AUTH` | yes | `oauth`. (`none` and `static` are the other modes; empty means `static` when `UPSTREAM_CREDENTIALS` holds something, else `none`.) |
-| `OAUTH_ISSUER` | yes | Issuer URL of the authorization server, exactly as in the `iss` of its tokens, e.g. `https://idp.example.com/realms/demo`. The gateway fetches `<issuer>/.well-known/openid-configuration` from it, so it must be reachable from the gateway under that very URL. |
-| `OAUTH_RESOURCE` | yes | URL of the MCP endpoint as clients reach it, e.g. `https://gateway.example.com/mcp`. Served as is in the metadata document. |
-| `OAUTH_AUDIENCE` | no | Accepted values of `aud`, comma separated. Empty: `OAUTH_RESOURCE`. With Keycloak: the client id of the gateway. |
-| `OAUTH_JWT_ALGORITHMS` | no | Accepted signature algorithms, default `RS256,ES256`. Asymmetric only. |
-| `OAUTH_REQUIRED_CLAIMS` | no | JSON map of claims every token must carry, default `{}`. Not tested here. |
-| `UPSTREAM_AUTH` | yes | `exchange`, or `none` to send no credential to the API. |
-| `OAUTH_CLIENT_ID` | with `exchange` | The client the gateway is at the authorization server. |
-| `OAUTH_CLIENT_SECRET` | with `exchange` | Its secret. Sent as HTTP Basic to the token endpoint only. |
-| `UPSTREAM_AUDIENCE` | with `exchange`, or `UPSTREAM_RESOURCE` | Who the exchanged token is for (`audience` parameter). With Keycloak: the client id of the API. |
-| `UPSTREAM_RESOURCE` | with `exchange`, or `UPSTREAM_AUDIENCE` | URI of the API (`resource` parameter, RFC 8707), for servers that target tokens by URI. Keycloak ignores it: leave empty. |
-| `UPSTREAM_SCOPE` | no | Scopes asked for the exchanged token, space separated. Not tested here. |
-| `OAUTH_TOKEN_ENDPOINT` | no | Token endpoint, when it is not the one of the discovery document. Not tested here. |
-| `OAUTH_INTROSPECTION_ENDPOINT` | no | Introspection endpoint (RFC 7662), when it is not the `introspection_endpoint` of the discovery document. Only with `exchange`; `https` when the issuer is. Not tested against Keycloak, which was run with the discovered one. |
-| `MCP_ALLOWED_HOSTS` | no | Host names, comma separated, without scheme or port, the endpoint may be reached under, besides `localhost`, `127.0.0.1` and `[::1]`. The host of `OAUTH_RESOURCE` is always accepted, so it is only needed for another name (a second domain, an internal one). |
-| `UPSTREAM_BASE_URL` | yes | Your API. Not specific to OAuth. |
+| Variable | Setting | Required | Meaning |
+| --- | --- | --- | --- |
+| `GATEWAY_AUTH` | `auth.mode` | yes | `oauth`. (`none` and `static` are the other modes; empty means `static` when `UPSTREAM_CREDENTIALS` holds something, else `none`.) |
+| `OAUTH_ISSUER` | `auth.oauth.issuer` | yes | Issuer URL of the authorization server, exactly as in the `iss` of its tokens, e.g. `https://idp.example.com/realms/demo`. The gateway fetches `<issuer>/.well-known/openid-configuration` from it, so it must be reachable from the gateway under that very URL. |
+| `OAUTH_RESOURCE` | `auth.oauth.resource` | yes | URL of the MCP endpoint as clients reach it, e.g. `https://gateway.example.com/mcp`. Served as is in the metadata document. |
+| `OAUTH_AUDIENCE` | `auth.oauth.audiences` | no | Accepted values of `aud`, comma separated. Empty: `OAUTH_RESOURCE`. With Keycloak: the client id of the gateway. |
+| `OAUTH_JWT_ALGORITHMS` | `auth.oauth.jwt_algorithms` | no | Accepted signature algorithms, default `RS256,ES256`. Asymmetric only. |
+| `OAUTH_REQUIRED_CLAIMS` | `auth.oauth.required_claims` | no | JSON map of claims every token must carry, default `{}`. Not tested here. |
+| `UPSTREAM_AUTH` | `auth.upstream.mode` | yes | `exchange`, or `none` to send no credential to the API. |
+| `OAUTH_CLIENT_ID` | `auth.upstream.exchange.client_id` | with `exchange` | The client the gateway is at the authorization server. |
+| `OAUTH_CLIENT_SECRET` | `auth.upstream.exchange.client_secret` | with `exchange` | Its secret. Sent as HTTP Basic to the token endpoint only. |
+| `UPSTREAM_AUDIENCE` | `auth.upstream.exchange.audience` | with `exchange`, or `UPSTREAM_RESOURCE` | Who the exchanged token is for (`audience` parameter). With Keycloak: the client id of the API. |
+| `UPSTREAM_RESOURCE` | `auth.upstream.exchange.resource` | with `exchange`, or `UPSTREAM_AUDIENCE` | URI of the API (`resource` parameter, RFC 8707), for servers that target tokens by URI. Keycloak ignores it: leave empty. |
+| `UPSTREAM_SCOPE` | `auth.upstream.exchange.scope` | no | Scopes asked for the exchanged token, space separated. Not tested here. |
+| `OAUTH_TOKEN_ENDPOINT` | `auth.upstream.exchange.token_endpoint` | no | Token endpoint, when it is not the one of the discovery document. Not tested here. |
+| `OAUTH_INTROSPECTION_ENDPOINT` | `auth.upstream.exchange.introspection_endpoint` | no | Introspection endpoint (RFC 7662), when it is not the `introspection_endpoint` of the discovery document. Only with `exchange`; `https` when the issuer is. Not tested against Keycloak, which was run with the discovered one. |
+| `MCP_ALLOWED_HOSTS` | `mcp.allowed_hosts` | no | Host names, comma separated, without scheme or port, the endpoint may be reached under, besides `localhost`, `127.0.0.1` and `[::1]`. The host of `OAUTH_RESOURCE` is always accepted, so it is only needed for another name (a second domain, an internal one). |
+| `UPSTREAM_BASE_URL` | `upstream.base_url` | yes | Your API. Not specific to OAuth. |
 
 `UPSTREAM_CREDENTIALS` must stay empty in `oauth` mode. Keep the Symfony profiler off: it would store the exchange request, which holds the
 client secret and the caller's token.
@@ -143,14 +143,14 @@ answer of the introspection endpoint is neither logged nor returned.
 Against Keycloak, `check.sh` ran the logged-out session (401) and token exchange switched off on the gateway client (503); the cases of doubt are
 covered by the tests only.
 
-At boot, a contradictory configuration stops the application with a message that names the variable, for example:
+At boot, a contradictory configuration stops the application with a message that names the setting (`config/packages/api_to_mcp.yaml` maps each variable to it), for example:
 
-- `GATEWAY_AUTH=oauth needs the authorization server: set OAUTH_ISSUER …`
-- `UPSTREAM_AUTH=exchange needs the secret of that client: set OAUTH_CLIENT_SECRET.`
-- `OAUTH_CLIENT_ID, … is set but no token exchange is configured and it would not be used: set UPSTREAM_AUTH=exchange …`
-- `UPSTREAM_AUTH=exchange trades the token of an OAuth caller, and the gateway runs in "static" mode …`
+- `api_to_mcp.auth.mode=oauth needs the authorization server: set api_to_mcp.auth.oauth.issuer …`
+- `api_to_mcp.auth.upstream.mode=exchange needs the secret of that client: set api_to_mcp.auth.upstream.exchange.client_secret.`
+- `api_to_mcp.auth.upstream.exchange.client_id, … is set but no token exchange is configured and it would not be used: set api_to_mcp.auth.upstream.mode=exchange …`
+- `api_to_mcp.auth.upstream.mode=exchange trades the token of an OAuth caller, and the gateway runs in "static" mode …`
 
-These four were produced with `bin/console` inside the container. How a FrankenPHP worker reports them over HTTP was not tested.
+These four were produced with `bin/console` inside the container, when they still named the variables. How a FrankenPHP worker reports them over HTTP was not tested.
 
 ## Host header
 

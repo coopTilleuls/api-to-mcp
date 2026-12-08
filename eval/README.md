@@ -125,7 +125,7 @@ Output: `var/eval/results/{taskId}_{condition}_{cli}_{run}.json`
 
 ## System Prompts
 
-- **Condition A**: `eval/prompts/condition-a.md` is prepended to the task prompt. It is `SYSTEM_PROMPT.md` as the March 2026 runs used it, kept verbatim (it still names the old `read_hydra_resource` tool). The gateway's MCP `instructions` add to it: a dynamic-mode `initialize` gets `app.mcp.dynamic_instructions` (`config/packages/mcp.yaml`, the March text).
+- **Condition A**: `eval/prompts/condition-a.md` is prepended to the task prompt. It is `SYSTEM_PROMPT.md` as the March 2026 runs used it, kept verbatim (it still names the old `read_hydra_resource` tool). The gateway's MCP `instructions` add to it: a dynamic-mode `initialize` gets `api_to_mcp.mcp.instructions.dynamic` (default in `bundle/config/instructions/dynamic.txt`, the March text).
 - **Condition B**: no system prompt, the OpenAPI tools are all listed up front.
 - **Condition C**: no system prompt yet. The gateway serves the static-mode `instructions` (`invoke_api_operation`).
 

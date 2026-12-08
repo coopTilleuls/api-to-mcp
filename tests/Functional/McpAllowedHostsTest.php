@@ -75,7 +75,7 @@ final class McpAllowedHostsTest extends WebTestCase
         $_SERVER['MCP_ALLOWED_HOSTS'] = $setting;
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('MCP_ALLOWED_HOSTS');
+        $this->expectExceptionMessage('api_to_mcp.mcp.allowed_hosts');
 
         self::bootKernel();
     }

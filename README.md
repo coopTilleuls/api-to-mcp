@@ -111,23 +111,30 @@ Both tools only call `UPSTREAM_BASE_URL`: a URI on another scheme, host or port 
 
 ## Configuration
 
-Environment variables. Defaults are those of `.env` and `config/services.yaml`.
+Environment variables. Defaults are those of `.env` and `config/packages/api_to_mcp.yaml`.
 
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `UPSTREAM_BASE_URL` | required | The API. Requests to any other origin are refused. |
-| `UPSTREAM_ACCEPT` | empty (negotiate) | `Accept` header sent to the API, to pin a format: `application/ld+json`, `application/prs.hal-forms+json`, `application/json`, `application/vnd.api+json`. |
-| `OPENAPI_DOCUMENT_URL` | empty | OpenAPI document to use when the API's answers do not link one. |
-| `UPSTREAM_TLS_VERIFY` | `true` | `false` only for a local API with a self-signed certificate (`.env.dev` and `.env.test` set it). |
-| `MCP_LEGACY_DISCOVERY_MODE` | `static` | What clients older than MCP 2026-07-28 get: `static` (the two tools), or `dynamic`, `groups`, `flat`. Newer clients always get `static`. |
-| `MCP_ALLOWED_HOSTS` | empty | Host names the endpoint may be reached under, comma separated, besides `localhost`, `127.0.0.1` and `[::1]`. Under any other host every request is answered 403, unless `OAUTH_RESOURCE` names that host. |
-| `MCP_CORS_ALLOW_ORIGIN` | empty (no CORS) | Origins a browser-based client may call from, comma separated and exact, or `*`. |
-| `GATEWAY_AUTH` | empty | `none`, `static` or `oauth`. Empty: `static` when `UPSTREAM_CREDENTIALS` holds something, else `none`. |
-| `UPSTREAM_CREDENTIALS` | `{}` | JSON map of gateway bearer token to upstream `Authorization` value, for `static`. |
-| `OAUTH_*`, `UPSTREAM_AUTH`, `UPSTREAM_AUDIENCE`, … | | See [`docs/oauth.md`](docs/oauth.md). |
+| Variable | Setting | Default | Meaning |
+| --- | --- | --- | --- |
+| `UPSTREAM_BASE_URL` | `upstream.base_url` | required | The API. Requests to any other origin are refused. |
+| `UPSTREAM_ACCEPT` | `upstream.accept` | empty (negotiate) | `Accept` header sent to the API, to pin a format: `application/ld+json`, `application/prs.hal-forms+json`, `application/json`, `application/vnd.api+json`. |
+| `OPENAPI_DOCUMENT_URL` | `upstream.openapi_document_url` | empty | OpenAPI document to use when the API's answers do not link one. |
+| `UPSTREAM_TLS_VERIFY` | `upstream.tls_verify` | `true` | `false` only for a local API with a self-signed certificate (`.env.dev` and `.env.test` set it). |
+| `MCP_LEGACY_DISCOVERY_MODE` | `mcp.legacy_discovery_mode` | `static` | What clients older than MCP 2026-07-28 get: `static` (the two tools), or `dynamic`, `groups`, `flat`. Newer clients always get `static`. |
+| `MCP_ALLOWED_HOSTS` | `mcp.allowed_hosts` | empty | Host names the endpoint may be reached under, comma separated, besides `localhost`, `127.0.0.1` and `[::1]`. Under any other host every request is answered 403, unless `OAUTH_RESOURCE` names that host. |
+| `MCP_CORS_ALLOW_ORIGIN` | `mcp.cors_allow_origins` | empty (no CORS) | Origins a browser-based client may call from, comma separated and exact, or `*`. |
+| `GATEWAY_AUTH` | `auth.mode` | empty | `none`, `static` or `oauth`. Empty: `static` when `UPSTREAM_CREDENTIALS` holds something, else `none`. |
+| `UPSTREAM_CREDENTIALS` | `auth.static_credentials` | `{}` | JSON map of gateway bearer token to upstream `Authorization` value, for `static`. |
+| `OAUTH_*`, `UPSTREAM_AUTH`, `UPSTREAM_AUDIENCE`, … | `auth.*` | | See [`docs/oauth.md`](docs/oauth.md). |
 
-Every setting is documented in [`config/services.yaml`](config/services.yaml). A wrong combination of the authentication settings stops the
-application at boot, and so does a variable still set under a former name (`HYDRA_API_BASE_URL`, `HYDRA_LEGACY_DISCOVERY`).
+Every setting is documented in [`config/packages/api_to_mcp.yaml`](config/packages/api_to_mcp.yaml). A wrong combination of the
+authentication settings stops the application at boot, and so does a variable still set under a former name (`HYDRA_API_BASE_URL`,
+`HYDRA_LEGACY_DISCOVERY`).
+
+## In another Symfony application
+
+The gateway is a bundle, [`bundle/`](bundle/) (`tilia/api-to-mcp-bundle`, namespace `ApiToMcp\`): installation, configuration and the
+firewall of the oauth mode are in [`bundle/README.md`](bundle/README.md). This repository's application is its reference use: it only maps
+the variables above to the `api_to_mcp` configuration. Over stdio, the server runs with `bin/console mcp:server api_to_mcp`.
 
 ## Status and limits
 
@@ -138,11 +145,9 @@ application at boot, and so does a variable still set under a former name (`HYDR
 - The two tools are the supported mode. `dynamic`, `groups` and `flat` are earlier designs kept for comparison, and they only read Hydra.
 - No notification bus is configured: a `subscriptions/listen` request (2026-07-28) is acknowledged and completed at once, nothing is ever
   published on it.
-- Three requirements of `composer.json` are temporary pins for mcp/sdk 0.10:
-  - `api-platform/core` at `dev-feat/mcp-sdk-0.10 as 5.0.x-dev`, from `https://github.com/soyuka/core`, until
-    [api-platform/core#8959](https://github.com/api-platform/core/pull/8959) is merged and released; the `repositories` entry goes with it.
-  - `symfony/mcp-bundle` at `dev-main#868f7bc`, until a tag of the bundle requires `mcp/sdk ^0.10`.
-  - `mcp/sdk` at `^0.10` stays; the two pins above only exist to allow it.
+- Two unreleased dependencies block a stable release, both for `mcp/sdk ^0.10`: `symfony/mcp-bundle` is pinned at `dev-main#868f7bc`,
+  since no tag contains [symfony/ai#2906](https://github.com/symfony/ai/pull/2906) (v1.0.0-BETA1 and v0.15.0 require `^0.9`), and
+  `api-platform/core` at `5.0.x-dev`, since v5.0.11 predates [api-platform/core#8959](https://github.com/api-platform/core/pull/8959).
 
 ## Development
 
@@ -152,11 +157,16 @@ PHP 8.4 or later and Composer; Node for the evaluation harness.
 composer install
 vendor/bin/php-cs-fixer fix                          # coding standard
 bin/console cache:warmup --env=test                  # the container PHPStan reads
-vendor/bin/phpstan analyse                           # level 6, src/ and tests/
-vendor/bin/phpunit tests/Mcp/QueryStringTest.php     # one test file
+vendor/bin/phpstan analyse                           # level 6, bundle/ and the application
+vendor/bin/phpunit bundle/tests/Mcp/QueryStringTest.php  # one test file
 vendor/bin/phpunit --exclude-group live              # everything that needs no API
 node --test "eval/**/*.test.mjs"                     # the evaluation harness's own tests
 ```
+
+The bundle is required through a path repository, symlinked into `vendor/`. An image build sets `COMPOSER_MIRROR_PATH_REPOS=1` to copy it
+instead. A checkout installed while the repository asked for a copy keeps it until `rm -rf vendor/tilia && composer install`. Unit tests of
+the bundle are in `bundle/tests`, tests that boot the application in `tests/`. CI also installs the bundle alone, at its highest and lowest
+dependencies.
 
 The 12 tests of the group `live` (in `tests/Functional/McpEndpointTest.php`) read and write a running demo API at `https://localhost`: the
 `gateway-eval` branch of `soyuka/demo`, with its fixtures loaded. CI (`.github/workflows/ci.yml`) starts it and runs them on every push,

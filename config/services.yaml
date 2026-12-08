@@ -1,197 +1,23 @@
 # yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
 
-# This file is the entry point to configure your own services.
-# Files in the packages/ subdirectory configure your dependencies.
-# See also https://symfony.com/doc/current/service_container/import.html
-
-# Put parameters here that don't need to change on each machine where the app is deployed
-# https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
-parameters:
-    # Accept header of every upstream request that names none. Empty: the gateway asks for every media type its formats read,
-    # the ones that say what a resource allows right now first (application/ld+json, application/prs.hal-forms+json, then
-    # application/hal+json, application/vnd.api+json, application/json), and the Content-Type of the answer selects the format.
-    # A trailing */*;q=0.1 lets a strict API answer instead of 406. Set it to pin one: application/ld+json is Hydra, 'application/prs.hal-forms+json, application/hal+json;q=0.9' is HAL-FORMS,
-    # application/json is plain JSON described by an OpenAPI document, application/vnd.api+json is JSON:API: its links are
-    # followed, and its operations are those of an OpenAPI document (Link rel="service-desc" or OPENAPI_DOCUMENT_URL), none but the read without one.
-    env(UPSTREAM_ACCEPT): ''
-    # OpenAPI document used when a JSON answer has no Link rel="service-desc", and to describe an upstream root that answers nothing usable.
-    env(OPENAPI_DOCUMENT_URL): ''
-    # JSON map of gateway bearer token => upstream Authorization header value, e.g. {"gw-admin": "Bearer upstream-admin"}. Empty: no credential is ever sent upstream.
-    # Keep the Symfony profiler off when this is set, and with UPSTREAM_AUTH=exchange: its http_client collector would store in var/cache/<env>/profiler
-    # the upstream Authorization header and, for the exchange, the request to the token endpoint (client secret, caller's token) and its answer (exchanged token).
-    env(UPSTREAM_CREDENTIALS): '{}'
-    # Certificate and host name of the upstream API are verified. false only for a local API with a self-signed certificate (.env.dev, .env.test).
-    env(UPSTREAM_TLS_VERIFY): 'true'
-    # How MCP clients authenticate: none, static (the UPSTREAM_CREDENTIALS table: development, CI, evaluation) or oauth (the gateway is an
-    # OAuth 2.1 resource server). Empty: static when UPSTREAM_CREDENTIALS holds something, none otherwise.
-    env(GATEWAY_AUTH): ''
-    # oauth mode. Issuer URL of the authorization server, e.g. https://idp.example.com/realms/demo: its OpenID discovery document (or RFC 8414 metadata when there is none) names the keys and the token endpoint.
-    env(OAUTH_ISSUER): ''
-    # Canonical URI of the MCP endpoint as clients reach it, e.g. https://gateway.example.com/mcp. Served as is in the protected resource metadata.
-    env(OAUTH_RESOURCE): ''
-    # Accepted values of the token "aud" claim, comma separated. Empty: OAUTH_RESOURCE. Keycloak puts a client id there, not the resource.
-    env(OAUTH_AUDIENCE): ''
-    # Accepted JWS algorithms, comma separated. Asymmetric only.
-    env(OAUTH_JWT_ALGORITHMS): 'RS256,ES256'
-    # JSON map of claim => value every accepted token must carry, e.g. {"tokenType": "access-token"} for Casdoor, which signs its ID and refresh tokens with the same key.
-    env(OAUTH_REQUIRED_CLAIMS): '{}'
-    # oauth mode, required. How the upstream API is called for an OAuth caller: none (no credential is sent) or exchange (the caller's token is
-    # traded at OAUTH_ISSUER for one the upstream API accepts, RFC 8693). The caller's own token is never sent upstream. Keycloak: exchange.
-    env(UPSTREAM_AUTH): ''
-    # exchange. The client the gateway authenticates as at the token endpoint. Keycloak: a confidential client with "Standard token exchange"
-    # enabled, e.g. mcp-gateway; the tokens of MCP clients must name it in "aud" (audience mapper), so it is usually also in OAUTH_AUDIENCE.
-    env(OAUTH_CLIENT_ID): ''
-    # exchange. Secret of that client, sent as HTTP Basic to the token endpoint only. Keycloak: the "Credentials" tab of the client.
-    env(OAUTH_CLIENT_SECRET): ''
-    # exchange. Who the exchanged token is for, as the authorization server names the upstream API ("audience" parameter).
-    # Keycloak: the client id of the API, e.g. api-platform. Keycloak only reads this one, not UPSTREAM_RESOURCE.
-    env(UPSTREAM_AUDIENCE): ''
-    # exchange. URI of the upstream API ("resource" parameter, RFC 8707), for servers that target tokens by URI. One of the two is required. Keycloak: leave empty.
-    env(UPSTREAM_RESOURCE): ''
-    # exchange. Scopes asked for the exchanged token, space separated. Empty: the authorization server decides. Keycloak: empty, or optional client scopes of the gateway client.
-    env(UPSTREAM_SCOPE): ''
-    # exchange. Token endpoint. Empty: the "token_endpoint" of the discovery document of OAUTH_ISSUER. Keycloak: leave empty.
-    env(OAUTH_TOKEN_ENDPOINT): ''
-    # exchange. Introspection endpoint (RFC 7662), asked whether the caller's token is still active when the exchange is refused with "invalid_request",
-    # and at no other time. Empty: the "introspection_endpoint" of the discovery document of OAUTH_ISSUER; none there: such a refusal stays a 503. Keycloak: leave empty.
-    env(OAUTH_INTROSPECTION_ENDPOINT): ''
-    # Origins a browser-based MCP client may call the MCP endpoint from, comma separated and exact (scheme, host, port: https://app.example.com), or * for any.
-    # Empty: no CORS answer, a cross-origin script cannot use the endpoint. Set: the preflight of a listed origin is answered without a token,
-    # every answer to it carries Access-Control-Allow-Origin, and the transport accepts its Origin header. Access-Control-Allow-Credentials is never sent.
-    env(MCP_CORS_ALLOW_ORIGIN): ''
-    # Host names, comma separated, without scheme or port (gateway.example.com), the MCP endpoint may be reached under, besides localhost, 127.0.0.1 and [::1].
-    # Without the public host name of the gateway here, every MCP request to it is refused with 403 "Invalid Host header". In oauth mode the host of OAUTH_RESOURCE is added.
-    env(MCP_ALLOWED_HOSTS): ''
-
+# The gateway is ApiToMcpBundle, configured in packages/api_to_mcp.yaml. This file only wires the application around it.
 services:
-    # default configuration for services in *this* file
     _defaults:
-        autowire: true      # Automatically injects dependencies in your services.
-        autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+        autowire: true
+        autoconfigure: true
 
-    # makes classes in src/ available to be used as services
-    # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
-        exclude:
-            - '../src/Mcp/RestoringRegistryDecorator.php'
 
-    # Decorate the MCP registry to lazily restore dynamic tools from persistent storage.
-    # This must decorate mcp.server.default.registry (before the TraceableRegistry in debug mode).
-    App\Mcp\RestoringRegistryDecorator:
-        decorates: 'mcp.server.default.registry'
-        decoration_priority: 10
-        arguments:
-            $inner: '@.inner'
-
-    Mcp\Server\Capability\RegistryInterface: '@mcp.server.default.registry'
-
-    App\Auth\GatewayAuthConfig:
-        public: true
-
-    App\Http\UpstreamAuthorization: '@App\Auth\ModeUpstreamAuthorization'
-
-    # Discovery document and keys of the authorization server, and its token and introspection endpoints for the exchange. Never upstream.client: the identity provider may share the upstream's
-    # origin and must not receive its credentials. Bounded, so a slow identity provider costs a 401 and not a stuck worker.
-    oauth.identity_provider.client:
-        class: Symfony\Contracts\HttpClient\HttpClientInterface
-        factory: ['@http_client', 'withOptions']
-        arguments: [{ timeout: 5, max_duration: 10, max_redirects: 0, verify_peer: true, verify_host: true }]
-
-    App\Security\ProtectedResource:
-        factory: ['@App\Auth\GatewayAuthConfig', 'resource']
-
-    app.oauth.token_handler:
-        class: Symfony\Component\Security\Http\AccessToken\AccessTokenHandlerInterface
-        factory: ['@App\Auth\OAuthTokenHandlerFactory', 'create']
-
-    # Tokens exchanged for the upstream API (UPSTREAM_AUTH=exchange): bearer tokens, kept in the memory of the worker and nowhere else.
-    # Not a framework.cache pool: those are emptied between two requests (kernel.reset), and their default adapter writes to disk.
-    cache.upstream_tokens:
-        class: Symfony\Component\Cache\Adapter\ArrayAdapter
-        autoconfigure: false
-        arguments: { $deepClone: false, $maxItems: 4096, $clock: '@clock' }
-
-    app.oauth.token_exchange:
-        class: App\Security\CachedTokenExchange
-        factory: ['@App\Auth\UpstreamTokenExchangeFactory', 'create']
-
-    app.oauth.token_introspection:
-        class: App\Security\TokenIntrospectionClient
-        factory: ['@App\Auth\UpstreamTokenExchangeFactory', 'createIntrospection']
-
-    # A variable still set under its former name stops the boot instead of being ignored.
+    # A variable still set under its former name stops the boot instead of being ignored (App\Kernel::initializeContainer()).
     app.renamed_variables.boot_check:
         class: App\Configuration\RenamedVariables
         public: true
         shared: false
 
-    # The gateway has no upstream to serve without it, and .env sets no default: https://localhost would be the gateway itself.
-    app.upstream_base_url.boot_check:
-        class: App\Configuration\UpstreamBaseUrl
-        public: true
-        shared: false
-
-    app.allowed_hosts.boot_check:
-        class: App\Mcp\AllowedHosts
-        public: true
-        shared: false
-        arguments:
-            $auth: '@app.auth_config.boot_check'
-
-    # Built and thrown away by the kernel at boot, so a wrong combination stops the application instead of the first request.
-    app.auth_config.boot_check:
-        class: App\Auth\GatewayAuthConfig
-        public: true
-        shared: false
-
-    # The credential is added below the same-origin check, so a refused request never carries it.
-    App\Http\CallerCredentialHttpClient:
-        decorates: 'upstream.client'
-        decoration_priority: 10
-        arguments:
-            $client: '@.inner'
-
-    App\Http\NegotiatingHttpClient:
-        decorates: 'upstream.client'
-        decoration_priority: 5
-        arguments:
-            $client: '@.inner'
-
-    App\Http\SameOriginHttpClient:
-        decorates: 'upstream.client'
-        arguments:
-            $client: '@.inner'
-            $baseUri: '%env(UPSTREAM_BASE_URL)%'
-
-    App\JsonLd\HttpClientDocumentLoader:
-        arguments:
-            $httpClient: '@upstream.client'
-
-    App\JsonLd\Expander:
-        arguments:
-            $documentLoader: '@App\JsonLd\HttpClientDocumentLoader'
-            $baseUrl: '%env(UPSTREAM_BASE_URL)%'
-
-    App\Mcp\AffordanceStore:
-        arguments:
-            $sessionStore: '@mcp.server.default.session.store'
-
-    App\Mcp\DynamicToolRegistry:
-        arguments:
-            $registry: '@App\Mcp\RestoringRegistryDecorator.inner'
-
-    App\Mcp\Handler\DynamicToolRequestHandler:
-        arguments:
-            $logger: '@logger'
-
     App\Eval\McpEvalLogger:
         arguments:
             $evalDir: '%kernel.project_dir%/var/eval'
-
-    App\State\ReadApiResourceProcessor:
-        arguments:
-            $upstreamClient: '@upstream.client'
 
 
 when@test:

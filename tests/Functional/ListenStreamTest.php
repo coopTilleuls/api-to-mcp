@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
-use App\Tests\Security\TokenMint;
+use ApiToMcp\Tests\Security\TokenMint;
 use Jose\Component\Core\JWK;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -57,7 +57,7 @@ final class ListenStreamTest extends WebTestCase
                 'id' => 7,
                 'result' => ['resultType' => 'complete', '_meta' => [
                     'io.modelcontextprotocol/subscriptionId' => 7,
-                    'io.modelcontextprotocol/serverInfo' => ['name' => 'default', 'version' => '0.0.1'],
+                    'io.modelcontextprotocol/serverInfo' => ['name' => 'api_to_mcp', 'version' => '0.0.1'],
                 ]],
             ],
         ], $frames);
@@ -105,7 +105,7 @@ final class ListenStreamTest extends WebTestCase
         $this->browser = self::createClient();
         $this->browser->disableReboot();
         self::getContainer()->get('cache.app')->clear();
-        self::getContainer()->set('oauth.identity_provider.client', new MockHttpClient(static fn (string $method, string $url): JsonMockResponse => match ($url) {
+        self::getContainer()->set('api_to_mcp.identity_provider.client', new MockHttpClient(static fn (string $method, string $url): JsonMockResponse => match ($url) {
             self::ISSUER . '/.well-known/openid-configuration' => new JsonMockResponse(['issuer' => self::ISSUER, 'jwks_uri' => self::ISSUER . '/certs']),
             self::ISSUER . '/certs' => new JsonMockResponse(['keys' => [$key->toPublic()->jsonSerialize()]]),
             default => new JsonMockResponse([], ['http_code' => 404]),

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Http;
 
-use App\Http\CallerCredentialHttpClient;
-use App\Http\SameOriginHttpClient;
+use ApiToMcp\Http\CallerCredentialHttpClient;
+use ApiToMcp\Http\SameOriginHttpClient;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -24,7 +24,7 @@ final class UpstreamClientChainTest extends KernelTestCase
     public function testSameOriginCheckIsTheOutermostDecoratorAndTheCredentialIsAddedBelowIt(): void
     {
         $chain = [];
-        for ($client = self::getContainer()->get('upstream.client'); null !== $client; $client = self::inner($client)) {
+        for ($client = self::getContainer()->get('api_to_mcp.upstream_client'); null !== $client; $client = self::inner($client)) {
             $chain[] = $client::class;
         }
 
@@ -36,7 +36,7 @@ final class UpstreamClientChainTest extends KernelTestCase
     {
         $_SERVER['UPSTREAM_CREDENTIALS'] = json_encode(['gw-admin' => 'Bearer upstream-admin']);
         $requests = [];
-        self::getContainer()->set('upstream.client.scoping', new MockHttpClient(static function (string $method, string $url, array $options) use (&$requests): MockResponse {
+        self::getContainer()->set('api_to_mcp.upstream_client.scoping', new MockHttpClient(static function (string $method, string $url, array $options) use (&$requests): MockResponse {
             $requests[] = $url;
 
             return new MockResponse('{}');
@@ -44,7 +44,7 @@ final class UpstreamClientChainTest extends KernelTestCase
         self::getContainer()->get(RequestStack::class)->push(Request::create('/mcp', server: ['HTTP_AUTHORIZATION' => 'Bearer gw-admin']));
 
         try {
-            self::getContainer()->get('upstream.client')->request('GET', 'http://169.254.169.254/latest/meta-data');
+            self::getContainer()->get('api_to_mcp.upstream_client')->request('GET', 'http://169.254.169.254/latest/meta-data');
             $this->fail('The request to another origin must be refused.');
         } catch (TransportExceptionInterface) {
         }

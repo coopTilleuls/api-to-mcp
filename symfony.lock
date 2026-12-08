@@ -183,5 +183,8 @@
         "files": [
             "config/packages/validator.yaml"
         ]
+    },
+    "tilia/api-to-mcp-bundle": {
+        "version": "dev-main"
     }
 }

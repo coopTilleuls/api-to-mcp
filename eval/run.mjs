@@ -150,7 +150,7 @@ function clearMcpSessionCache() {
     try {
       const files = readdirSync(MCP_CACHE_DIR);
       for (const f of files) {
-        rmSync(join(MCP_CACHE_DIR, f), { force: true });
+        rmSync(join(MCP_CACHE_DIR, f), { recursive: true, force: true });
       }
       console.log(`  [cache] Cleared ${files.length} MCP session files`);
     } catch {

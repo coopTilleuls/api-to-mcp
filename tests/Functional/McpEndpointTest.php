@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
-use App\Mcp\DiscoveryMode;
-use App\Mcp\DiscoveryModeResolver;
-use App\Tests\Fixtures\CapturedResponse;
+use ApiToMcp\Mcp\DiscoveryMode;
+use ApiToMcp\Mcp\DiscoveryModeResolver;
+use ApiToMcp\Tests\Fixtures\CapturedResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -447,7 +447,7 @@ class McpEndpointTest extends WebTestCase
                 default => new MockResponse('', ['http_code' => 404]),
             };
         }, 'https://localhost');
-        static::getContainer()->set('upstream.client', $upstream);
+        static::getContainer()->set('api_to_mcp.upstream_client', $upstream);
 
         $response = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/orders/1']]);
 
@@ -499,7 +499,7 @@ class McpEndpointTest extends WebTestCase
                 default => new MockResponse('', ['http_code' => 404]),
             };
         }, 'https://localhost');
-        static::getContainer()->set('upstream.client', $upstream);
+        static::getContainer()->set('api_to_mcp.upstream_client', $upstream);
 
         $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books/1']]);
 
@@ -529,7 +529,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->upstreamWithUnavailablePublishAction($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->upstreamWithUnavailablePublishAction($calls));
 
         $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books/42']]);
 
@@ -544,7 +544,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->upstreamWithUnavailablePublishAction($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->upstreamWithUnavailablePublishAction($calls));
 
         $refused = $this->statelessRpc(1, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/books/42', 'action' => 'publish']]);
 
@@ -580,7 +580,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->halFormsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->halFormsUpstream($calls));
 
         $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/hal/books/1']]);
 
@@ -603,7 +603,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->halFormsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->halFormsUpstream($calls));
 
         $refused = $this->statelessRpc(1, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/hal/books/2', 'action' => 'publish']]);
 
@@ -653,7 +653,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->openApiUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->openApiUpstream($calls));
 
         $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/oas/books/42']]);
 
@@ -679,7 +679,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->openApiUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->openApiUpstream($calls));
 
         $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/oas/books']]);
 
@@ -694,7 +694,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->openApiWithoutLinksUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->openApiWithoutLinksUpstream($calls));
 
         $filtered = $this->statelessRpc(1, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/api/v3/pet/findByStatus', 'method' => 'GET', 'payload' => ['status' => 'sold']]]);
 
@@ -706,7 +706,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $requested = [];
-        static::getContainer()->set('upstream.client', new MockHttpClient(static function (string $method, string $url) use (&$requested): MockResponse {
+        static::getContainer()->set('api_to_mcp.upstream_client', new MockHttpClient(static function (string $method, string $url) use (&$requested): MockResponse {
             $requested[] = $url;
 
             return 'https://localhost/books/1' === $url ? CapturedResponse::mock('LinkHeaderNavigation/hydra-book') : new MockResponse('', ['http_code' => 404]);
@@ -755,7 +755,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->jsonApiUpstream($calls, described: false));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->jsonApiUpstream($calls, described: false));
 
         $collection = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/articles']]);
 
@@ -784,7 +784,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->jsonApiUpstream($calls, described: true));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->jsonApiUpstream($calls, described: true));
 
         $member = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/articles/1']]);
 
@@ -806,7 +806,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->jsonApiUpstream($calls, described: false));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->jsonApiUpstream($calls, described: false));
 
         $missing = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/articles/404']]);
 
@@ -920,7 +920,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->openApiWithoutLinksUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->openApiWithoutLinksUpstream($calls));
         $payload = CapturedResponse::requestPayload('OpenApiWithoutLinks/created-member');
 
         $created = $this->statelessRpc(1, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/api/v3/pet', 'method' => 'POST', 'payload' => $payload]]);
@@ -938,7 +938,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->openApiWithoutLinksUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->openApiWithoutLinksUpstream($calls));
 
         $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/api/v3/pet/findByStatus']]);
 
@@ -963,7 +963,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->openApiWithoutLinksUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->openApiWithoutLinksUpstream($calls));
 
         $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/api/v3/pet/1']]);
 
@@ -988,7 +988,7 @@ class McpEndpointTest extends WebTestCase
         $this->browser->disableReboot();
         $_SERVER['OPENAPI_DOCUMENT_URL'] = 'https://localhost/openapi.json';
         $calls = [];
-        static::getContainer()->set('upstream.client', new MockHttpClient(static function (string $method, string $url) use (&$calls): MockResponse {
+        static::getContainer()->set('api_to_mcp.upstream_client', new MockHttpClient(static function (string $method, string $url) use (&$calls): MockResponse {
             $calls[] = [$method, $url];
 
             return match (true) {
@@ -1013,7 +1013,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->openApiWithoutLinksUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->openApiWithoutLinksUpstream($calls));
 
         $deleted = $this->statelessRpc(1, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/api/v3/pet/1', 'method' => 'DELETE']]);
 
@@ -1067,7 +1067,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->halStateDependentLinksUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->halStateDependentLinksUpstream($calls));
 
         $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/orders/2']]);
 
@@ -1090,7 +1090,7 @@ class McpEndpointTest extends WebTestCase
         $_SERVER['UPSTREAM_CREDENTIALS'] = json_encode(['gw-admin' => 'Bearer upstream-admin']);
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client.scoping', $this->halStateDependentLinksUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client.scoping', $this->halStateDependentLinksUpstream($calls));
 
         $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/orders/2']], authorization: 'Bearer gw-admin');
 
@@ -1106,7 +1106,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->halStateDependentLinksUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->halStateDependentLinksUpstream($calls));
 
         $refused = $this->statelessRpc(1, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/orders/1', 'action' => 'cancel']]);
 
@@ -1167,7 +1167,7 @@ class McpEndpointTest extends WebTestCase
     {
         $_SERVER['UPSTREAM_CREDENTIALS'] = json_encode(['gw-admin' => 'Bearer upstream-admin', 'gw-reader' => 'Bearer upstream-reader']);
         $this->browser->disableReboot();
-        static::getContainer()->set('upstream.client.scoping', $this->upstreamRecordingCredentials($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client.scoping', $this->upstreamRecordingCredentials($calls));
     }
 
     public function testStatelessReadSendsTheUpstreamCredentialMappedToTheGatewayToken(): void
@@ -1272,7 +1272,7 @@ class McpEndpointTest extends WebTestCase
         $_SERVER['UPSTREAM_CREDENTIALS'] = json_encode(['gw-admin' => 'Bearer upstream-admin', 'gw-reader' => 'Bearer upstream-reader']);
         $upstreamCalls = [];
         $upstream = $this->bookReviewsUpstream($upstreamCalls);
-        static::getContainer()->set('upstream.client.scoping', new MockHttpClient(static function (string $method, string $url, array $options) use (&$calls, $upstream): ResponseInterface {
+        static::getContainer()->set('api_to_mcp.upstream_client.scoping', new MockHttpClient(static function (string $method, string $url, array $options) use (&$calls, $upstream): ResponseInterface {
             $authorization = null;
             foreach ($options['headers'] as $line) {
                 if (str_starts_with(strtolower($line), 'authorization: ')) {
@@ -1297,7 +1297,7 @@ class McpEndpointTest extends WebTestCase
     {
         $calls = [];
         $this->browser->disableReboot();
-        static::getContainer()->set('upstream.client.scoping', $this->upstreamRecordingCredentials($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client.scoping', $this->upstreamRecordingCredentials($calls));
 
         $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books/1']], authorization: 'Bearer anything');
 
@@ -1309,7 +1309,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->halFormsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->halFormsUpstream($calls));
 
         $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/hal/books/1']]);
 
@@ -1323,7 +1323,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $accept = [];
-        static::getContainer()->set('upstream.client.uri_template', new MockHttpClient(static function (string $method, string $url, array $options) use (&$accept): MockResponse {
+        static::getContainer()->set('api_to_mcp.upstream_client.uri_template', new MockHttpClient(static function (string $method, string $url, array $options) use (&$accept): MockResponse {
             $accept = $options['normalized_headers']['accept'] ?? [];
 
             return new MockResponse('{"id":1}', ['response_headers' => ['content-type' => 'application/json']]);
@@ -1353,7 +1353,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $requests = [];
-        static::getContainer()->set('upstream.client.uri_template', new MockHttpClient(static function (string $method, string $url) use (&$requests): MockResponse {
+        static::getContainer()->set('api_to_mcp.upstream_client.uri_template', new MockHttpClient(static function (string $method, string $url) use (&$requests): MockResponse {
             $requests[] = $url;
 
             return new MockResponse('{}');
@@ -1396,7 +1396,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->upstreamWithClosedPatchSchema($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->upstreamWithClosedPatchSchema($calls));
 
         $response = $this->statelessRpc(1, 'tools/call', [
             'name' => 'invoke_api_operation',
@@ -1413,7 +1413,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->upstreamWithClosedPatchSchema($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->upstreamWithClosedPatchSchema($calls));
 
         $response = $this->statelessRpc(1, 'tools/call', [
             'name' => 'invoke_api_operation',
@@ -1428,7 +1428,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->upstreamWithClosedPatchSchema($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->upstreamWithClosedPatchSchema($calls));
 
         $response = $this->statelessRpc(1, 'tools/call', [
             'name' => 'invoke_api_operation',
@@ -1443,7 +1443,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->upstreamWithClosedPatchSchema($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->upstreamWithClosedPatchSchema($calls));
 
         $response = $this->statelessRpc(1, 'tools/call', [
             'name' => 'invoke_api_operation',
@@ -1458,7 +1458,7 @@ class McpEndpointTest extends WebTestCase
     public function testStatelessReadOfAMissingResourceReportsTheUpstreamStatus(): void
     {
         $this->browser->disableReboot();
-        static::getContainer()->set('upstream.client', new MockHttpClient(new MockResponse('', ['http_code' => 404]), 'https://localhost'));
+        static::getContainer()->set('api_to_mcp.upstream_client', new MockHttpClient(new MockResponse('', ['http_code' => 404]), 'https://localhost'));
 
         $response = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/nowhere']]);
 
@@ -1470,7 +1470,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->browser->disableReboot();
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->upstreamWithClosedPatchSchema($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->upstreamWithClosedPatchSchema($calls));
 
         $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/books/1']]);
 
@@ -1642,7 +1642,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->useLegacyDiscoveryMode('dynamic');
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
         $this->browser->disableReboot();
 
         $sid = $this->initializeSession();
@@ -1672,7 +1672,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->useLegacyDiscoveryMode('dynamic');
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls, phantomEntrypointReview: true));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls, phantomEntrypointReview: true));
         $this->browser->disableReboot();
 
         $sid = $this->initializeSession();
@@ -1690,7 +1690,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->useLegacyDiscoveryMode('dynamic');
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls, memberAssertion: true));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls, memberAssertion: true));
         $this->browser->disableReboot();
 
         $sid = $this->initializeSession();
@@ -1710,7 +1710,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->useLegacyDiscoveryMode('dynamic');
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
         $this->browser->disableReboot();
 
         $sid = $this->initializeSession();
@@ -1732,7 +1732,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->useLegacyDiscoveryMode('dynamic');
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
         $this->browser->disableReboot();
 
         $sid = $this->initializeSession();
@@ -1752,7 +1752,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->useLegacyDiscoveryMode('dynamic');
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
         $this->browser->disableReboot();
 
         $sid = $this->initializeSession();
@@ -1774,7 +1774,7 @@ class McpEndpointTest extends WebTestCase
     {
         $this->useLegacyDiscoveryMode('dynamic');
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
         $this->browser->disableReboot();
 
         $sid = $this->initializeSession();
@@ -2022,7 +2022,7 @@ class McpEndpointTest extends WebTestCase
     public function testGroupsExtensionIsAdvertised(): void
     {
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
 
         $this->initializeGroupsSession();
 
@@ -2032,7 +2032,7 @@ class McpEndpointTest extends WebTestCase
     public function testGroupsListHasOneGroupPerClass(): void
     {
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
         $this->browser->disableReboot();
 
         $sid = $this->initializeGroupsSession();
@@ -2049,7 +2049,7 @@ class McpEndpointTest extends WebTestCase
     public function testGroupsToolListOnlyHoldsTheReadTool(): void
     {
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
         $this->browser->disableReboot();
 
         $sid = $this->initializeGroupsSession();
@@ -2063,7 +2063,7 @@ class McpEndpointTest extends WebTestCase
     public function testGroupGetReturnsTheTypedToolsOfTheClass(): void
     {
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
         $this->browser->disableReboot();
 
         $sid = $this->initializeGroupsSession();
@@ -2087,7 +2087,7 @@ class McpEndpointTest extends WebTestCase
     public function testUnknownGroupIsNotFound(): void
     {
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
         $this->browser->disableReboot();
 
         $sid = $this->initializeGroupsSession();
@@ -2099,7 +2099,7 @@ class McpEndpointTest extends WebTestCase
     public function testScopedToolRunsWithoutLoadingItsGroup(): void
     {
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
         $this->browser->disableReboot();
 
         $sid = $this->initializeGroupsSession();
@@ -2116,7 +2116,7 @@ class McpEndpointTest extends WebTestCase
     public function testStatelessRequestDeclaringGroupsGetsTheGroupedView(): void
     {
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
         $this->browser->disableReboot();
 
         $tools = $this->statelessRpc(1, 'tools/list', [], self::GROUPS);
@@ -2131,7 +2131,7 @@ class McpEndpointTest extends WebTestCase
     public function testGroupsToolListIsUnchanged(): void
     {
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
         static::getContainer()->set(DiscoveryModeResolver::class, new DiscoveryModeResolver(DiscoveryMode::Flat));
         $this->browser->disableReboot();
 
@@ -2143,7 +2143,7 @@ class McpEndpointTest extends WebTestCase
     public function testFlatModeListsEveryGroupToolUpFront(): void
     {
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
         static::getContainer()->set(DiscoveryModeResolver::class, new DiscoveryModeResolver(DiscoveryMode::Flat));
         $this->browser->disableReboot();
 
@@ -2171,7 +2171,7 @@ class McpEndpointTest extends WebTestCase
     public function testFlatModeToolListDoesNotRefetchCollectionsOnTheNextRequest(): void
     {
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
         static::getContainer()->set(DiscoveryModeResolver::class, new DiscoveryModeResolver(DiscoveryMode::Flat));
         $this->browser->disableReboot();
         static::getContainer()->get('cache.app')->clear();
@@ -2190,7 +2190,7 @@ class McpEndpointTest extends WebTestCase
     public function testFlatModeSearchCallDoesNotRefetchCollections(): void
     {
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
         static::getContainer()->set(DiscoveryModeResolver::class, new DiscoveryModeResolver(DiscoveryMode::Flat));
         $this->browser->disableReboot();
         static::getContainer()->get('cache.app')->clear();
@@ -2209,7 +2209,7 @@ class McpEndpointTest extends WebTestCase
     public function testFlatModeToolsRunLikeGroupTools(): void
     {
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
         static::getContainer()->set(DiscoveryModeResolver::class, new DiscoveryModeResolver(DiscoveryMode::Flat));
         $this->browser->disableReboot();
 
@@ -2225,7 +2225,7 @@ class McpEndpointTest extends WebTestCase
     public function testFlatModeReadReturnsRawContentWithoutDiscovery(): void
     {
         $calls = [];
-        static::getContainer()->set('upstream.client', $this->bookReviewsUpstream($calls));
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
         static::getContainer()->set(DiscoveryModeResolver::class, new DiscoveryModeResolver(DiscoveryMode::Flat));
         $this->browser->disableReboot();
 

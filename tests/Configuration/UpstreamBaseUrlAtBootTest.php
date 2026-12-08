@@ -4,36 +4,56 @@ declare(strict_types=1);
 
 namespace App\Tests\Configuration;
 
-use App\Configuration\UpstreamBaseUrlInvalid;
+use ApiToMcp\ApiToMcpBundle;
+use ApiToMcp\Configuration\UpstreamBaseUrlInvalid;
 use App\Kernel;
 use PHPUnit\Framework\TestCase;
 
 final class UpstreamBaseUrlAtBootTest extends TestCase
 {
-    private string|false $previous;
+    /** @var array{mixed, mixed, string|false} */
+    private array $previous;
 
     protected function setUp(): void
     {
-        $this->previous = getenv('UPSTREAM_BASE_URL');
+        $this->previous = [$_SERVER['UPSTREAM_BASE_URL'] ?? null, $_ENV['UPSTREAM_BASE_URL'] ?? null, getenv('UPSTREAM_BASE_URL')];
         $this->setUpstream('');
     }
 
+    // Dotenv fills $_SERVER and $_ENV without putenv(): each is put back as it was, or the tests after this one lose the variable.
     protected function tearDown(): void
     {
-        $this->setUpstream(false === $this->previous ? null : $this->previous);
+        [$server, $env, $process] = $this->previous;
+        unset($_SERVER['UPSTREAM_BASE_URL'], $_ENV['UPSTREAM_BASE_URL']);
+        if (null !== $server) {
+            $_SERVER['UPSTREAM_BASE_URL'] = $server;
+        }
+        if (null !== $env) {
+            $_ENV['UPSTREAM_BASE_URL'] = $env;
+        }
+        putenv(false === $process ? 'UPSTREAM_BASE_URL' : 'UPSTREAM_BASE_URL=' . $process);
     }
 
     public function testAnEmptyVariableStopsTheWebBoot(): void
     {
         $kernel = new class('test', true) extends Kernel {
-            protected function checksUpstreamAtBoot(): bool
+            public function registerBundles(): iterable
             {
-                return true;
+                foreach (parent::registerBundles() as $bundle) {
+                    yield $bundle instanceof ApiToMcpBundle ? new class extends ApiToMcpBundle {
+                        protected string $name = 'ApiToMcpBundle';
+
+                        protected function checksUpstreamAtBoot(): bool
+                        {
+                            return true;
+                        }
+                    } : $bundle;
+                }
             }
         };
 
         $this->expectException(UpstreamBaseUrlInvalid::class);
-        $this->expectExceptionMessage('UPSTREAM_BASE_URL is not set');
+        $this->expectExceptionMessage('api_to_mcp.upstream.base_url is not set');
 
         $kernel->boot();
     }
@@ -47,15 +67,8 @@ final class UpstreamBaseUrlAtBootTest extends TestCase
         $kernel->shutdown();
     }
 
-    private function setUpstream(?string $value): void
+    private function setUpstream(string $value): void
     {
-        if (null === $value) {
-            unset($_SERVER['UPSTREAM_BASE_URL'], $_ENV['UPSTREAM_BASE_URL']);
-            putenv('UPSTREAM_BASE_URL');
-
-            return;
-        }
-
         $_SERVER['UPSTREAM_BASE_URL'] = $_ENV['UPSTREAM_BASE_URL'] = $value;
         putenv('UPSTREAM_BASE_URL=' . $value);
     }
