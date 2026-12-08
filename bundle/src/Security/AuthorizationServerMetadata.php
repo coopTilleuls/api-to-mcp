@@ -6,11 +6,13 @@ namespace ApiToMcp\Security;
 
 use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Reads the metadata an authorization server publishes about itself: the OpenID Connect discovery document, or the
- * RFC 8414 one when there is no such document. A document is only used when it announces the issuer it was asked for (RFC 8414 §3.3).
+ * RFC 8414 one when that document cannot be read: absent, moved or failing. A document is only used when it announces the issuer it was asked for (RFC 8414 §3.3).
  */
 final readonly class AuthorizationServerMetadata
 {
@@ -28,7 +30,7 @@ final readonly class AuthorizationServerMetadata
     {
         try {
             $document = $this->client->request('GET', rtrim($issuer, '/') . '/.well-known/openid-configuration', ['max_redirects' => 0])->toArray();
-        } catch (ClientExceptionInterface) {
+        } catch (ClientExceptionInterface|RedirectionExceptionInterface|ServerExceptionInterface) {
             $document = $this->client->request('GET', self::oauthLocation($issuer), ['max_redirects' => 0])->toArray();
         }
 

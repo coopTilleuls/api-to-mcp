@@ -320,7 +320,7 @@ final class JwtAccessTokenHandlerTest extends TestCase
         }
 
         $this->assertSame('alice', $handler->getUserBadgeFrom(TokenMint::rs256(self::$key, self::claims()))->getUserIdentifier());
-        $this->assertSame([self::DISCOVERY, self::JWKS_URI, self::DISCOVERY], $this->requested);
+        $this->assertSame([self::DISCOVERY, self::JWKS_URI, self::DISCOVERY, 'https://idp.example.com/.well-known/oauth-authorization-server/realms/demo'], $this->requested);
     }
 
     public function testRequiredClaimsMustMatchExactly(): void
