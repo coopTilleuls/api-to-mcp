@@ -19,10 +19,14 @@ final readonly class QueryParameterStyle
     /**
      * @param array<array-key, mixed> $value
      *
-     * @return string|null null when the style does not say how to write this value
+     * @return string|null null when the style does not say how to write this value, empty when there is nothing to write
      */
     public function write(string $name, array $value): ?string
     {
+        if ([] === $value) {
+            return '';
+        }
+
         if (QueryStyle::DeepObject === $this->style || !array_all($value, static fn (mixed $item): bool => null === $item || \is_scalar($item))) {
             return null;
         }
