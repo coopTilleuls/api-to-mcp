@@ -40,9 +40,11 @@ jobs:
 
       - name: Smoke test
         run: |
-          chmod +x dist/api-to-mcp-linux-${{ matrix.arch }}
-          dist/api-to-mcp-linux-${{ matrix.arch }} version
-          UPSTREAM_BASE_URL=https://example.org dist/api-to-mcp-linux-${{ matrix.arch }} php-cli bin/console about --env=prod
+          binary=$PWD/dist/api-to-mcp-linux-${{ matrix.arch }}
+          chmod +x "$binary"
+          cd "$RUNNER_TEMP"
+          "$binary" version
+          UPSTREAM_BASE_URL=https://example.org "$binary" php-cli bin/console about
 
       - uses: actions/upload-artifact@v7
         with:
@@ -82,8 +84,9 @@ jobs:
           binary=$(ls "$RUNNER_TEMP"/frankenphp/dist/frankenphp-mac-arm64)
           cp "$binary" api-to-mcp-darwin-arm64
           chmod +x api-to-mcp-darwin-arm64
-          ./api-to-mcp-darwin-arm64 version
-          UPSTREAM_BASE_URL=https://example.org ./api-to-mcp-darwin-arm64 php-cli bin/console about --env=prod
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/api-to-mcp-darwin-arm64" version
+          UPSTREAM_BASE_URL=https://example.org "$GITHUB_WORKSPACE/api-to-mcp-darwin-arm64" php-cli bin/console about
 
       - uses: actions/upload-artifact@v7
         with:
