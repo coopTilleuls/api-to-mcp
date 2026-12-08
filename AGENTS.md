@@ -80,8 +80,8 @@ After registering new tools, `Fiber::suspend()` sends a `ToolListChangedNotifica
 - **`HydraResponseParser`** — Stateless parser extracting affordances from expanded JSON-LD. Handles `hydra:search`, `hydra:operation`, and `hydra:supportedClass` operations from `docs.jsonld`.
 - **`DynamicToolRegistry`** — Registers `StoredAffordance` as MCP tools. Uses a plain string handler constant — never container-resolved.
 - **`DynamicToolRequestHandler`** — `RequestHandlerInterface` that intercepts dynamic tool calls. Resolves the target (see Tool Binding), then routes `search` → GET with query params, `operation` → HTTP method with JSON-LD body.
-- **`AffordanceStore`** — File-based persistence per MCP session (`var/cache/dev/mcp/{sessionId}.*`). Stores affordances, docs URL, entrypoint links, and cached expanded docs.
-- **`RestoringRegistryDecorator`** — Decorates `mcp.registry` to lazily restore tools from `AffordanceStore` across PHP process boundaries.
+- **`AffordanceStore`** — File-based persistence per MCP session (`var/cache/<env>/mcp/api_to_mcp/{sessionId}`, `api_to_mcp.mcp.session.directory`). Stores affordances, docs URL, entrypoint links, and cached expanded docs.
+- **`RestoringRegistryDecorator`** — Decorates `mcp.server.api_to_mcp.registry` to lazily restore tools from `AffordanceStore` across PHP process boundaries.
 - **`Expander` + `Vocab`** — JSON-LD expansion via `sweetrdf/json-ld`. `Vocab` holds IRI constants. `Expander` has static helpers for navigating expanded nodes (`value()`, `id()`, `all()`, `first()`, `types()`).
 
 ### DI Wiring Notes

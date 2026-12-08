@@ -23,11 +23,11 @@ mcp() {
 # Helper: read session data via jq from the MCP session file
 session_get() {
   local sid="$1" path="$2"
-  jq -r "$path" "var/cache/dev/mcp/$sid" 2>/dev/null
+  jq -r "$path" "var/cache/dev/mcp/api_to_mcp/$sid" 2>/dev/null
 }
 
 session_file_exists() {
-  [ -f "var/cache/dev/mcp/$1" ]
+  [ -f "var/cache/dev/mcp/api_to_mcp/$1" ]
 }
 
 echo "=== Gateway E2E Tests (Hydra upstream, Lazy Discovery) ==="

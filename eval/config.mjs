@@ -17,7 +17,7 @@ export const EVAL_RESET_CMD = env.EVAL_RESET_CMD || '';
 export const GATEWAY_MCP_URL = env.EVAL_GATEWAY_MCP_URL || 'https://localhost:8000/mcp';
 export const EVAL_LOG_DIR = resolve(PROJECT_ROOT, 'var/eval');
 export const RESULTS_DIR = process.env.EVAL_RESULTS_DIR ?? resolve(PROJECT_ROOT, 'var/eval/results');
-export const MCP_CACHE_DIR = resolve(PROJECT_ROOT, 'var/cache/dev/mcp');
+export const MCP_CACHE_DIR = resolve(PROJECT_ROOT, 'var/cache/dev/mcp/api_to_mcp');
 
 // Prepended to the task prompt. condition-a.md descends from the SYSTEM_PROMPT.md the March 2026 runs used.
 // Before 2026-11-29 the A and G prompts named the tool read_hydra_resource instead of read_api_resource.
