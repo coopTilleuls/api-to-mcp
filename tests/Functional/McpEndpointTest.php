@@ -525,6 +525,37 @@ class McpEndpointTest extends WebTestCase
         $this->assertTrue($neither['result']['isError'] ?? isset($neither['error']), json_encode($neither));
     }
 
+    public function testStatelessPotentialActionUrlTemplateIsExpandedWithItsNamedInputs(): void
+    {
+        $calls = [];
+        static::getContainer()->set('api_to_mcp.upstream_client', new MockHttpClient(static function (string $method, string $url, array $options) use (&$calls): MockResponse {
+            $calls[] = [$method, $url, $options['body'] ?? ''];
+
+            return match ($url) {
+                'https://localhost/books/1' => new MockResponse(json_encode([
+                    '@context' => [
+                        '@vocab' => 'https://localhost/docs.jsonld#',
+                        'potentialAction' => ['@id' => 'https://schema.org/potentialAction', '@context' => ['@vocab' => 'https://schema.org/']],
+                    ],
+                    '@id' => '/books/1',
+                    '@type' => 'Book',
+                    'potentialAction' => [[
+                        '@type' => 'ReviewAction',
+                        'target' => ['@type' => 'EntryPoint', 'urlTemplate' => '/books/1/reviews{?lang}', 'httpMethod' => 'POST'],
+                        'inLanguage-input' => 'name=lang',
+                        'result' => ['@type' => 'Review', 'reviewBody-input' => 'required name=body'],
+                    ]],
+                ])),
+                default => new MockResponse('{}', ['http_code' => 201]),
+            };
+        }, 'https://localhost'));
+
+        $reviewed = $this->statelessRpc(1, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/books/1', 'action' => 'review', 'payload' => ['lang' => 'fr', 'body' => 'Great']]]);
+
+        $this->assertFalse($reviewed['result']['isError'] ?? true, json_encode($reviewed));
+        $this->assertContains(['POST', 'https://localhost/books/1/reviews?lang=fr', '{"body":"Great"}'], $calls);
+    }
+
     public function testStatelessPotentialActionWithoutTargetIsListedAsUnavailable(): void
     {
         $this->browser->disableReboot();

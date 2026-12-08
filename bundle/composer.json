@@ -10,6 +10,7 @@
         "api-platform/metadata": "^5.0",
         "api-platform/state": "^5.0",
         "api-platform/symfony": "^5.0",
+        "guzzlehttp/uri-template": "^1.0.4 || ^2.0",
         "mcp/sdk": "^0.10",
         "psr/cache": "^2.0 || ^3.0",
         "psr/clock": "^1.0",

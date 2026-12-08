@@ -50,6 +50,7 @@ final class PotentialActionReader
                 description: \is_string($description) ? $description : "{$name} ({$method})",
                 inputSchema: BodySchema::close(self::inputSchema($node), $method),
                 encodingType: \is_string($encodingType) ? $encodingType : null,
+                templateVariables: UriTemplate::variables($url),
             );
         }
 
@@ -75,6 +76,7 @@ final class PotentialActionReader
 
     /**
      * Property-input hints sit on the action, or on its result or object when the input is the resource itself.
+     * The input is named by the "name" of its hint, the variable of the URL template, and by the property otherwise.
      *
      * @return array<string, mixed>
      */
@@ -84,26 +86,57 @@ final class PotentialActionReader
         $required = [];
 
         foreach ([$action, $action->first(self::SCHEMA . 'result'), $action->first(self::SCHEMA . 'object')] as $node) {
-            foreach (array_keys(get_object_vars($node?->raw() ?? new \stdClass())) as $key) {
+            if (null === $node) {
+                continue;
+            }
+
+            foreach (get_object_vars($node->raw()) as $key => $values) {
                 if (!str_ends_with($key, self::INPUT_SUFFIX)) {
                     continue;
                 }
 
-                $property = substr(self::localName($key), 0, -\strlen(self::INPUT_SUFFIX));
+                [$name, $isRequired] = self::input($node, $key);
+                $property = $name ?? substr(self::localName($key), 0, -\strlen(self::INPUT_SUFFIX));
                 $properties[$property] = new \stdClass();
-
-                $hint = $node->value($key);
-                if (\is_string($hint) && \in_array('required', explode(' ', $hint), true)) {
-                    $required[] = $property;
+                if ($isRequired) {
+                    $required[$property] = true;
                 }
             }
         }
 
         $schema = ['type' => 'object', 'properties' => [] === $properties ? new \stdClass() : $properties];
         if ([] !== $required) {
-            $schema['required'] = $required;
+            $schema['required'] = array_keys($required);
         }
 
         return $schema;
+    }
+
+    /**
+     * The hint is the text shorthand ("required name=q") or a PropertyValueSpecification.
+     *
+     * @return array{?string, bool}
+     */
+    private static function input(JsonLdNode $node, string $key): array
+    {
+        $hint = $node->value($key);
+        if (\is_string($hint)) {
+            $name = null;
+            $isRequired = false;
+            foreach (preg_split('/\s+/', $hint, -1, \PREG_SPLIT_NO_EMPTY) ?: [] as $token) {
+                if ('required' === $token) {
+                    $isRequired = true;
+                } elseif (str_starts_with($token, 'name=') && '' !== substr($token, 5)) {
+                    $name = substr($token, 5);
+                }
+            }
+
+            return [$name, $isRequired];
+        }
+
+        $specification = $node->first($key);
+        $name = $specification?->value(self::SCHEMA . 'valueName');
+
+        return [\is_string($name) && '' !== $name ? $name : null, true === $specification?->value(self::SCHEMA . 'valueRequired')];
     }
 }

@@ -103,6 +103,34 @@ class PotentialActionReaderTest extends TestCase
         $this->assertSame(['title'], $create->inputSchema['required']);
     }
 
+    public function testInputNamedByItsHintIsTheTemplateVariable(): void
+    {
+        [$search] = $this->read([
+            [
+                '@type' => 'SearchAction',
+                'target' => ['@type' => 'EntryPoint', 'urlTemplate' => '/books{?search_term}', 'httpMethod' => 'GET'],
+                'query-input' => 'required maxlength=100 name=search_term',
+            ],
+        ]);
+
+        $this->assertSame(['search_term'], array_keys($search->inputSchema['properties']));
+        $this->assertSame(['search_term'], $search->inputSchema['required']);
+    }
+
+    public function testInputSpecifiedAsAPropertyValueSpecification(): void
+    {
+        [$review] = $this->read([
+            [
+                '@type' => 'ReviewAction',
+                'target' => ['@type' => 'EntryPoint', 'urlTemplate' => '/books/42/reviews', 'httpMethod' => 'POST'],
+                'result' => ['@type' => 'Review', 'reviewBody-input' => ['@type' => 'PropertyValueSpecification', 'valueName' => 'body', 'valueRequired' => true]],
+            ],
+        ]);
+
+        $this->assertSame(['body'], array_keys($review->inputSchema['properties']));
+        $this->assertSame(['body'], $review->inputSchema['required']);
+    }
+
     public function testSameTypeTwiceKeepsDistinctNames(): void
     {
         $actions = $this->read([

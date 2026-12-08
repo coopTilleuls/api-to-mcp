@@ -12,6 +12,7 @@ use ApiToMcp\Mcp\QueryParameterStyle;
 use ApiToMcp\Mcp\QueryString;
 use ApiToMcp\Mcp\ResourceAction;
 use ApiToMcp\Mcp\ResourceDescriber;
+use ApiToMcp\Mcp\UriTemplate;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Server\Capability\Discovery\SchemaValidator;
@@ -63,7 +64,20 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
                 return self::error("{$action->name} is not available on {$data->uri} right now" . (null === $action->reason ? '' : ": {$action->reason}"));
             }
 
-            return $this->send($action->method, $action->target, "{$action->name} on {$data->uri}", $data->payload, $action->inputSchema, $action->encodingType, $action->queryParameters, $action->queryStyles);
+            $label = "{$action->name} on {$data->uri}";
+            if (null !== $rejected = $this->rejected($label, $data->payload, $action->inputSchema)) {
+                return $rejected;
+            }
+
+            $target = $action->target;
+            $payload = $data->payload;
+            if ([] !== $action->templateVariables) {
+                $values = array_intersect_key($payload, array_flip($action->templateVariables));
+                $target = UriTemplate::expand($target, $values);
+                $payload = array_diff_key($payload, $values);
+            }
+
+            return $this->dispatch($action->method, $target, $label, $payload, $action->encodingType, $action->queryParameters, $action->queryStyles);
         }
 
         $method = strtoupper($data->method);
@@ -133,6 +147,16 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
             return $rejected;
         }
 
+        return $this->dispatch($method, $target, $label, $payload, $encodingType, $queryParameters, $queryStyles);
+    }
+
+    /**
+     * @param array<string, mixed>               $payload         validated already
+     * @param list<string>                       $queryParameters
+     * @param array<string, QueryParameterStyle> $queryStyles
+     */
+    private function dispatch(string $method, string $target, string $label, array $payload, ?string $encodingType, array $queryParameters, array $queryStyles): CallToolResult
+    {
         $this->logger->info('Invoking API operation', ['uri' => $target, 'method' => $method]);
 
         try {
