@@ -1,0 +1,60 @@
+{
+    "name": "tilia/api-to-mcp-bundle",
+    "description": "Symfony bundle projecting one HTTP API's self-description (Hydra, HAL-FORMS, HAL, OpenAPI, JSON:API) into MCP tools.",
+    "type": "symfony-bundle",
+    "license": "MIT",
+    "keywords": ["mcp", "hydra", "hal", "openapi", "json-api", "api-platform"],
+    "require": {
+        "php": ">=8.4",
+        "api-platform/mcp": "^5.0",
+        "api-platform/metadata": "^5.0",
+        "api-platform/state": "^5.0",
+        "api-platform/symfony": "^5.0",
+        "mcp/sdk": "^0.10",
+        "psr/cache": "^2.0 || ^3.0",
+        "psr/clock": "^1.0",
+        "psr/log": "^2.0 || ^3.0",
+        "sweetrdf/json-ld": "^1.3",
+        "symfony/cache": "^7.4 || ^8.0",
+        "symfony/cache-contracts": "^3.0",
+        "symfony/clock": "^7.4 || ^8.0",
+        "symfony/config": "^7.4 || ^8.0",
+        "symfony/dependency-injection": "^7.4 || ^8.0",
+        "symfony/event-dispatcher": "^7.4 || ^8.0",
+        "symfony/framework-bundle": "^7.4 || ^8.0",
+        "symfony/http-client": "^7.4 || ^8.0",
+        "symfony/http-client-contracts": "^3.0",
+        "symfony/http-foundation": "^7.4 || ^8.0",
+        "symfony/http-kernel": "^7.4 || ^8.0",
+        "symfony/mcp-bundle": "^0.15 || ^1.0 || dev-main",
+        "symfony/routing": "^7.4 || ^8.0",
+        "symfony/security-bundle": "^7.4 || ^8.0",
+        "symfony/service-contracts": "^3.0",
+        "symfony/uid": "^7.4 || ^8.0",
+        "symfony/yaml": "^7.4 || ^8.0",
+        "web-token/jwt-library": "^4.3"
+    },
+    "require-dev": {
+        "api-platform/core": "5.0.x-dev",
+        "nyholm/psr7": "^1.8.2",
+        "phpunit/phpunit": "^13.0.5"
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "autoload": {
+        "psr-4": {
+            "ApiToMcp\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "ApiToMcp\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "php-http/discovery": true
+        },
+        "sort-packages": true
+    }
+}
