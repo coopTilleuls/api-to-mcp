@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace ApiToMcp\Tests\Mcp;
 
+use ApiToMcp\Http\UpstreamCredentials;
 use ApiToMcp\JsonLd\Expander;
 use ApiToMcp\JsonLd\HttpClientDocumentLoader;
 use ApiToMcp\Mcp\HydraResponseParser;
 use ApiToMcp\Mcp\OperationDescription;
+use ApiToMcp\Security\KeyedHash;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 class HydraResponseParserTest extends TestCase
 {
@@ -19,7 +23,7 @@ class HydraResponseParserTest extends TestCase
     protected function setUp(): void
     {
         $mockClient = new MockHttpClient();
-        $loader = new HttpClientDocumentLoader($mockClient);
+        $loader = new HttpClientDocumentLoader($mockClient, new ArrayAdapter(), new UpstreamCredentials([], new RequestStack(), new KeyedHash('secret')));
         $this->expander = new Expander($loader, 'https://localhost/');
         $this->parser = new HydraResponseParser();
     }

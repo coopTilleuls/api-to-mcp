@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace ApiToMcp\Tests\Mcp;
 
+use ApiToMcp\Http\UpstreamCredentials;
 use ApiToMcp\JsonLd\Expander;
 use ApiToMcp\JsonLd\HttpClientDocumentLoader;
 use ApiToMcp\Mcp\PotentialActionReader;
 use ApiToMcp\Mcp\ResourceAction;
+use ApiToMcp\Security\KeyedHash;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 class PotentialActionReaderTest extends TestCase
 {
@@ -23,7 +27,7 @@ class PotentialActionReaderTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->expander = new Expander(new HttpClientDocumentLoader(new MockHttpClient()), 'https://localhost/');
+        $this->expander = new Expander(new HttpClientDocumentLoader(new MockHttpClient(), new ArrayAdapter(), new UpstreamCredentials([], new RequestStack(), new KeyedHash('secret'))), 'https://localhost/');
         $this->reader = new PotentialActionReader();
     }
 
