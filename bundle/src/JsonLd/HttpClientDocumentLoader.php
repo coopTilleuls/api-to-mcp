@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ApiToMcp\JsonLd;
 
+use ApiToMcp\Mcp\Format\LinkHeader;
 use ML\JsonLD\DocumentLoaderInterface;
 use ML\JsonLD\RemoteDocument;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -16,6 +17,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class HttpClientDocumentLoader implements DocumentLoaderInterface
 {
+    private const string CONTEXT_REL = 'http://www.w3.org/ns/json-ld#context';
+
     public function __construct(
         private readonly HttpClientInterface $httpClient,
     ) {
@@ -32,16 +35,8 @@ final class HttpClientDocumentLoader implements DocumentLoaderInterface
         $content = $response->getContent();
         $document = json_decode($content);
 
-        $contextUrl = null;
-        $linkHeaders = $response->getHeaders(false)['link'] ?? [];
-        foreach ($linkHeaders as $linkHeader) {
-            if (str_contains($linkHeader, 'http://www.w3.org/ns/json-ld#context')) {
-                if (preg_match('/<([^>]+)>/', $linkHeader, $matches)) {
-                    $contextUrl = $matches[1];
-                }
-            }
-        }
+        $contextUrl = LinkHeader::find($response, self::CONTEXT_REL);
 
-        return new RemoteDocument($url, $document, 'application/ld+json', $contextUrl);
+        return new RemoteDocument($url, $document, 'application/ld+json', null === $contextUrl ? null : LinkHeader::absolute($contextUrl, (string) $response->getInfo('url')));
     }
 }
