@@ -84,6 +84,21 @@ class HalFormsFormatTest extends TestCase
         $this->assertSame('publish', $actions['publish']->description);
     }
 
+    public function testRelativeReferencesAreResolvedAgainstTheUrlThatWasRead(): void
+    {
+        $body = [
+            '_links' => ['self' => ['href' => '1'], 'author' => ['href' => '../authors/7'], 'reviews' => ['href' => '/books/1/reviews']],
+            '_templates' => ['publish' => ['method' => 'POST', 'target' => '1/publication']],
+        ];
+        $response = new MockHttpClient(new MockResponse('{}', ['response_headers' => ['content-type' => 'application/prs.hal-forms+json']]), 'https://localhost')->request('GET', '/api/books/1');
+
+        $described = new HalFormsFormat()->describe('/api/books/1', $response, json_decode(json_encode($body)));
+
+        $this->assertSame('https://localhost/api/books/1', $described->uri);
+        $this->assertSame('https://localhost/api/books/1/publication', $described->actions[0]->target);
+        $this->assertSame(['https://localhost/api/authors/7', '/books/1/reviews'], array_map(static fn (ResourceLink $link): string => $link->uri, $described->links));
+    }
+
     public function testUntitledDefaultTemplateIsNamedAfterItsMethod(): void
     {
         $body = ['_links' => ['self' => ['href' => '/books/1']], '_templates' => ['default' => ['method' => 'DELETE', 'contentType' => 'application/x-www-form-urlencoded']]];

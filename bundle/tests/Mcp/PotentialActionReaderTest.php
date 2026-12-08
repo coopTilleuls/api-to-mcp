@@ -131,6 +131,15 @@ class PotentialActionReaderTest extends TestCase
         $this->assertSame(['body'], $review->inputSchema['required']);
     }
 
+    public function testRelativeUrlTemplateIsResolvedAgainstTheUrlThatWasRead(): void
+    {
+        [$publish] = $this->read([
+            ['@type' => 'PublishAction', 'target' => ['@type' => 'EntryPoint', 'urlTemplate' => '42/publication{?notify}', 'httpMethod' => 'POST']],
+        ], 'https://localhost/api/books/42');
+
+        $this->assertSame('https://localhost/api/books/42/publication{?notify}', $publish->target);
+    }
+
     public function testSameTypeTwiceKeepsDistinctNames(): void
     {
         $actions = $this->read([
@@ -194,7 +203,7 @@ class PotentialActionReaderTest extends TestCase
      *
      * @return list<ResourceAction>
      */
-    private function read(?array $potentialAction): array
+    private function read(?array $potentialAction, string $url = 'https://localhost/books/42'): array
     {
         $resource = [
             '@context' => ['@vocab' => 'https://localhost/docs.jsonld#', 'potentialAction' => self::ACTION_CONTEXT],
@@ -206,6 +215,6 @@ class PotentialActionReaderTest extends TestCase
             $resource['potentialAction'] = $potentialAction;
         }
 
-        return $this->reader->read($this->expander->expand(json_decode(json_encode($resource))));
+        return $this->reader->read($this->expander->expand(json_decode(json_encode($resource))), $url);
     }
 }

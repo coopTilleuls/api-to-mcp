@@ -6,6 +6,7 @@ namespace ApiToMcp\Mcp;
 
 use ApiToMcp\JsonLd\JsonLdDocument;
 use ApiToMcp\JsonLd\JsonLdNode;
+use ApiToMcp\Mcp\Format\LinkHeader;
 
 /**
  * Reads schema.org potentialAction nodes (https://schema.org/docs/actions.html) of a resource.
@@ -18,7 +19,7 @@ final class PotentialActionReader
     /**
      * @return list<ResourceAction>
      */
-    public function read(JsonLdDocument $doc): array
+    public function read(JsonLdDocument $doc, string $base): array
     {
         $actions = [];
         $seen = [];
@@ -41,6 +42,7 @@ final class PotentialActionReader
             }
 
             $method = strtoupper($method);
+            $url = LinkHeader::resolve($url, $base);
             $encodingType = $target->value(self::SCHEMA . 'encodingType');
 
             $actions[] = new ResourceAction(

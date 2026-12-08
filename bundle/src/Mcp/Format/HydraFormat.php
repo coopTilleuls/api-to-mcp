@@ -85,7 +85,7 @@ final readonly class HydraFormat implements ResourceFormat
             resource: $resource,
             operations: self::onePerMethod($operations),
             memberOperations: $isCollection ? self::onePerMethod($classOperations['member']) : [],
-            actions: $this->actionReader->read($expanded),
+            actions: $this->actionReader->read($expanded, (string) $response->getInfo('url')),
         );
     }
 

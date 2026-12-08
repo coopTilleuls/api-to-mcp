@@ -91,6 +91,17 @@ class JsonApiFormatTest extends TestCase
         );
     }
 
+    public function testPathRelativeLinkIsResolvedAgainstTheUrlThatWasRead(): void
+    {
+        $body = '{"links":{"related":"../author"},"data":{"type":"people","id":"9"}}';
+        $response = self::response('/articles/1/relationships/author', new MockResponse($body, ['response_headers' => ['content-type' => 'application/vnd.api+json']]));
+
+        $this->assertSame(
+            [['rel' => 'related', 'uri' => 'https://localhost/articles/1/author']],
+            self::links($this->format()->describe('/articles/1/relationships/author', $response, json_decode($body))),
+        );
+    }
+
     public function testWithoutADescriptionOnlyTheReadIsOffered(): void
     {
         foreach (['/articles' => 'articles', '/articles/1' => 'article'] as $uri => $fixture) {
