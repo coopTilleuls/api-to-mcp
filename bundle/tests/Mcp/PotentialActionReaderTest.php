@@ -27,7 +27,7 @@ class PotentialActionReaderTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->expander = new Expander(new HttpClientDocumentLoader(new MockHttpClient(), new ArrayAdapter(), new UpstreamCredentials([], new RequestStack(), new KeyedHash('secret'))), 'https://localhost/');
+        $this->expander = new Expander(new HttpClientDocumentLoader(new MockHttpClient(), new ArrayAdapter(), new UpstreamCredentials([], new RequestStack(), new KeyedHash('secret'))));
         $this->reader = new PotentialActionReader();
     }
 
@@ -219,6 +219,6 @@ class PotentialActionReaderTest extends TestCase
             $resource['potentialAction'] = $potentialAction;
         }
 
-        return $this->reader->read($this->expander->expand(json_decode(json_encode($resource))), $url);
+        return $this->reader->read($this->expander->expand(json_decode(json_encode($resource)), 'https://localhost/'), $url);
     }
 }

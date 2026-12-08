@@ -23,7 +23,7 @@ class ExpanderTest extends TestCase
     {
         $mockClient = new MockHttpClient();
         $loader = new HttpClientDocumentLoader($mockClient, new ArrayAdapter(), new UpstreamCredentials([], new RequestStack(), new KeyedHash('secret')));
-        $this->expander = new Expander($loader, 'https://localhost/');
+        $this->expander = new Expander($loader);
     }
 
     public function testExpandDocsJsonLd(): void
@@ -106,7 +106,7 @@ class ExpanderTest extends TestCase
             ],
         ]));
 
-        $doc = $this->expander->expand($docsJsonLd);
+        $doc = $this->expander->expand($docsJsonLd, 'https://localhost/');
 
         $this->assertCount(1, $doc->all());
 
@@ -173,7 +173,7 @@ class ExpanderTest extends TestCase
             ],
         ]));
 
-        $doc = $this->expander->expand($collection);
+        $doc = $this->expander->expand($collection, 'https://localhost/');
         $node = $doc->first();
 
         // hydra:search is accessible

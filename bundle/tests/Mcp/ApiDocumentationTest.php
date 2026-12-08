@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ApiToMcp\Tests\Mcp;
 
+use ApiToMcp\Http\SameOriginHttpClient;
 use ApiToMcp\Http\UpstreamCredentials;
 use ApiToMcp\JsonLd\Expander;
 use ApiToMcp\JsonLd\HttpClientDocumentLoader;
@@ -58,13 +59,13 @@ class ApiDocumentationTest extends TestCase
             ], \JSON_THROW_ON_ERROR));
         }, 'https://localhost');
         $credentials = new UpstreamCredentials([], new RequestStack(), new KeyedHash('secret'));
-        $documentation = new ApiDocumentation($client, new Expander(new HttpClientDocumentLoader($client, new ArrayAdapter(), $credentials), 'https://localhost/'), new HydraResponseParser(), new ArrayAdapter(), new NullLogger(), $credentials);
+        $documentation = new ApiDocumentation($client, new Expander(new HttpClientDocumentLoader($client, new ArrayAdapter(), $credentials)), new HydraResponseParser(), new ArrayAdapter(), new NullLogger(), $credentials);
 
         $first = $documentation->forUrl('https://localhost/docs.jsonld');
 
         $this->assertNotNull($first);
         $this->assertSame($first, $documentation->forUrl('https://localhost/docs.jsonld'));
-        $this->assertSame(['book' => 'https://localhost/#Book'], $first->entrypointLinkClasses);
+        $this->assertSame(['book' => 'https://localhost/docs.jsonld#Book'], $first->entrypointLinkClasses);
         $this->assertSame('https://localhost/', $first->entrypoint);
 
         $documentation->reset();
@@ -73,6 +74,33 @@ class ApiDocumentationTest extends TestCase
         $this->assertNotSame($first, $next, 'A request does not see the objects of the previous one');
         $this->assertSame($first->entrypointLinkClasses, $next?->entrypointLinkClasses);
         $this->assertSame(1, $requests);
+    }
+
+    public function testRelativeIdsOfTheDocumentationAreResolvedAgainstItsFinalUrl(): void
+    {
+        $client = new SameOriginHttpClient(new MockHttpClient(static fn (string $method, string $url): MockResponse => match ($url) {
+            'https://localhost/docs.jsonld' => new MockResponse('', ['http_code' => 301, 'response_headers' => ['Location' => '/api/docs.jsonld']]),
+            default => new MockResponse(json_encode([
+                '@context' => ['@vocab' => 'http://www.w3.org/ns/hydra/core#', 'rdfs' => 'http://www.w3.org/2000/01/rdf-schema#', 'range' => ['@id' => 'rdfs:range', '@type' => '@id']],
+                '@id' => 'docs.jsonld',
+                '@type' => 'ApiDocumentation',
+                'entrypoint' => ['@id' => './'],
+                'supportedClass' => [
+                    ['@id' => '#Book', '@type' => 'Class', 'title' => 'Book'],
+                    ['@id' => '#Entrypoint', '@type' => 'Class', 'title' => 'Entrypoint', 'supportedProperty' => [[
+                        'property' => ['@id' => '#Entrypoint/book', '@type' => 'Link', 'range' => '#Book'],
+                        'title' => 'book',
+                    ]]],
+                ],
+            ], \JSON_THROW_ON_ERROR)),
+        }, 'https://localhost'), 'https://localhost');
+        $credentials = new UpstreamCredentials([], new RequestStack(), new KeyedHash('secret'));
+        $documentation = new ApiDocumentation($client, new Expander(new HttpClientDocumentLoader($client, new ArrayAdapter(), $credentials)), new HydraResponseParser(), new ArrayAdapter(), new NullLogger(), $credentials);
+
+        $docs = $documentation->forUrl('https://localhost/docs.jsonld');
+
+        $this->assertSame(['book' => 'https://localhost/api/docs.jsonld#Book'], $docs?->entrypointLinkClasses);
+        $this->assertSame('https://localhost/api/', $docs->entrypoint);
     }
 
     /**

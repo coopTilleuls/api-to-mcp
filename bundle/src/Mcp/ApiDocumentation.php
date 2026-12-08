@@ -55,9 +55,10 @@ final class ApiDocumentation implements ResetInterface
         try {
             return $this->loaded[$key] = $this->cache->get($key, function (ItemInterface $item) use ($url): HydraDocumentation {
                 $item->expiresAfter($this->ttl);
-                $compact = json_decode($this->upstreamClient->request('GET', $url)->getContent(), false, 512, \JSON_THROW_ON_ERROR);
+                $response = $this->upstreamClient->request('GET', $url);
+                $compact = json_decode($response->getContent(), false, 512, \JSON_THROW_ON_ERROR);
 
-                return $this->parser->index($this->expander->expand($compact));
+                return $this->parser->index($this->expander->expand($compact, (string) $response->getInfo('url')));
             });
         } catch (\Throwable $e) {
             $this->logger->warning('Failed to fetch/expand API documentation', ['url' => $url, 'error' => $e->getMessage()]);

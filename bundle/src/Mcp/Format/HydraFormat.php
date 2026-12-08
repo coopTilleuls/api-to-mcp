@@ -52,7 +52,7 @@ final readonly class HydraFormat implements ResourceFormat
 
         try {
             // sweetrdf/json-ld strips @context from its input
-            $expanded = $this->expander->expand(clone $resource);
+            $expanded = $this->expander->expand(clone $resource, (string) $response->getInfo('url'));
         } catch (\Throwable $e) {
             $this->logger->warning('JSON-LD expansion failed, no operations described', ['uri' => $uri, 'error' => $e->getMessage()]);
             $expanded = new JsonLdDocument([]);

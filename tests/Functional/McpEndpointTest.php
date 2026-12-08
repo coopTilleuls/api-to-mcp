@@ -556,6 +556,31 @@ class McpEndpointTest extends WebTestCase
         $this->assertContains(['POST', 'https://localhost/books/1/reviews?lang=fr', '{"body":"Great"}'], $calls);
     }
 
+    public function testStatelessClassOperationsComeFromTheClassTheResourceTypeNamesInDocumentationUnderASubPath(): void
+    {
+        static::getContainer()->set('api_to_mcp.upstream_client', new MockHttpClient(static fn (string $method, string $url): MockResponse => match ($url) {
+            'https://localhost/api/books/1' => new MockResponse(json_encode([
+                '@context' => ['@vocab' => 'https://localhost/api/docs.jsonld#'],
+                '@id' => '/api/books/1',
+                '@type' => 'Book',
+            ]), ['response_headers' => ['content-type' => 'application/ld+json', 'link' => '<https://localhost/api/docs.jsonld>; rel="http://www.w3.org/ns/hydra/core#apiDocumentation"']]),
+            'https://localhost/api/docs.jsonld' => new MockResponse(json_encode([
+                '@context' => ['@vocab' => 'http://www.w3.org/ns/hydra/core#'],
+                '@id' => 'docs.jsonld',
+                '@type' => 'ApiDocumentation',
+                'supportedClass' => [
+                    ['@id' => 'https://schema.org/Book', '@type' => 'Class', 'title' => 'Book', 'supportedOperation' => [['@type' => 'Operation', 'method' => 'DELETE', 'title' => 'deleteSchemaBook']]],
+                    ['@id' => '#Book', '@type' => 'Class', 'title' => 'Book', 'supportedOperation' => [['@type' => 'Operation', 'method' => 'PATCH', 'title' => 'patchBook']]],
+                ],
+            ])),
+            default => new MockResponse('', ['http_code' => 404]),
+        }, 'https://localhost'));
+
+        $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/api/books/1']]);
+
+        $this->assertSame(['PATCH'], array_column($read['result']['structuredContent']['operations'] ?? [], 'method'), json_encode($read));
+    }
+
     public function testStatelessPotentialActionWithoutTargetIsListedAsUnavailable(): void
     {
         $this->browser->disableReboot();

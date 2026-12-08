@@ -11,7 +11,6 @@ use ApiToMcp\Http\CorsPolicy;
 use ApiToMcp\Http\GatewayTokenListener;
 use ApiToMcp\Http\SameOriginHttpClient;
 use ApiToMcp\Http\UpstreamCredentials;
-use ApiToMcp\JsonLd\Expander;
 use ApiToMcp\Mcp\AllowedHosts;
 use ApiToMcp\Mcp\DiscoveryMode;
 use ApiToMcp\Mcp\DiscoveryModeResolver;
@@ -229,7 +228,6 @@ class ApiToMcpBundle extends AbstractBundle
         $services->get('api_to_mcp.boot_check.upstream_base_url')->arg('$url', $upstream['base_url']);
         $services->get('api_to_mcp.boot_check.legacy_discovery_mode')->args([$mcp['legacy_discovery_mode']]);
         $services->get(SameOriginHttpClient::class)->arg('$baseUri', $upstream['base_url']);
-        $services->get(Expander::class)->arg('$baseUrl', $upstream['base_url']);
         $services->get(UpstreamAccept::class)->arg('$configured', $upstream['accept']);
         $services->get(OpenApiDocuments::class)->arg('$configuredUrl', $upstream['openapi_document_url']);
 

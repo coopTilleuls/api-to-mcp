@@ -199,8 +199,9 @@ final class ToolGroups implements ResetInterface
         try {
             $stored = $this->cache->get('collection_searches.' . hash('xxh128', $url) . $this->credentials->cacheScope(), function (ItemInterface $item) use ($url, $links): array {
                 $item->expiresAfter($this->ttl);
-                $collection = json_decode($this->upstreamClient->request('GET', $url)->getContent(), false, 512, \JSON_THROW_ON_ERROR);
-                $expanded = $this->expander->expand(clone $collection);
+                $response = $this->upstreamClient->request('GET', $url);
+                $collection = json_decode($response->getContent(), false, 512, \JSON_THROW_ON_ERROR);
+                $expanded = $this->expander->expand(clone $collection, (string) $response->getInfo('url'));
 
                 $searches = [];
                 foreach ($this->parser->extractAffordances($expanded, $collection, $links) as $affordance) {

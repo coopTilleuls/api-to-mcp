@@ -54,7 +54,7 @@ final class DynamicToolRegistryTest extends TestCase
     private static function toolGroups(): ToolGroups
     {
         $http = new MockHttpClient();
-        $expander = new Expander(new HttpClientDocumentLoader($http, new ArrayAdapter(), new UpstreamCredentials([], new RequestStack(), new KeyedHash('secret'))), 'https://localhost/');
+        $expander = new Expander(new HttpClientDocumentLoader($http, new ArrayAdapter(), new UpstreamCredentials([], new RequestStack(), new KeyedHash('secret'))));
         $cache = new ArrayAdapter();
         $credentials = new WithoutUpstreamAuthorization(new CurrentCaller(new TokenStorage()));
 

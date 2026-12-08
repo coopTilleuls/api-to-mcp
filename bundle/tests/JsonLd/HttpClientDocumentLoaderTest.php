@@ -26,10 +26,10 @@ final class HttpClientDocumentLoaderTest extends TestCase
 
     public function testWellKnownContextsAreBundledAndNeverFetched(): void
     {
-        $expander = new Expander($this->loader(new MockHttpClient(static fn (string $method, string $url): never => throw new \LogicException("No request expected, {$url} was requested."))), 'https://localhost/');
+        $expander = new Expander($this->loader(new MockHttpClient(static fn (string $method, string $url): never => throw new \LogicException("No request expected, {$url} was requested."))));
 
-        $hydra = $expander->expand(json_decode('{"@context":"http://www.w3.org/ns/hydra/context.jsonld","@id":"/books","@type":"Collection"}'));
-        $schema = $expander->expand(json_decode('{"@context":"https://schema.org/","@id":"/books/1","@type":"Book","name":"Hyperion"}'));
+        $hydra = $expander->expand(json_decode('{"@context":"http://www.w3.org/ns/hydra/context.jsonld","@id":"/books","@type":"Collection"}'), 'https://localhost/');
+        $schema = $expander->expand(json_decode('{"@context":"https://schema.org/","@id":"/books/1","@type":"Book","name":"Hyperion"}'), 'https://localhost/');
 
         $this->assertSame([Vocab::COLLECTION], $hydra->first()?->types());
         $this->assertSame('Hyperion', $schema->first()?->value('http://schema.org/name'));
@@ -42,10 +42,10 @@ final class HttpClientDocumentLoaderTest extends TestCase
             ++$requests;
 
             return new MockResponse('{"@context":{"@vocab":"https://localhost/docs.jsonld#"}}');
-        }, 'https://localhost')), 'https://localhost/');
+        }, 'https://localhost')));
 
-        $expander->expand(json_decode('{"@context":"/contexts/Book","@id":"/books/1","title":"Hyperion"}'));
-        $second = $expander->expand(json_decode('{"@context":"/contexts/Book","@id":"/books/2","title":"Dune"}'));
+        $expander->expand(json_decode('{"@context":"/contexts/Book","@id":"/books/1","title":"Hyperion"}'), 'https://localhost/');
+        $second = $expander->expand(json_decode('{"@context":"/contexts/Book","@id":"/books/2","title":"Dune"}'), 'https://localhost/');
 
         $this->assertSame(1, $requests);
         $this->assertSame('Dune', $second->first()?->value('https://localhost/docs.jsonld#title'));

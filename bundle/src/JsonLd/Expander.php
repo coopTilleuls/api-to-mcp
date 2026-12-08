@@ -10,16 +10,18 @@ final class Expander
 {
     public function __construct(
         private readonly HttpClientDocumentLoader $documentLoader,
-        private readonly string $baseUrl,
     ) {
     }
 
-    public function expand(\stdClass $jsonLd): JsonLdDocument
+    /**
+     * @param string $documentUrl the URL the document was read from, after redirects: its relative IRIs are relative to it
+     */
+    public function expand(\stdClass $jsonLd, string $documentUrl): JsonLdDocument
     {
         $jsonLd = $this->normalizeContext($jsonLd);
 
         $expanded = JsonLD::expand($jsonLd, [
-            'base' => $this->baseUrl,
+            'base' => $documentUrl,
             'documentLoader' => $this->documentLoader,
         ]);
 

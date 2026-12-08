@@ -76,7 +76,7 @@ final class ReadApiResourceProcessor implements ProcessorInterface
 
         // Clone because sweetrdf/json-ld mutates the input stdClass (strips @context)
         try {
-            $expanded = $this->expander->expand(clone $compactJsonLd);
+            $expanded = $this->expander->expand(clone $compactJsonLd, (string) $response->getInfo('url'));
         } catch (\Throwable $e) {
             $this->logger->warning('JSON-LD expansion failed, skipping affordance discovery', ['uri' => $uri, 'error' => $e->getMessage()]);
             $expanded = new JsonLdDocument([]);
