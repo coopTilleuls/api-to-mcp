@@ -62,19 +62,30 @@ final readonly class AffordanceInvoker
         $target = $this->target($config, $arguments);
 
         if ('DELETE' !== $config->method) {
-            $body = $config->declaresArgument('payload') && isset($arguments['payload'])
-                ? $arguments['payload']
-                : array_diff_key(
-                    array_intersect_key($arguments, (array) ($config->inputSchema['properties'] ?? [])),
-                    array_flip(['uri', 'payload', $config->parentParam ?? '']),
-                );
-
+            $body = null !== $config->payloadParam ? $arguments[$config->payloadParam] ?? [] : $this->bodyProperties($config, $arguments);
             if ([] !== $body) {
                 $options['json'] = $body;
             }
         }
 
         return self::result("{$config->name} ({$config->method} {$target})", $this->upstreamClient->request((string) $config->method, $target, $options));
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     *
+     * @return array<string, mixed>
+     */
+    private function bodyProperties(StoredAffordance $config, array $arguments): array
+    {
+        $body = [];
+        foreach (array_keys((array) ($config->inputSchema['properties'] ?? [])) as $name) {
+            if ($name !== $config->targetParam && $name !== $config->parentParam && \array_key_exists($name, $arguments)) {
+                $body[$name] = $arguments[$name];
+            }
+        }
+
+        return $body;
     }
 
     private static function result(string $label, ResponseInterface $response): CallToolResult
@@ -98,8 +109,8 @@ final readonly class AffordanceInvoker
             return $this->followLink($this->argument($arguments, $config->parentParam ?? ''), $config->link);
         }
 
-        if ($config->declaresArgument('uri')) {
-            $uri = $this->argument($arguments, 'uri');
+        if (null !== $config->targetParam) {
+            $uri = $this->argument($arguments, $config->targetParam);
             if ([] === $config->advertisedBy) {
                 return $uri;
             }
@@ -111,10 +122,6 @@ final readonly class AffordanceInvoker
             }
 
             throw new \InvalidArgumentException(\sprintf('"%s" is only available on %s. Read "%s" first: run it only if that resource lists it in hydra:operation.', $config->name, implode(', ', $config->advertisedBy), $uri));
-        }
-
-        if ('search' === $config->type && $config->declaresArgument('collection')) {
-            return $this->argument($arguments, 'collection');
         }
 
         return $config->uri ?? throw new \LogicException(\sprintf('Tool "%s" has no target.', $config->name));

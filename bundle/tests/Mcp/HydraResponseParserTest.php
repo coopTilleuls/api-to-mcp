@@ -499,6 +499,53 @@ class HydraResponseParserTest extends TestCase
         $this->assertArrayHasKey('rating', $search->inputSchema['properties']);
     }
 
+    public function testSearchVariableNamedCollectionKeepsItsName(): void
+    {
+        $compactJsonLd = json_decode(json_encode([
+            '@context' => ['@vocab' => 'http://www.w3.org/ns/hydra/core#'],
+            '@id' => '/books/1/reviews',
+            '@type' => 'Collection',
+            'search' => [
+                '@type' => 'IriTemplate',
+                'template' => '/books/1/reviews{?collection}',
+                'mapping' => [['@type' => 'IriTemplateMapping', 'variable' => 'collection', 'property' => 'collection', 'required' => true]],
+            ],
+        ]));
+
+        [$search] = $this->parser->extractAffordances($this->expander->expand(clone $compactJsonLd), $compactJsonLd);
+
+        $this->assertSame('collection_iri', $search->targetParam);
+        $this->assertSame(['collection'], $search->paramNames);
+        $this->assertSame(['collection_iri', 'collection'], $search->inputSchema['required']);
+        $this->assertSame('Filter by collection', $search->inputSchema['properties']['collection']['description']);
+    }
+
+    public function testABodyPropertyNamedUriOrPayloadIsNotShadowedByATargetArgument(): void
+    {
+        $docs = $this->expander->expand(json_decode(json_encode([
+            '@context' => ['@vocab' => 'http://www.w3.org/ns/hydra/core#'],
+            '@id' => '/docs.jsonld',
+            '@type' => 'ApiDocumentation',
+            'supportedClass' => [[
+                '@id' => 'https://localhost/#Webhook',
+                '@type' => 'Class',
+                'title' => 'Webhook',
+                'supportedProperty' => [
+                    ['@type' => 'SupportedProperty', 'property' => ['@id' => '#Webhook/uri', 'label' => 'uri'], 'title' => 'uri', 'required' => true, 'writeable' => true],
+                    ['@type' => 'SupportedProperty', 'property' => ['@id' => '#Webhook/payload', 'label' => 'payload'], 'title' => 'payload', 'writeable' => true],
+                ],
+                'supportedOperation' => [['@type' => 'Operation', 'method' => 'PUT', 'title' => 'putWebhook']],
+            ]],
+        ])));
+
+        [$put] = $this->parser->extractClassOperations($docs, 'https://localhost/#Webhook', []);
+
+        $this->assertSame('resource_uri', $put->targetParam);
+        $this->assertNull($put->payloadParam);
+        $this->assertSame(['resource_uri', 'uri'], $put->inputSchema['required']);
+        $this->assertSame(['resource_uri', 'uri', 'payload'], array_keys($put->inputSchema['properties']));
+    }
+
     public function testInlineOperationTakesTheAdvertisingResource(): void
     {
         $compactJsonLd = json_decode(json_encode([

@@ -18,6 +18,7 @@ use ApiToMcp\Mcp\Format\SnakeCase;
 final class HydraResponseParser
 {
     private const int MAX_TOOL_NAME_LENGTH = 64;
+    private const array RENAMED_TARGETS = ['uri' => 'resource_uri'];
 
     /**
      * Extract affordances from an expanded resource response (inline hydra:search and hydra:operation).
@@ -313,20 +314,14 @@ final class HydraResponseParser
                         continue;
                     }
 
-                    $parentParam = SnakeCase::of($domainName);
-                    if ($this->bodyDeclares($expects, $classMap, $method, $parentParam)) {
-                        $parentParam .= '_iri';
-                    }
-
                     $affordances[] = $this->buildOperationAffordance(
                         $operation,
                         $method,
                         $linkName,
                         $expects,
                         $classMap,
-                        [$parentParam => \sprintf('IRI of the %s whose "%s" link is the target', $domainName, $linkName)],
+                        [SnakeCase::of($domainName) => \sprintf('IRI of the %s whose "%s" link is the target', $domainName, $linkName)],
                         link: $linkName,
-                        parentParam: $parentParam,
                     );
                 }
             }
@@ -342,19 +337,7 @@ final class HydraResponseParser
 
     /**
      * @param array<string, JsonLdNode> $classMap
-     */
-    private function bodyDeclares(?string $classId, array $classMap, string $method, string $name): bool
-    {
-        if ('GET' === $method || 'DELETE' === $method) {
-            return false;
-        }
-
-        return isset($this->collectBodyProperties($this->resolveClass($classId, $classMap), $method)[0][$name]);
-    }
-
-    /**
-     * @param array<string, JsonLdNode> $classMap
-     * @param array<string, string>     $targetParams arguments locating the target, name => description
+     * @param array<string, string>     $targetParams the argument locating the target, name => description: "uri", or the parent of $link
      */
     private function buildOperationAffordance(
         JsonLdNode $operation,
@@ -365,7 +348,6 @@ final class HydraResponseParser
         array $targetParams,
         ?string $uri = null,
         ?string $link = null,
-        ?string $parentParam = null,
     ): StoredAffordance {
         // Use the operation's own name (hydra:title) as tool name — never guess from HTTP method
         $operationTitle = $operation->value(Vocab::TITLE);
@@ -379,15 +361,19 @@ final class HydraResponseParser
             ? [[], []]
             : $this->collectBodyProperties($this->resolveClass($expectsClassId, $classMap), $method);
 
+        [$inputSchema, $targetParam, $payloadParam] = self::assembleSchema($properties, $required, $method, $targetParams);
+
         return new StoredAffordance(
             name: $toolName,
             description: $description,
-            inputSchema: $this->assembleSchema($properties, $required, $method, $targetParams),
+            inputSchema: $inputSchema,
             type: 'operation',
             uri: $uri,
             method: $method,
             link: $link,
-            parentParam: $parentParam,
+            parentParam: null === $link ? null : $targetParam,
+            targetParam: null === $link ? $targetParam : null,
+            payloadParam: $payloadParam,
         );
     }
 
@@ -756,9 +742,10 @@ final class HydraResponseParser
         $entrypointCollections = array_map(Iri::path(...), $entrypointLinks);
         $isEntrypointCollection = \is_string($collectionUri) && \in_array(Iri::path($collectionUri), $entrypointCollections, true);
 
+        $targetParam = null;
         if (!$isEntrypointCollection) {
-            $inputSchema['properties'] = ['collection' => ['type' => 'string', 'description' => "IRI of the {$resourceName} collection to search"]] + $inputSchema['properties'];
-            $inputSchema['required'] = ['collection', ...$inputSchema['required'] ?? []];
+            [$properties, $required, $targetParam] = self::withTarget($inputSchema['properties'], $inputSchema['required'] ?? [], ['collection' => "IRI of the {$resourceName} collection to search"]);
+            $inputSchema = ['type' => 'object', 'properties' => $properties, 'required' => $required];
         }
 
         return [
@@ -769,6 +756,7 @@ final class HydraResponseParser
                 type: 'search',
                 uri: $isEntrypointCollection ? $collectionUri : null,
                 paramNames: $paramNames,
+                targetParam: $targetParam,
             ),
         ];
     }
@@ -828,13 +816,16 @@ final class HydraResponseParser
                 }
             }
 
+            [$inputSchema, $targetParam, $payloadParam] = self::assembleSchema($properties, $required, $method, ['uri' => 'The URI of a resource that lists this operation in its hydra:operation']);
             $affordances[] = new StoredAffordance(
                 name: $toolName,
                 description: $description,
-                inputSchema: $this->assembleSchema($properties, $required, $method, ['uri' => 'The URI of a resource that lists this operation in its hydra:operation']),
+                inputSchema: $inputSchema,
                 type: 'operation',
                 method: $method,
                 advertisedBy: [$resourceUri],
+                targetParam: $targetParam,
+                payloadParam: $payloadParam,
             );
         }
 
@@ -909,30 +900,59 @@ final class HydraResponseParser
     }
 
     /**
-     * Assemble a JSON Schema envelope for a tool's input: the required target arguments, then the body
-     * properties, or a free "payload" when a body is expected but its properties are unknown.
+     * The JSON Schema of a tool's input: the target argument, then the body properties, or a free "payload"
+     * when a body is expected but its properties are unknown.
      *
      * @param array<string, array<string, string>> $properties
-     * @param string[]                             $required
-     * @param array<string, string>                $targetParams name => description
+     * @param list<string>                         $required
+     * @param array<string, string>                $targetParams at most one, name => description
      *
-     * @return array<string, mixed>
+     * @return array{array<string, mixed>, ?string, ?string} the schema, the name the target argument got and the name of the free payload
      */
-    private function assembleSchema(array $properties, array $required, string $method, array $targetParams): array
+    private static function assembleSchema(array $properties, array $required, string $method, array $targetParams): array
     {
+        $payloadParam = null;
         if ([] === $properties && 'DELETE' !== $method && 'GET' !== $method) {
-            $properties = ['payload' => ['type' => 'object', 'description' => 'JSON payload for the request']];
+            $payloadParam = 'payload';
+            $properties = [$payloadParam => ['type' => 'object', 'description' => 'JSON payload for the request']];
         }
 
-        $targets = array_map(static fn (string $description): array => ['type' => 'string', 'description' => $description], $targetParams);
-        $properties = $targets + $properties;
-        $required = [...array_keys($targetParams), ...$required];
+        [$properties, $required, $targetParam] = self::withTarget($properties, $required, $targetParams);
 
         $schema = ['type' => 'object', 'properties' => [] === $properties ? new \stdClass() : $properties];
         if ([] !== $required) {
             $schema['required'] = $required;
         }
 
-        return $schema;
+        return [$schema, $targetParam, $payloadParam];
+    }
+
+    /**
+     * The target argument comes first, renamed when a body property or a template variable already has its name.
+     *
+     * @param array<string, array<string, string>> $properties
+     * @param list<string>                         $required
+     * @param array<string, string>                $targetParams at most one, name => description
+     *
+     * @return array{array<string, array<string, string>>, list<string>, ?string}
+     */
+    private static function withTarget(array $properties, array $required, array $targetParams): array
+    {
+        $targetParam = null;
+        $targets = [];
+        foreach ($targetParams as $name => $description) {
+            $targetParam = isset($properties[$name]) ? self::RENAMED_TARGETS[$name] ?? "{$name}_iri" : $name;
+            while (isset($properties[$targetParam])) {
+                $targetParam .= '_iri';
+            }
+            $targets[$targetParam] = ['type' => 'string', 'description' => $description];
+        }
+
+        $requiredNames = [];
+        foreach ([...array_keys($targets), ...$required] as $name) {
+            $requiredNames[$name] = true;
+        }
+
+        return [$targets + $properties, array_keys($requiredNames), $targetParam];
     }
 }

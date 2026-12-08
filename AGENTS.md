@@ -51,14 +51,14 @@ A tool is identified by its name and never carries a target found on one resourc
 
 | Affordance | Arguments | Target |
 |---|---|---|
-| Class `supportedOperation` | `uri` | the given resource |
+| Class `supportedOperation` | `uri` (`resource_uri` if the body has a `uri`) | the given resource (`targetParam`) |
 | `#Entrypoint/x` link operation | body | the entrypoint's `x` value (`uri`); not registered when the entrypoint has no `x` |
 | Other `hydra:Link` operation (`#Book/reviews`) | `book` (the link's domain in snake_case, `_iri` suffix if the body has that name) + body | GET the parent, read `reviews` from its compact JSON-LD (`link`, `parentParam`) |
 | `hydra:search` on an entrypoint collection | template variables | that collection (`uri`) |
-| `hydra:search` elsewhere | `collection` + template variables | the given collection |
-| Inline `hydra:operation` | `uri` | the given resource, only if it is one of `advertisedBy` (resources whose representation listed it); seeing it on another resource extends `advertisedBy` |
+| `hydra:search` elsewhere | `collection` (`collection_iri` if a variable has that name) + template variables | the given collection (`targetParam`) |
+| Inline `hydra:operation` | `uri` (as for a class operation) | the given resource (`targetParam`), only if it is one of `advertisedBy` (resources whose representation listed it); seeing it on another resource extends `advertisedBy` |
 
-The `uri` argument is only honored when the tool's schema declares it, and only declared body properties are sent. A second affordance with an existing name but another binding is ignored with a warning.
+A target argument never takes the name of a body property or a template variable: it is renamed instead. The body is the declared body properties, or the `payload` argument (`payloadParam`) when the documentation declares none. A second affordance with an existing name but another binding is ignored with a warning.
 
 After registering new tools, `Fiber::suspend()` sends a `ToolListChangedNotification` to the MCP client.
 
