@@ -59,7 +59,7 @@ final class ApiToMcpBundleTest extends TestCase
         $builder = self::prepended(['upstream' => ['base_url' => '%env(UPSTREAM_BASE_URL)%', 'tls_verify' => '%env(bool:UPSTREAM_TLS_VERIFY)%']]);
 
         $this->assertSame(
-            ['base_uri' => '%env(UPSTREAM_BASE_URL)%', 'verify_peer' => '%env(bool:UPSTREAM_TLS_VERIFY)%', 'verify_host' => '%env(bool:UPSTREAM_TLS_VERIFY)%'],
+            ['base_uri' => '%env(UPSTREAM_BASE_URL)%', 'verify_peer' => '%env(bool:UPSTREAM_TLS_VERIFY)%', 'verify_host' => '%env(bool:UPSTREAM_TLS_VERIFY)%', 'max_redirects' => 0],
             $builder->getExtensionConfig('framework')[0]['http_client']['scoped_clients']['api_to_mcp.upstream_client'],
         );
     }

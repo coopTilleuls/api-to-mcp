@@ -41,6 +41,20 @@ final class CallerCredentialHttpClientTest extends TestCase
         $this->assertSame([], $sent[0]);
     }
 
+    public function testAResponseWithoutCredentialCanBeStreamedThroughTheClient(): void
+    {
+        $sent = [];
+        $client = $this->client($sent, null);
+        $response = $client->request('GET', '/books');
+
+        $chunks = 0;
+        foreach ($client->stream($response) as $chunk) {
+            ++$chunks;
+        }
+
+        $this->assertGreaterThan(0, $chunks);
+    }
+
     public function testKeepsAnAuthorizationTheRequestAlreadyCarries(): void
     {
         $sent = [];

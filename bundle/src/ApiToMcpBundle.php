@@ -168,6 +168,8 @@ class ApiToMcpBundle extends AbstractBundle
                 'base_uri' => $baseUrl,
                 'verify_peer' => $verify,
                 'verify_host' => $verify,
+                // SameOriginHttpClient follows redirects itself, checking each Location.
+                'max_redirects' => 0,
             ]]]]);
         }
 

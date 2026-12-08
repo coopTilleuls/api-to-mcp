@@ -26,7 +26,7 @@ final class CallerCredentialHttpClient implements HttpClientInterface
     public function request(string $method, string $url, array $options = []): ResponseInterface
     {
         if (self::carriesAuthorization($options) || null === $credential = $this->credentials->forCurrentCaller()) {
-            return $this->client->request($method, $url, $options);
+            return new AsyncResponse($this->client, $method, $url, $options);
         }
 
         $options['headers'] = (array) ($options['headers'] ?? []);
