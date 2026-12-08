@@ -65,7 +65,13 @@ final readonly class HydraFormat implements ResourceFormat
 
         $classOperations = ['collection' => [], 'member' => []];
         if (null !== $docs) {
-            $candidates = $isCollection ? [] : array_values(array_diff($types, [Vocab::COLLECTION]));
+            $candidates = [];
+            foreach ($isCollection ? [] : $types as $type) {
+                if (Vocab::COLLECTION !== $type) {
+                    $candidates[] = $type;
+                }
+            }
+
             if (null !== $managedClass = $this->parser->resolveManagedClass($expanded, $resource)) {
                 $candidates[] = $managedClass;
             }

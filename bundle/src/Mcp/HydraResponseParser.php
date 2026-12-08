@@ -704,8 +704,16 @@ final class HydraResponseParser
         $resourceName = $this->deriveResourceName($node);
         $paramNames = array_keys($inputSchema['properties']);
         $collectionUri = $compactJsonLd->{'@id'} ?? $node->nodeId();
-        $entrypointCollections = array_map(Iri::path(...), $entrypointLinks);
-        $isEntrypointCollection = \is_string($collectionUri) && \in_array(Iri::path($collectionUri), $entrypointCollections, true);
+        $isEntrypointCollection = false;
+        if (\is_string($collectionUri)) {
+            $collectionPath = Iri::path($collectionUri);
+            foreach ($entrypointLinks as $link) {
+                if (Iri::path($link) === $collectionPath) {
+                    $isEntrypointCollection = true;
+                    break;
+                }
+            }
+        }
 
         $targetParam = null;
         if (!$isEntrypointCollection) {

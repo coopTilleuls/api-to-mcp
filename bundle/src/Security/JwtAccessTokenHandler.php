@@ -144,7 +144,14 @@ final readonly class JwtAccessTokenHandler implements AccessTokenHandlerInterfac
 
         $item->expiresAfter(self::KEYS_TTL);
 
-        return array_values(array_filter($keys, static fn (mixed $key): bool => \is_array($key) && 'enc' !== ($key['use'] ?? null)));
+        $signing = [];
+        foreach ($keys as $key) {
+            if (\is_array($key) && 'enc' !== ($key['use'] ?? null)) {
+                $signing[] = $key;
+            }
+        }
+
+        return $signing;
     }
 
     /**

@@ -14,14 +14,24 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
  */
 final readonly class AudienceTokenHandler implements AccessTokenHandlerInterface
 {
+    /** @var array<string, true> */
+    private array $accepted;
+
     /**
      * @param list<string> $audiences
      */
-    public function __construct(private AccessTokenHandlerInterface $verifier, private array $audiences)
+    public function __construct(private AccessTokenHandlerInterface $verifier, array $audiences)
     {
         if ([] === $audiences) {
             throw new \InvalidArgumentException('At least one accepted audience is required.');
         }
+
+        $accepted = [];
+        foreach ($audiences as $audience) {
+            $accepted[$audience] = true;
+        }
+
+        $this->accepted = $accepted;
     }
 
     public function getUserBadgeFrom(#[\SensitiveParameter] string $accessToken): UserBadge
@@ -29,12 +39,12 @@ final readonly class AudienceTokenHandler implements AccessTokenHandlerInterface
         $badge = $this->verifier->getUserBadgeFrom($accessToken);
 
         $audience = $badge->getAttributes()['aud'] ?? [];
-        $audience = array_filter(\is_array($audience) ? $audience : [$audience], \is_string(...));
-
-        if ([] === array_intersect($audience, $this->audiences)) {
-            throw new BadCredentialsException('The access token was not issued for this resource.');
+        foreach (\is_array($audience) ? $audience : [$audience] as $name) {
+            if (\is_string($name) && isset($this->accepted[$name])) {
+                return $badge;
+            }
         }
 
-        return $badge;
+        throw new BadCredentialsException('The access token was not issued for this resource.');
     }
 }

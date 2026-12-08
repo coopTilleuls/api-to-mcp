@@ -96,12 +96,17 @@ final readonly class OpenApiDocument
     /**
      * Inlines every #/components/ reference; a reference met again inside itself becomes an empty schema.
      *
-     * @param list<string> $stack
+     * @param array<string, true> $stack
      */
     public function resolve(mixed $node, array $stack = []): mixed
     {
         if (\is_array($node)) {
-            return array_map(fn (mixed $item): mixed => $this->resolve($item, $stack), $node);
+            $items = [];
+            foreach ($node as $key => $item) {
+                $items[$key] = $this->resolve($item, $stack);
+            }
+
+            return $items;
         }
 
         if (!$node instanceof \stdClass) {
@@ -110,13 +115,13 @@ final readonly class OpenApiDocument
 
         $ref = $node->{'$ref'} ?? null;
         if (\is_string($ref) && str_starts_with($ref, '#/components/')) {
-            if (\in_array($ref, $stack, true)) {
+            if (isset($stack[$ref])) {
                 return new \stdClass();
             }
 
             $target = self::pointer($this->document, $ref);
 
-            return null === $target ? $node : $this->resolve($target, [...$stack, $ref]);
+            return null === $target ? $node : $this->resolve($target, $stack + [$ref => true]);
         }
 
         $copy = new \stdClass();
@@ -156,6 +161,11 @@ final readonly class OpenApiDocument
             return [];
         }
 
-        return array_map(static fn (string $token): string => strtr(rawurldecode($token), ['~1' => '/', '~0' => '~']), explode('/', substr($pointer, 1)));
+        $tokens = [];
+        foreach (explode('/', substr($pointer, 1)) as $token) {
+            $tokens[] = strtr(rawurldecode($token), ['~1' => '/', '~0' => '~']);
+        }
+
+        return $tokens;
     }
 }

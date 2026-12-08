@@ -65,7 +65,14 @@ final readonly class GatewayAuthConfig
         if (AuthMode::OAuth !== $this->mode && UpstreamAuthMode::Exchange->value === $upstreamAuth) {
             throw new InvalidAuthConfiguration(\sprintf('api_to_mcp.auth.upstream.mode=exchange trades the token of an OAuth caller, and the gateway runs in "%s" mode: set api_to_mcp.auth.mode=oauth, or remove api_to_mcp.auth.upstream.mode.', $this->mode->value));
         }
-        if (UpstreamAuthMode::Exchange->value !== $upstreamAuth && [] !== $unused = array_keys(array_filter($exchange, static fn (string $value): bool => '' !== $value))) {
+        $unused = [];
+        foreach ($exchange as $setting => $value) {
+            if ('' !== $value) {
+                $unused[] = $setting;
+            }
+        }
+
+        if (UpstreamAuthMode::Exchange->value !== $upstreamAuth && [] !== $unused) {
             throw new InvalidAuthConfiguration(\sprintf('%s is set but no token exchange is configured and it would not be used: set api_to_mcp.auth.upstream.mode=exchange (with api_to_mcp.auth.mode=oauth), or remove it.', implode(', ', $unused)));
         }
 
@@ -194,6 +201,16 @@ final readonly class GatewayAuthConfig
      */
     private static function clean(array $values): array
     {
-        return array_values(array_unique(array_filter(array_map(static fn (?string $value): string => trim($value ?? ''), $values), static fn (string $value): bool => '' !== $value)));
+        $cleaned = [];
+        $seen = [];
+        foreach ($values as $value) {
+            $value = trim($value ?? '');
+            if ('' !== $value && !isset($seen[$value])) {
+                $seen[$value] = true;
+                $cleaned[] = $value;
+            }
+        }
+
+        return $cleaned;
     }
 }

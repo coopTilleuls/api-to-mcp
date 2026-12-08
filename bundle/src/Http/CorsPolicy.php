@@ -16,6 +16,9 @@ final readonly class CorsPolicy
     /** @var list<string> */
     private array $origins;
 
+    /** @var array<string, true> */
+    private array $allowed;
+
     /**
      * @param list<?string> $allowOrigins
      */
@@ -23,8 +26,18 @@ final readonly class CorsPolicy
         array $allowOrigins,
         private string $path,
     ) {
-        $origins = array_values(array_filter(array_map(static fn (?string $origin): string => trim($origin ?? ''), $allowOrigins), static fn (string $origin): bool => '' !== $origin));
-        $this->origins = \in_array(self::ANY, $origins, true) ? [self::ANY] : $origins;
+        $origins = [];
+        $allowed = [];
+        foreach ($allowOrigins as $origin) {
+            $origin = trim($origin ?? '');
+            if ('' !== $origin) {
+                $origins[] = $origin;
+                $allowed[$origin] = true;
+            }
+        }
+
+        $this->origins = isset($allowed[self::ANY]) ? [self::ANY] : $origins;
+        $this->allowed = $allowed;
     }
 
     /**
@@ -54,7 +67,7 @@ final readonly class CorsPolicy
 
         $origin = $request->headers->get('Origin');
 
-        return null !== $origin && \in_array($origin, $this->origins, true) ? $origin : null;
+        return null !== $origin && isset($this->allowed[$origin]) ? $origin : null;
     }
 
     public function allowsPreflight(Request $request): bool

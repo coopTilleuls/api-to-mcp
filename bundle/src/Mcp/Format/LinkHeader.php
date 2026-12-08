@@ -45,7 +45,16 @@ final class LinkHeader
 
     public static function find(ResponseInterface $response, string $rel): ?string
     {
-        return array_find(self::parse($response), static fn (WebLink $link): bool => \in_array(strtolower($rel), $link->relations, true))?->target;
+        $rel = strtolower($rel);
+        foreach (self::parse($response) as $link) {
+            foreach ($link->relations as $relation) {
+                if ($relation === $rel) {
+                    return $link->target;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

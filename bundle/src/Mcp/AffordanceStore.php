@@ -69,10 +69,12 @@ final class AffordanceStore implements ResetInterface
     public function save(SessionInterface $session, StoredAffordance $affordance): void
     {
         $entry = get_object_vars($affordance);
-        $data = array_values(array_filter(
-            $session->get(self::KEY_AFFORDANCES, []),
-            static fn (array $stored): bool => $stored['name'] !== $affordance->name,
-        ));
+        $data = [];
+        foreach ($session->get(self::KEY_AFFORDANCES, []) as $stored) {
+            if ($stored['name'] !== $affordance->name) {
+                $data[] = $stored;
+            }
+        }
         $data[] = $entry;
 
         $session->set(self::KEY_AFFORDANCES, $data);

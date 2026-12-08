@@ -43,10 +43,17 @@ final class RestoringRegistryDecorator implements RegistryInterface, ResetInterf
     {
         $this->restoreIfNeeded();
         $page = $this->inner->getTools($limit, $cursor);
-        $tools = array_filter($page->references, fn (Tool $tool): bool => $this->isVisible($tool->name));
+        $tools = [];
+        foreach ($page->references as $tool) {
+            if ($this->isVisible($tool->name)) {
+                $tools[] = $tool;
+            }
+        }
 
         if (DiscoveryMode::Flat === $this->modeResolver->current() && null === $page->nextCursor) {
-            $tools = [...$tools, ...array_map(ToolGroups::definition(...), $this->toolGroups->all())];
+            foreach ($this->toolGroups->all() as $group) {
+                $tools[] = ToolGroups::definition($group);
+            }
         }
 
         return new Page($tools, $page->nextCursor);

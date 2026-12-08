@@ -123,10 +123,17 @@ final readonly class OpenApiFormat implements ResourceFormat
         }
 
         [$declaredLinks, $declaredActions] = null === $body ? [[], []] : self::declaredLinks($document, $reader, $paths[$template]->get ?? null, $body, $parameters, $prefix);
-        $actions = array_filter($actions, static fn (ResourceAction $action): bool => null === array_find(
-            $declaredActions,
-            static fn (ResourceAction $declared): bool => $declared->method === $action->method && $declared->target === $action->target,
-        ));
+        $declared = [];
+        foreach ($declaredActions as $declaredAction) {
+            $declared[$declaredAction->method][$declaredAction->target] = true;
+        }
+
+        $undeclaredActions = [];
+        foreach ($actions as $action) {
+            if (!isset($declared[$action->method][$action->target])) {
+                $undeclaredActions[] = $action;
+            }
+        }
 
         // The document knows the path: a refused read, or a body that is not the JSON its Content-Type claims, still has operations.
         $refused = null === $body && $response->getStatusCode() >= 400;
@@ -135,7 +142,7 @@ final readonly class OpenApiFormat implements ResourceFormat
             uri: $uri,
             resource: $body ?? ($refused ? null : $response->getContent(false)),
             operations: $operations,
-            actions: [...array_values($actions), ...$declaredActions],
+            actions: [...$undeclaredActions, ...$declaredActions],
             links: [...$childLinks, ...$itemLinks, ...$declaredLinks],
             upstream: $refused ? ['status' => $response->getStatusCode(), 'body' => $response->getContent(false)] : null,
         );
@@ -171,7 +178,12 @@ final readonly class OpenApiFormat implements ResourceFormat
             }
         }
 
-        $resource = array_filter(['title' => $document->info('title'), 'description' => $document->info('description')], static fn (?string $value): bool => null !== $value);
+        $resource = [];
+        foreach (['title', 'description'] as $field) {
+            if (null !== $value = $document->info($field)) {
+                $resource[$field] = $value;
+            }
+        }
 
         return new DescribedResource($uri, (object) $resource, [], links: $links);
     }
@@ -236,21 +248,46 @@ final readonly class OpenApiFormat implements ResourceFormat
      */
     private static function members(\stdClass|array $body): ?array
     {
-        $isObjectList = static fn (mixed $value): bool => \is_array($value) && [] !== $value && array_all($value, static fn (mixed $member): bool => $member instanceof \stdClass);
-
         if (\is_array($body)) {
-            return array_values(array_filter($body, static fn (mixed $member): bool => $member instanceof \stdClass));
+            $members = [];
+            foreach ($body as $member) {
+                if ($member instanceof \stdClass) {
+                    $members[] = $member;
+                }
+            }
+
+            return $members;
         }
 
         foreach (self::COLLECTION_PROPERTIES as $property) {
-            if ($isObjectList($body->{$property} ?? null)) {
+            if (self::isObjectList($body->{$property} ?? null)) {
                 return $body->{$property};
             }
         }
 
-        $lists = array_filter(get_object_vars($body), $isObjectList);
+        $lists = [];
+        foreach (get_object_vars($body) as $value) {
+            if (self::isObjectList($value)) {
+                $lists[] = $value;
+            }
+        }
 
-        return 1 === \count($lists) ? array_values($lists)[0] : null;
+        return 1 === \count($lists) ? $lists[0] : null;
+    }
+
+    private static function isObjectList(mixed $value): bool
+    {
+        if (!\is_array($value) || [] === $value) {
+            return false;
+        }
+
+        foreach ($value as $member) {
+            if (!$member instanceof \stdClass) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

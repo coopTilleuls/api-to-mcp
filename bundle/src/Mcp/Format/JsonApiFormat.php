@@ -61,14 +61,18 @@ final readonly class JsonApiFormat implements ResourceFormat
         }
 
         // The description finds the members of a list by their id, which JSON:API does not make a URL.
-        $describedLinks = array_filter($described->links ?? [], static fn (ResourceLink $link): bool => 'item' !== $link->rel);
+        foreach ($described->links ?? [] as $link) {
+            if ('item' !== $link->rel) {
+                $links[] = $link;
+            }
+        }
 
         return new DescribedResource(
             uri: $uri,
             resource: $body,
             operations: $described?->operations ?: [new OperationDescription('GET', null, '', ['type' => 'object', 'properties' => new \stdClass()])],
             actions: $described->actions ?? [],
-            links: [...$links, ...array_values($describedLinks)],
+            links: $links,
         );
     }
 
@@ -121,7 +125,14 @@ final readonly class JsonApiFormat implements ResourceFormat
         $lines = [];
         foreach (\is_array($errors) ? $errors : [] as $error) {
             $source = $error->source->pointer ?? $error->source->parameter ?? null;
-            $line = implode(': ', array_filter([$error->title ?? null, $error->detail ?? null], \is_string(...)));
+            $parts = [];
+            foreach ([$error->title ?? null, $error->detail ?? null] as $part) {
+                if (\is_string($part)) {
+                    $parts[] = $part;
+                }
+            }
+
+            $line = implode(': ', $parts);
             if ('' !== $line) {
                 $lines[] = $line . (\is_string($source) ? " ({$source})" : '');
             }

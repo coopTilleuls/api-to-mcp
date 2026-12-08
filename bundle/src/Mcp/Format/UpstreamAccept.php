@@ -34,8 +34,17 @@ final readonly class UpstreamAccept
             $mediaTypes += $format::mediaTypes();
         }
 
+        $ordered = [];
+        foreach ([true, false] as $preferred) {
+            foreach ($mediaTypes as $mediaType => $isPreferred) {
+                if ($preferred === (bool) $isPreferred) {
+                    $ordered[] = $mediaType;
+                }
+            }
+        }
+
         $accept = [];
-        foreach (array_keys(array_filter($mediaTypes) + $mediaTypes) as $rank => $mediaType) {
+        foreach ($ordered as $rank => $mediaType) {
             $accept[] = 0 === $rank ? $mediaType : \sprintf('%s;q=%.1F', $mediaType, max(0.2, 1 - $rank / 10));
         }
 

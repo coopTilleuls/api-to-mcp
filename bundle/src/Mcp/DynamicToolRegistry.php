@@ -57,7 +57,11 @@ final class DynamicToolRegistry implements ResetInterface
                 'ignored' => get_object_vars($affordance),
             ]);
         } elseif ([] !== $affordance->advertisedBy) {
-            $extended = array_reduce($affordance->advertisedBy, static fn (StoredAffordance $tool, string $resource): StoredAffordance => $tool->withAdvertisedBy($resource), $existing);
+            $extended = $existing;
+            foreach ($affordance->advertisedBy as $resource) {
+                $extended = $extended->withAdvertisedBy($resource);
+            }
+
             if ($extended !== $existing) {
                 $this->store->save($session, $extended);
             }

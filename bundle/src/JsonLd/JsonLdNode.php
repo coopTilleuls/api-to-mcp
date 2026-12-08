@@ -76,10 +76,12 @@ final class JsonLdNode
      */
     public function all(string $iri): array
     {
-        return array_map(
-            static fn (\stdClass $item) => new self($item),
-            $this->resolveProperty($iri),
-        );
+        $nodes = [];
+        foreach ($this->resolveProperty($iri) as $item) {
+            $nodes[] = new self($item);
+        }
+
+        return $nodes;
     }
 
     /**

@@ -28,12 +28,13 @@ final readonly class OperationDescription
      */
     public function toArray(?string $uri = null): array
     {
-        return array_filter([
-            'method' => $this->method,
-            'uri' => $uri,
-            'title' => $this->title,
-            'description' => $this->description,
-            'inputSchema' => $this->inputSchema,
-        ], static fn (mixed $value): bool => null !== $value);
+        $described = ['method' => $this->method];
+        foreach (['uri' => $uri, 'title' => $this->title, 'description' => $this->description, 'inputSchema' => $this->inputSchema] as $field => $value) {
+            if (null !== $value) {
+                $described[$field] = $value;
+            }
+        }
+
+        return $described;
     }
 }
