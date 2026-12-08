@@ -19,20 +19,19 @@ bin/console cache:clear       # Clear Symfony cache
 ```bash
 bin/phpunit bundle/tests/Mcp/HydraResponseParserTest.php   # Single test file
 bin/phpunit tests/Functional/McpEndpointTest.php --filter testMethodName   # Single test method
-composer reinstall tilia/api-to-mcp-bundle      # After editing bundle/: vendor/ holds a mirrored copy, the autoloader reads that one
 bash tests/e2e.sh                               # E2E tests (requires gateway on :8000 + demo API on https://localhost)
 ```
 
 The E2E tests (`tests/e2e.sh`) are the primary integration tests — they exercise the full 3-phase discovery model over HTTP using curl against a running gateway + upstream Hydra API.
 
 ### Layout
-- `bundle/` — `tilia/api-to-mcp-bundle` (`ApiToMcp\` in `bundle/src`, unit tests in `bundle/tests`). Everything below lives there. `ApiToMcpBundle` holds the `api_to_mcp` config tree, prepends the `upstream.client` scoped client and the path/instructions of the `default` MCP server, wires `bundle/config/services.php`, and runs the boot checks (upstream base URL outside the CLI, auth combination, allowed hosts). `McpServerPass` enables the groups extension and feeds `AllowedHosts`/`CorsPolicy` to the transport middleware.
-- Root — the standalone app (`App\Kernel`, `App\Eval\McpEvalLogger`, the renamed-variable check run in `Kernel::initializeContainer()` before the bundle boots). `config/packages/api_to_mcp.yaml` maps every environment variable to `api_to_mcp`. Tests booting the kernel stay in `tests/`. The bundle is required through a path repository with `symlink: false`.
+- `bundle/` — `tilia/api-to-mcp-bundle` (`ApiToMcp\` in `bundle/src`, unit tests in `bundle/tests`). Everything below lives there. `ApiToMcpBundle` holds the `api_to_mcp` config tree, prepends the `api_to_mcp.upstream_client` scoped client and its own MCP server `api_to_mcp` (path, http+stdio, file sessions under `%kernel.cache_dir%/mcp/api_to_mcp`, registry `"*"`, instructions), wires `bundle/config/services.php`, and runs the boot checks (upstream base URL outside the CLI, auth combination, allowed hosts). `McpServerPass` enables the groups extension and feeds `AllowedHosts`/`CorsPolicy` to the transport middleware.
+- Root — the standalone app (`App\Kernel`, `App\Eval\McpEvalLogger`, the renamed-variable check run in `Kernel::initializeContainer()` before the bundle boots). `config/packages/api_to_mcp.yaml` maps every environment variable to `api_to_mcp`. Tests booting the kernel stay in `tests/`. The bundle is required through a path repository, symlinked in development; image builds set `COMPOSER_MIRROR_PATH_REPOS=1` to copy it. The app has no `mcp` configuration of its own.
 
 ### Environment
 - `UPSTREAM_BASE_URL` — base URL of the upstream API (required, no default; the web server refuses to boot without it)
 - `MCP_LEGACY_DISCOVERY_MODE` — discovery mode for clients older than MCP 2026-07-28: `static` (default), `dynamic`, `groups`, `flat`
-- MCP endpoint: `POST /mcp` (HTTP transport) or stdio
+- MCP endpoint: `POST /mcp` (HTTP transport) or stdio (`bin/console mcp:server api_to_mcp`)
 
 ## Architecture
 
@@ -87,13 +86,13 @@ After registering new tools, `Fiber::suspend()` sends a `ToolListChangedNotifica
 
 ### DI Wiring Notes
 
-- `RestoringRegistryDecorator` is excluded from auto-registration in `bundle/config/services.php` and manually wired as a decorator of `mcp.server.default.registry` with priority 10
+- `RestoringRegistryDecorator` is excluded from auto-registration in `bundle/config/services.php` and manually wired as a decorator of `mcp.server.api_to_mcp.registry` with priority 10
 - Settings reach services as constructor arguments set by `ApiToMcpBundle::loadExtension()`, never `#[Autowire(env:)]`: the application decides where a value comes from. List and map settings are `variableNode`s, since an array node refuses the `csv:`/`json:` placeholders. Values stay env placeholders resolved at runtime, so a variable set after the boot is still read (`AuthConfigurationAtBootTest`).
-- Service ids of the bundle are prefixed `api_to_mcp.` (`api_to_mcp.identity_provider.client`, `api_to_mcp.oauth.token_handler`, …), except `upstream.client`
+- Service ids of the bundle are prefixed `api_to_mcp.` (`api_to_mcp.upstream_client`, `api_to_mcp.identity_provider.client`, `api_to_mcp.oauth.token_handler`, …). Errors name config keys (`api_to_mcp.auth.oauth.issuer`), not environment variables; only the app's renamed-variable check names variables
 - The MCP registry is shared by every request a FrankenPHP worker serves. `DynamicToolRegistry`, `RestoringRegistryDecorator` and `AffordanceStore` implement `ResetInterface`: dynamic tools are unregistered and caches cleared between requests, then restored from the current session only. Without it a new session inherits tools (with stale URIs) discovered by others. Covered by `testDynamicToolsDoNotLeakAcrossSessionsInWorkerMode` (`disableReboot()` mimics the worker).
-- `upstream.client` is a scoped Symfony HTTP client prepended to the framework configuration by `ApiToMcpBundle::prependExtension()` with `base_uri` from `api_to_mcp.upstream.base_url`
-- `upstream.client` is decorated by `ApiToMcp\Http\SameOriginHttpClient`, which throws a `TransportException` before any request when the URL resolves to another scheme, host or port than `api_to_mcp.upstream.base_url` (ScopingHttpClient lets absolute URLs through). Every consumer gets it; tests replacing `upstream.client` in the container bypass it, so mock `upstream.client.uri_template` (the decorated service) to keep the guard.
-- MCP config in `config/packages/mcp.yaml`: HTTP+stdio transports, file-based sessions in `%kernel.cache_dir%/mcp`; path and instructions come from the bundle
+- `api_to_mcp.upstream_client` is a scoped Symfony HTTP client prepended to the framework configuration by `ApiToMcpBundle::prependExtension()` with `base_uri` from `api_to_mcp.upstream.base_url`
+- `api_to_mcp.upstream_client` is decorated by `ApiToMcp\Http\SameOriginHttpClient`, which throws a `TransportException` before any request when the URL resolves to another scheme, host or port than `api_to_mcp.upstream.base_url` (ScopingHttpClient lets absolute URLs through). Every consumer gets it; tests replacing `api_to_mcp.upstream_client` in the container bypass it, so mock `api_to_mcp.upstream_client.scoping` (the innermost service) to keep the guard.
+- The MCP server is prepended by the bundle (`ApiToMcpBundle::prependExtension()`); `McpServerPass` targets `mcp.server.api_to_mcp.*`. Its registry must be `"*"`: the tools are API Platform resources (loaded into every server by API Platform) and runtime registrations, and McpBundle refuses a pattern matching no tagged service
 - The oauth firewall (`config/packages/security.yaml`) is application configuration: it names `ApiToMcp\Auth\OAuthProtectedEndpoint` and `api_to_mcp.oauth.token_handler`
 
 ## Stack
