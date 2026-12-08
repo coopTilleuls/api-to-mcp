@@ -75,4 +75,11 @@ class QueryStringTest extends TestCase
         $this->assertSame('/tracks?genre=jazz', QueryString::append('/tracks', 'genre=jazz'));
         $this->assertSame('/tracks?page=2&genre=jazz', QueryString::append('/tracks?page=2', 'genre=jazz'));
     }
+
+    public function testQueryIsInsertedBeforeTheFragment(): void
+    {
+        $this->assertSame('/tracks?genre=jazz#top', QueryString::append('/tracks#top', 'genre=jazz'));
+        $this->assertSame('/tracks?page=2&genre=jazz#top', QueryString::append('/tracks?page=2#top', 'genre=jazz'));
+        $this->assertSame('/tracks?genre=jazz#a?b', QueryString::append('/tracks#a?b', 'genre=jazz'));
+    }
 }

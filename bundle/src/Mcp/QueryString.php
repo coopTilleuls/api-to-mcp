@@ -36,6 +36,14 @@ final class QueryString
 
     public static function append(string $uri, string $query): string
     {
-        return '' === $query ? $uri : $uri . (str_contains($uri, '?') ? '&' : '?') . $query;
+        if ('' === $query) {
+            return $uri;
+        }
+
+        $fragmentAt = strpos($uri, '#');
+        $base = false === $fragmentAt ? $uri : substr($uri, 0, $fragmentAt);
+        $fragment = false === $fragmentAt ? '' : substr($uri, $fragmentAt);
+
+        return $base . (str_contains($base, '?') ? '&' : '?') . $query . $fragment;
     }
 }
