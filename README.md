@@ -172,4 +172,4 @@ See [`eval/README.md`](eval/README.md).
 MIT, see [`LICENSE`](LICENSE).
 
 api-to-mcp is published by Tilia.coop. It is built on [API Platform](https://api-platform.com) and the MCP PHP SDK (`mcp/sdk`), and started as a
-Hydra-only bridge: the paper about that first version is in [`paper/`](paper/).
+Hydra-only bridge: the paper about that first version is on [HAL](https://hal.science/hal-05630480v2), its source in [`paper/`](paper/).
