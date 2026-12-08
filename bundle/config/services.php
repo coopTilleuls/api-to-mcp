@@ -54,9 +54,9 @@ return static function (ContainerConfigurator $container): void {
         ->tag('controller.service_arguments')
     ;
 
-    // Decorates mcp.server.default.registry before the TraceableRegistry in debug mode, to lazily restore dynamic tools from the session.
+    // Decorates mcp.server.api_to_mcp.registry before the TraceableRegistry in debug mode, to lazily restore dynamic tools from the session.
     $services->set(RestoringRegistryDecorator::class)
-        ->decorate('mcp.server.default.registry', priority: 10)
+        ->decorate('mcp.server.api_to_mcp.registry', priority: 10)
         ->arg('$inner', service('.inner'))
     ;
 
@@ -65,11 +65,11 @@ return static function (ContainerConfigurator $container): void {
     ;
 
     $services->set(GroupToolRequestHandler::class)
-        ->arg('$registry', service('mcp.server.default.registry'))
+        ->arg('$registry', service('mcp.server.api_to_mcp.registry'))
     ;
 
     $services->set(AffordanceStore::class)
-        ->arg('$sessionStore', service('mcp.server.default.session.store'))
+        ->arg('$sessionStore', service('mcp.server.api_to_mcp.session.store'))
     ;
 
     $services->set(DynamicToolRequestHandler::class)
@@ -77,14 +77,14 @@ return static function (ContainerConfigurator $container): void {
     ;
 
     $services->set(ReadApiResourceProcessor::class)
-        ->arg('$upstreamClient', service('upstream.client'))
+        ->arg('$upstreamClient', service('api_to_mcp.upstream_client'))
     ;
 
     $services->get(GatewayAuthConfig::class)->public();
 
     $services->alias(UpstreamAuthorization::class, ModeUpstreamAuthorization::class);
 
-    // Discovery document and keys of the authorization server, and its token and introspection endpoints for the exchange. Never upstream.client: the identity provider may share the upstream's
+    // Discovery document and keys of the authorization server, and its token and introspection endpoints for the exchange. Never api_to_mcp.upstream_client: the identity provider may share the upstream's
     // origin and must not receive its credentials. Bounded, so a slow identity provider costs a 401 and not a stuck worker.
     $services->set('api_to_mcp.identity_provider.client', HttpClientInterface::class)
         ->factory([service('http_client'), 'withOptions'])
@@ -132,22 +132,22 @@ return static function (ContainerConfigurator $container): void {
 
     // The credential is added below the same-origin check, so a refused request never carries it.
     $services->set(CallerCredentialHttpClient::class)
-        ->decorate('upstream.client', priority: 10)
+        ->decorate('api_to_mcp.upstream_client', priority: 10)
         ->arg('$client', service('.inner'))
     ;
 
     $services->set(NegotiatingHttpClient::class)
-        ->decorate('upstream.client', priority: 5)
+        ->decorate('api_to_mcp.upstream_client', priority: 5)
         ->arg('$client', service('.inner'))
     ;
 
     $services->set(SameOriginHttpClient::class)
-        ->decorate('upstream.client')
+        ->decorate('api_to_mcp.upstream_client')
         ->arg('$client', service('.inner'))
     ;
 
     $services->set(HttpClientDocumentLoader::class)
-        ->arg('$httpClient', service('upstream.client'))
+        ->arg('$httpClient', service('api_to_mcp.upstream_client'))
     ;
 
     $services->set(Expander::class)

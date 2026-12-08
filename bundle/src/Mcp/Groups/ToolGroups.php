@@ -43,7 +43,7 @@ final class ToolGroups implements ResetInterface
     private array $classOperations = [];
 
     public function __construct(
-        #[Autowire(service: 'upstream.client')]
+        #[Autowire(service: 'api_to_mcp.upstream_client')]
         private readonly HttpClientInterface $upstreamClient,
         private readonly ApiDocumentation $documentation,
         private readonly Expander $expander,

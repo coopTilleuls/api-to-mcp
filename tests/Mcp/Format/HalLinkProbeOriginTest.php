@@ -13,7 +13,7 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
- * The probe of the wired format goes through upstream.client, whose same-origin check refuses a link to another host.
+ * The probe of the wired format goes through api_to_mcp.upstream_client, whose same-origin check refuses a link to another host.
  */
 class HalLinkProbeOriginTest extends KernelTestCase
 {
@@ -23,7 +23,7 @@ class HalLinkProbeOriginTest extends KernelTestCase
     public function testCrossOriginLinkIsNeverProbedAndStaysALink(): void
     {
         $probed = [];
-        static::getContainer()->set('upstream.client.scoping', new MockHttpClient(static function (string $method, string $url) use (&$probed): MockResponse {
+        static::getContainer()->set('api_to_mcp.upstream_client.scoping', new MockHttpClient(static function (string $method, string $url) use (&$probed): MockResponse {
             $probed[] = [$method, $url];
 
             return new MockResponse('', ['response_headers' => ['allow' => match (true) {

@@ -31,7 +31,7 @@ final readonly class ResourceDescriber
      * @param iterable<ResourceFormat> $formats
      */
     public function __construct(
-        #[Autowire(service: 'upstream.client')]
+        #[Autowire(service: 'api_to_mcp.upstream_client')]
         private HttpClientInterface $upstreamClient,
         #[AutowireIterator(ResourceFormat::class)]
         private iterable $formats,

@@ -13,7 +13,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 final readonly class AffordanceInvoker
 {
     public function __construct(
-        #[Autowire(service: 'upstream.client')]
+        #[Autowire(service: 'api_to_mcp.upstream_client')]
         private HttpClientInterface $upstreamClient,
     ) {
     }

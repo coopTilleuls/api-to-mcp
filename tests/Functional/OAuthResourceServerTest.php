@@ -56,7 +56,7 @@ final class OAuthResourceServerTest extends WebTestCase
         $this->browser = self::createClient();
         $this->browser->disableReboot();
         self::getContainer()->get('cache.app')->clear();
-        self::getContainer()->set('upstream.client.scoping', $this->upstream());
+        self::getContainer()->set('api_to_mcp.upstream_client.scoping', $this->upstream());
         self::getContainer()->set('api_to_mcp.identity_provider.client', new MockHttpClient(function (string $method, string $url): JsonMockResponse {
             $this->identityProviderRequests[] = $url;
             if ($this->identityProviderDown) {

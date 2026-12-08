@@ -46,22 +46,54 @@ final class ApiToMcpBundleTest extends TestCase
         self::process(['upstream' => ['base_url' => 'https://api.example.com'], 'mcp' => ['allowed_hosts' => 'gateway.example.com']]);
     }
 
-    public function testTheUpstreamClientAndTheMcpServerArePrepended(): void
+    public function testTheUpstreamClientIsPrepended(): void
     {
-        $builder = new ContainerBuilder(new ParameterBag(['kernel.environment' => 'test', 'kernel.build_dir' => sys_get_temp_dir()]));
-        $builder->prependExtensionConfig('api_to_mcp', ['upstream' => ['base_url' => '%env(UPSTREAM_BASE_URL)%', 'tls_verify' => '%env(bool:UPSTREAM_TLS_VERIFY)%'], 'mcp' => ['path' => '/gateway']]);
-
-        $extension = new ApiToMcpBundle()->getContainerExtension();
-        $this->assertInstanceOf(PrependExtensionInterface::class, $extension);
-        $extension->prepend($builder);
+        $builder = self::prepended(['upstream' => ['base_url' => '%env(UPSTREAM_BASE_URL)%', 'tls_verify' => '%env(bool:UPSTREAM_TLS_VERIFY)%']]);
 
         $this->assertSame(
             ['base_uri' => '%env(UPSTREAM_BASE_URL)%', 'verify_peer' => '%env(bool:UPSTREAM_TLS_VERIFY)%', 'verify_host' => '%env(bool:UPSTREAM_TLS_VERIFY)%'],
-            $builder->getExtensionConfig('framework')[0]['http_client']['scoped_clients']['upstream.client'],
+            $builder->getExtensionConfig('framework')[0]['http_client']['scoped_clients']['api_to_mcp.upstream_client'],
         );
-        $server = $builder->getExtensionConfig('mcp')[0]['servers']['default'];
-        $this->assertSame(['path' => '/gateway'], $server['http']);
+    }
+
+    public function testTheBundleServesItsOwnMcpServer(): void
+    {
+        $servers = self::prepended(['upstream' => ['base_url' => 'https://api.example.com']])->getExtensionConfig('mcp')[0]['servers'];
+
+        $this->assertSame(['api_to_mcp'], array_keys($servers));
+        $server = $servers['api_to_mcp'];
+        $this->assertSame(['http' => true, 'stdio' => true], $server['transports']);
+        $this->assertSame(['path' => '/mcp'], $server['http']);
+        $this->assertSame(['tools' => ['*']], $server['registry']);
+        $this->assertSame(['store' => 'file', 'directory' => '%kernel.cache_dir%/mcp/api_to_mcp', 'ttl' => 3600], $server['session']);
         $this->assertStringContainsString('invoke_api_operation', $server['instructions']);
+    }
+
+    public function testTheMcpServerTakesThePathTheSessionAndTheInstructionsOfTheConfiguration(): void
+    {
+        $server = self::prepended([
+            'upstream' => ['base_url' => 'https://api.example.com'],
+            'mcp' => ['path' => '/gateway', 'session' => ['directory' => '/var/lib/gateway', 'ttl' => 60], 'instructions' => ['static' => 'Read "/" first.']],
+        ])->getExtensionConfig('mcp')[0]['servers']['api_to_mcp'];
+
+        $this->assertSame(['path' => '/gateway'], $server['http']);
+        $this->assertSame(['store' => 'file', 'directory' => '/var/lib/gateway', 'ttl' => 60], $server['session']);
+        $this->assertSame('Read "/" first.', $server['instructions']);
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    private static function prepended(array $config): ContainerBuilder
+    {
+        $builder = new ContainerBuilder(new ParameterBag(['kernel.environment' => 'test', 'kernel.build_dir' => sys_get_temp_dir()]));
+        $builder->prependExtensionConfig('api_to_mcp', $config);
+
+        $extension = new ApiToMcpBundle()->getContainerExtension();
+        self::assertInstanceOf(PrependExtensionInterface::class, $extension);
+        $extension->prepend($builder);
+
+        return $builder;
     }
 
     /**

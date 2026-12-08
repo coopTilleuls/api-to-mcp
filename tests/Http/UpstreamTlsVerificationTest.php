@@ -34,7 +34,7 @@ final class UpstreamTlsVerificationTest extends KernelTestCase
             $_SERVER['UPSTREAM_TLS_VERIFY'] = $setting;
         }
 
-        $options = self::scopedOptions(self::getContainer()->get('upstream.client'));
+        $options = self::scopedOptions(self::getContainer()->get('api_to_mcp.upstream_client'));
 
         $this->assertSame($verified, $options['verify_peer']);
         $this->assertSame($verified, $options['verify_host']);

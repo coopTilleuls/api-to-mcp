@@ -29,7 +29,11 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
 class ApiToMcpBundle extends AbstractBundle
 {
-    public const string DEFAULT_PATH = '/mcp';
+    public const string SERVER = 'api_to_mcp';
+    public const string UPSTREAM_CLIENT = 'api_to_mcp.upstream_client';
+    private const string DEFAULT_PATH = '/mcp';
+    private const string DEFAULT_SESSION_DIRECTORY = '%kernel.cache_dir%/mcp/api_to_mcp';
+    private const int DEFAULT_SESSION_TTL = 3600;
 
     protected string $extensionAlias = 'api_to_mcp';
 
@@ -89,6 +93,14 @@ class ApiToMcpBundle extends AbstractBundle
             ->stringNode('groups')->info('Sent on initialize to a client declaring io.modelcontextprotocol/groups.')->defaultValue($this->defaultInstructions('groups'))->end()
             ->end()
             ->end()
+            ->arrayNode('session')
+            ->info('File store of the MCP sessions, which the dynamic and groups modes keep their discovered tools in.')
+            ->addDefaultsIfNotSet()
+            ->children()
+            ->stringNode('directory')->defaultValue(self::DEFAULT_SESSION_DIRECTORY)->end()
+            ->integerNode('ttl')->info('Seconds a session lives without a request.')->min(1)->defaultValue(self::DEFAULT_SESSION_TTL)->end()
+            ->end()
+            ->end()
         ;
 
         $auth = $root->arrayNode('auth')->addDefaultsIfNotSet()->children();
@@ -146,16 +158,25 @@ class ApiToMcpBundle extends AbstractBundle
 
         if (null !== $baseUrl = self::rawSetting($configs, ['upstream', 'base_url'])) {
             $verify = self::rawSetting($configs, ['upstream', 'tls_verify']) ?? true;
-            $builder->prependExtensionConfig('framework', ['http_client' => ['scoped_clients' => ['upstream.client' => [
+            $builder->prependExtensionConfig('framework', ['http_client' => ['scoped_clients' => [self::UPSTREAM_CLIENT => [
                 'base_uri' => $baseUrl,
                 'verify_peer' => $verify,
                 'verify_host' => $verify,
             ]]]]);
         }
 
-        $builder->prependExtensionConfig('mcp', ['servers' => ['default' => [
+        // The gateway's tools are API Platform resources, which API Platform loads into every server, and dynamic tools registered at
+        // runtime: none is a tagged service, and McpBundle refuses a registry pattern that matches no service, so only "*" is accepted.
+        $builder->prependExtensionConfig('mcp', ['servers' => [self::SERVER => [
             'instructions' => self::rawSetting($configs, ['mcp', 'instructions', 'static']) ?? $this->defaultInstructions('static'),
+            'transports' => ['http' => true, 'stdio' => true],
             'http' => ['path' => self::rawSetting($configs, ['mcp', 'path']) ?? self::DEFAULT_PATH],
+            'session' => [
+                'store' => 'file',
+                'directory' => self::rawSetting($configs, ['mcp', 'session', 'directory']) ?? self::DEFAULT_SESSION_DIRECTORY,
+                'ttl' => self::rawSetting($configs, ['mcp', 'session', 'ttl']) ?? self::DEFAULT_SESSION_TTL,
+            ],
+            'registry' => ['tools' => ['*']],
         ]]]);
     }
 

@@ -23,7 +23,7 @@ final readonly class OpenApiDocuments
     private const string ACCEPT = 'application/vnd.oai.openapi+json, application/vnd.openapi+json, application/json;q=0.9, application/yaml;q=0.8';
 
     public function __construct(
-        #[Autowire(service: 'upstream.client')]
+        #[Autowire(service: 'api_to_mcp.upstream_client')]
         private HttpClientInterface $client,
         private CacheInterface $cache,
         private LoggerInterface $logger,

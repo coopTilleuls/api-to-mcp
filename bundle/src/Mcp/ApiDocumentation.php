@@ -24,7 +24,7 @@ final readonly class ApiDocumentation
     private const string LINK_REL = 'http://www.w3.org/ns/hydra/core#apiDocumentation';
 
     public function __construct(
-        #[Autowire(service: 'upstream.client')]
+        #[Autowire(service: 'api_to_mcp.upstream_client')]
         private HttpClientInterface $upstreamClient,
         private Expander $expander,
         private CacheInterface $cache,

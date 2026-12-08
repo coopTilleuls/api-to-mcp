@@ -57,7 +57,7 @@ final class ListenStreamTest extends WebTestCase
                 'id' => 7,
                 'result' => ['resultType' => 'complete', '_meta' => [
                     'io.modelcontextprotocol/subscriptionId' => 7,
-                    'io.modelcontextprotocol/serverInfo' => ['name' => 'default', 'version' => '0.0.1'],
+                    'io.modelcontextprotocol/serverInfo' => ['name' => 'api_to_mcp', 'version' => '0.0.1'],
                 ]],
             ],
         ], $frames);
