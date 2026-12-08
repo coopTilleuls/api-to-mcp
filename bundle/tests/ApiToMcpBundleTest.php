@@ -46,6 +46,14 @@ final class ApiToMcpBundleTest extends TestCase
         self::process(['upstream' => ['base_url' => 'https://api.example.com'], 'mcp' => ['allowed_hosts' => 'gateway.example.com']]);
     }
 
+    public function testAnUnknownLegacyDiscoveryModeIsRefused(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('dynamic, static, groups, flat');
+
+        self::process(['upstream' => ['base_url' => 'https://api.example.com'], 'mcp' => ['legacy_discovery_mode' => 'dinamic']]);
+    }
+
     public function testTheUpstreamClientIsPrepended(): void
     {
         $builder = self::prepended(['upstream' => ['base_url' => '%env(UPSTREAM_BASE_URL)%', 'tls_verify' => '%env(bool:UPSTREAM_TLS_VERIFY)%']]);

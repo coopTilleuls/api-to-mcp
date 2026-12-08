@@ -16,6 +16,7 @@ use ApiToMcp\JsonLd\Expander;
 use ApiToMcp\JsonLd\HttpClientDocumentLoader;
 use ApiToMcp\Mcp\AffordanceStore;
 use ApiToMcp\Mcp\AllowedHosts;
+use ApiToMcp\Mcp\DiscoveryMode;
 use ApiToMcp\Mcp\DynamicToolRegistry;
 use ApiToMcp\Mcp\Groups\GroupToolRequestHandler;
 use ApiToMcp\Mcp\Handler\DynamicToolRequestHandler;
@@ -126,6 +127,12 @@ return static function (ContainerConfigurator $container): void {
     ;
 
     $services->set('api_to_mcp.boot_check.allowed_hosts', AllowedHosts::class)
+        ->public()
+        ->share(false)
+    ;
+
+    $services->set('api_to_mcp.boot_check.legacy_discovery_mode', DiscoveryMode::class)
+        ->factory([DiscoveryMode::class, 'fromSetting'])
         ->public()
         ->share(false)
     ;

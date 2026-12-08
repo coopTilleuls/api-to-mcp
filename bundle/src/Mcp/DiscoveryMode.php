@@ -17,4 +17,17 @@ enum DiscoveryMode: string
 
     /** Control condition: read_api_resource plus every typed tool of every group, all listed up front. */
     case Flat = 'flat';
+
+    public static function fromSetting(string $setting): self
+    {
+        return self::tryFrom($setting) ?? throw new \InvalidArgumentException(\sprintf('api_to_mcp.mcp.legacy_discovery_mode must be one of %s; "%s" given.', implode(', ', self::values()), $setting));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function values(): array
+    {
+        return array_column(self::cases(), 'value');
+    }
 }

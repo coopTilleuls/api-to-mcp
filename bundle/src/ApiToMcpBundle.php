@@ -81,6 +81,11 @@ class ApiToMcpBundle extends AbstractBundle
             ->stringNode('legacy_discovery_mode')
             ->info('What clients older than MCP 2026-07-28 get: static, dynamic, groups or flat. Newer clients always get static.')
             ->defaultValue(DiscoveryMode::Static->value)
+            ->validate()
+            // An environment placeholder is validated with an empty string: its value is checked at boot.
+            ->ifTrue(static fn (string $mode): bool => '' !== $mode && null === DiscoveryMode::tryFrom($mode))
+            ->thenInvalid(\sprintf('Expected one of %s, got %%s.', implode(', ', DiscoveryMode::values())))
+            ->end()
             ->end()
         ;
         self::arrayNode($mcp, 'allowed_hosts', 'Host names, without scheme or port, the MCP endpoint may be reached under besides localhost, 127.0.0.1 and [::1]. In oauth mode the host of auth.oauth.resource is added.');
@@ -220,12 +225,13 @@ class ApiToMcpBundle extends AbstractBundle
 
         $services->get(UpstreamCredentials::class)->arg('$credentials', $auth['static_credentials']);
         $services->get('api_to_mcp.boot_check.upstream_base_url')->arg('$url', $upstream['base_url']);
+        $services->get('api_to_mcp.boot_check.legacy_discovery_mode')->args([$mcp['legacy_discovery_mode']]);
         $services->get(SameOriginHttpClient::class)->arg('$baseUri', $upstream['base_url']);
         $services->get(Expander::class)->arg('$baseUrl', $upstream['base_url']);
         $services->get(UpstreamAccept::class)->arg('$configured', $upstream['accept']);
         $services->get(OpenApiDocuments::class)->arg('$configuredUrl', $upstream['openapi_document_url']);
 
-        $services->get(DiscoveryModeResolver::class)->arg('$legacyMode', inline_service(DiscoveryMode::class)->factory([DiscoveryMode::class, 'from'])->args([$mcp['legacy_discovery_mode']]));
+        $services->get(DiscoveryModeResolver::class)->arg('$legacyMode', inline_service(DiscoveryMode::class)->factory([DiscoveryMode::class, 'fromSetting'])->args([$mcp['legacy_discovery_mode']]));
         $services->get(DynamicModeInstructions::class)
             ->arg('$instructions', $mcp['instructions']['dynamic'])
             ->arg('$groupsInstructions', $mcp['instructions']['groups'])
@@ -254,6 +260,7 @@ class ApiToMcpBundle extends AbstractBundle
         }
         $this->container->get('api_to_mcp.boot_check.auth_config');
         $this->container->get('api_to_mcp.boot_check.allowed_hosts');
+        $this->container->get('api_to_mcp.boot_check.legacy_discovery_mode');
         // The check must not freeze the variables it read: services resolve them when they are first built.
         $this->container->resetEnvCache();
     }
