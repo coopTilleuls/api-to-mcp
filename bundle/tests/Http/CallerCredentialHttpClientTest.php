@@ -6,6 +6,7 @@ namespace ApiToMcp\Tests\Http;
 
 use ApiToMcp\Http\CallerCredentialHttpClient;
 use ApiToMcp\Http\UpstreamCredentials;
+use ApiToMcp\Security\KeyedHash;
 use ApiToMcp\Tests\Fixtures\RenewableAuthorization;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -160,7 +161,7 @@ final class CallerCredentialHttpClientTest extends TestCase
 
                 return new MockResponse('{}');
             }, 'https://localhost'),
-            new UpstreamCredentials(self::MAP, $stack),
+            new UpstreamCredentials(self::MAP, $stack, new KeyedHash('secret')),
         );
     }
 }

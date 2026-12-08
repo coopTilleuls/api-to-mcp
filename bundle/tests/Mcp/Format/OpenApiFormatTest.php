@@ -11,6 +11,7 @@ use ApiToMcp\Mcp\Format\OpenApiFormat;
 use ApiToMcp\Mcp\OperationDescription;
 use ApiToMcp\Mcp\ResourceAction;
 use ApiToMcp\Mcp\ResourceLink;
+use ApiToMcp\Security\KeyedHash;
 use Mcp\Server\Capability\Discovery\SchemaValidator;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -186,7 +187,7 @@ class OpenApiFormatTest extends TestCase
             return new MockResponse(json_encode(self::document()), ['response_headers' => ['content-type' => 'application/json']]);
         }, 'https://localhost');
 
-        return new OpenApiFormat(new OpenApiDocuments($client, new ArrayAdapter(), new NullLogger(), new UpstreamCredentials([], new RequestStack()), $configuredUrl));
+        return new OpenApiFormat(new OpenApiDocuments($client, new ArrayAdapter(), new NullLogger(), new UpstreamCredentials([], new RequestStack(), new KeyedHash('secret')), $configuredUrl));
     }
 
     /**

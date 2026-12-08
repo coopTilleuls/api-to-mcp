@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ApiToMcp\Http;
 
+use ApiToMcp\Security\KeyedHash;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 final readonly class UpstreamCredentials implements UpstreamAuthorization
@@ -14,6 +15,7 @@ final readonly class UpstreamCredentials implements UpstreamAuthorization
     public function __construct(
         private array $credentials,
         private RequestStack $requestStack,
+        private KeyedHash $hash,
     ) {
     }
 
@@ -53,6 +55,6 @@ final readonly class UpstreamCredentials implements UpstreamAuthorization
     {
         $value = $this->forCurrentCaller();
 
-        return null === $value ? '' : '.' . hash('xxh128', $value);
+        return null === $value ? '' : '.' . $this->hash->of($value);
     }
 }

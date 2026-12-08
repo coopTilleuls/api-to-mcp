@@ -6,6 +6,7 @@ namespace ApiToMcp\Tests\Http;
 
 use ApiToMcp\Http\GatewayTokenListener;
 use ApiToMcp\Http\UpstreamCredentials;
+use ApiToMcp\Security\KeyedHash;
 use Mcp\Server\Transport\StreamableHttpTransport;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -42,7 +43,7 @@ final class GatewayTokenListenerTest extends TestCase
         $stack->push($request);
 
         $event = new RequestEvent($this->createStub(HttpKernelInterface::class), $request, HttpKernelInterface::MAIN_REQUEST);
-        new GatewayTokenListener(new UpstreamCredentials(['gw-admin' => 'Bearer upstream-admin'], $stack), '/gateway')($event);
+        new GatewayTokenListener(new UpstreamCredentials(['gw-admin' => 'Bearer upstream-admin'], $stack, new KeyedHash('secret')), '/gateway')($event);
 
         return $event;
     }

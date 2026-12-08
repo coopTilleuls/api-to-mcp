@@ -11,6 +11,7 @@ use ApiToMcp\Mcp\Format\OpenApi\OpenApiDocuments;
 use ApiToMcp\Mcp\Format\OpenApiFormat;
 use ApiToMcp\Mcp\OperationDescription;
 use ApiToMcp\Mcp\ResourceLink;
+use ApiToMcp\Security\KeyedHash;
 use ApiToMcp\Tests\Fixtures\CapturedResponse;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -247,7 +248,7 @@ class JsonApiFormatTest extends TestCase
         ]);
         $client = new MockHttpClient(static fn (string $method, string $url): MockResponse => 'https://localhost/openapi.json' === $url ? new MockResponse($document) : new MockResponse('', ['http_code' => 404]), 'https://localhost');
 
-        return new JsonApiFormat(new OpenApiFormat(new OpenApiDocuments($client, new ArrayAdapter(), new NullLogger(), new UpstreamCredentials([], new RequestStack()))));
+        return new JsonApiFormat(new OpenApiFormat(new OpenApiDocuments($client, new ArrayAdapter(), new NullLogger(), new UpstreamCredentials([], new RequestStack(), new KeyedHash('secret')))));
     }
 
     private static function response(string $uri, MockResponse $response): ResponseInterface

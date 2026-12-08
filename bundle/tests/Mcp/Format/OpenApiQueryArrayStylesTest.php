@@ -11,6 +11,7 @@ use ApiToMcp\Mcp\OperationDescription;
 use ApiToMcp\Mcp\QueryParameterStyle;
 use ApiToMcp\Mcp\QueryString;
 use ApiToMcp\Mcp\QueryStyle;
+use ApiToMcp\Security\KeyedHash;
 use ApiToMcp\Tests\Fixtures\CapturedResponse;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -65,7 +66,7 @@ class OpenApiQueryArrayStylesTest extends TestCase
     private function operations(): array
     {
         $client = new MockHttpClient(static fn (): MockResponse => CapturedResponse::mock(self::FIXTURES . 'document'), 'https://localhost');
-        $format = new OpenApiFormat(new OpenApiDocuments($client, new ArrayAdapter(), new NullLogger(), new UpstreamCredentials([], new RequestStack()), 'https://localhost/openapi.json'));
+        $format = new OpenApiFormat(new OpenApiDocuments($client, new ArrayAdapter(), new NullLogger(), new UpstreamCredentials([], new RequestStack(), new KeyedHash('secret')), 'https://localhost/openapi.json'));
         $response = new MockHttpClient(CapturedResponse::mock(self::FIXTURES . 'tracks'), 'https://localhost')->request('GET', '/tracks');
         $body = json_decode($response->getContent());
         $this->assertTrue($format->supports($response, $body));
