@@ -138,11 +138,8 @@ application at boot, and so does a variable still set under a former name (`HYDR
 - The two tools are the supported mode. `dynamic`, `groups` and `flat` are earlier designs kept for comparison, and they only read Hydra.
 - No notification bus is configured: a `subscriptions/listen` request (2026-07-28) is acknowledged and completed at once, nothing is ever
   published on it.
-- Three requirements of `composer.json` are temporary pins for mcp/sdk 0.10:
-  - `api-platform/core` at `dev-feat/mcp-sdk-0.10 as 5.0.x-dev`, from `https://github.com/soyuka/core`, until
-    [api-platform/core#8959](https://github.com/api-platform/core/pull/8959) is merged and released; the `repositories` entry goes with it.
-  - `symfony/mcp-bundle` at `dev-main#868f7bc`, until a tag of the bundle requires `mcp/sdk ^0.10`.
-  - `mcp/sdk` at `^0.10` stays; the two pins above only exist to allow it.
+- `symfony/mcp-bundle` is pinned at `dev-main#868f7bc`: no tag of the bundle requires `mcp/sdk ^0.10` yet (v1.0.0-BETA1 and v0.15.0
+  still require `^0.9`). `api-platform/core` is required at `5.0.x-dev`, the branch that supports `mcp/sdk ^0.10`.
 
 ## Development
 
