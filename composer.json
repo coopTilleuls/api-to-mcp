@@ -97,7 +97,6 @@
             "type": "path",
             "url": "bundle",
             "options": {
-                "symlink": false,
                 "reference": "none",
                 "versions": {
                     "tilia/api-to-mcp-bundle": "dev-main"
