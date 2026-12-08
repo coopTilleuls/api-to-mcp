@@ -68,6 +68,10 @@ final class ReadApiResourceProcessor implements ProcessorInterface
             ]);
         }
 
+        if (!$compactJsonLd instanceof \stdClass) {
+            return new CallToolResult([new TextContent($content)]);
+        }
+
         // Expand JSON-LD to canonical form with full IRIs
         // Clone because sweetrdf/json-ld mutates the input stdClass (strips @context)
         try {

@@ -1669,6 +1669,19 @@ class McpEndpointTest extends WebTestCase
         $this->assertStringContainsString('Hyperion', $this->extractText($own));
     }
 
+    public function testDynamicReadOfAJsonArrayReturnsItWithoutDiscovery(): void
+    {
+        $this->useLegacyDiscoveryMode('dynamic');
+        static::getContainer()->set('api_to_mcp.upstream_client', new MockHttpClient(new MockResponse('["a","b"]', ['response_headers' => ['content-type' => 'application/json']]), 'https://localhost'));
+        $this->browser->disableReboot();
+
+        $sid = $this->initializeSession();
+        $read = $this->jsonRpc($sid, 1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/tags']]);
+
+        $this->assertFalse($read['result']['isError'] ?? true, json_encode($read));
+        $this->assertSame('["a","b"]', $this->extractText($read));
+    }
+
     public function testLinkBoundOperationTargetsTheGivenParent(): void
     {
         $this->useLegacyDiscoveryMode('dynamic');
