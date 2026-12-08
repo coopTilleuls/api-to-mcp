@@ -3,6 +3,7 @@ name: Release
 on:
   push:
     tags: ['v*']
+    branches: [build/packaging]
   workflow_dispatch:
 
 concurrency:
