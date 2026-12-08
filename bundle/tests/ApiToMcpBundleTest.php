@@ -48,7 +48,7 @@ final class ApiToMcpBundleTest extends TestCase
 
     public function testTheUpstreamClientAndTheMcpServerArePrepended(): void
     {
-        $builder = new ContainerBuilder(new ParameterBag(['kernel.environment' => 'test']));
+        $builder = new ContainerBuilder(new ParameterBag(['kernel.environment' => 'test', 'kernel.build_dir' => sys_get_temp_dir()]));
         $builder->prependExtensionConfig('api_to_mcp', ['upstream' => ['base_url' => '%env(UPSTREAM_BASE_URL)%', 'tls_verify' => '%env(bool:UPSTREAM_TLS_VERIFY)%'], 'mcp' => ['path' => '/gateway']]);
 
         $extension = new ApiToMcpBundle()->getContainerExtension();
