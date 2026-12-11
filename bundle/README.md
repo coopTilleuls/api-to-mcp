@@ -11,8 +11,8 @@ use of this bundle: `config/packages/api_to_mcp.yaml`, `config/packages/security
 - PHP 8.4 or later, Symfony 7.4 or 8.
 - FrameworkBundle, SecurityBundle, ApiPlatformBundle (API Platform 5.0) and McpBundle (`symfony/mcp-bundle` with `mcp/sdk` 0.10).
 
-No tag of `symfony/mcp-bundle` requires `mcp/sdk ^0.10` yet, and no tag of API Platform 5.0 supports it. Until both are released, the
-application requires `symfony/mcp-bundle: dev-main` and `api-platform/core: 5.0.x-dev`, with `"minimum-stability": "dev"` and
+No tag of `symfony/mcp-bundle` requires `mcp/sdk ^0.10` yet, and API Platform 5.0 went back to `^0.9` in v5.0.13. Until both are
+released, the application requires `symfony/mcp-bundle: dev-main` and `api-platform/core: 5.0.x-dev#71ba05f` (api-platform/core#8959), with `"minimum-stability": "dev"` and
 `"prefer-stable": true`.
 
 ## Installation

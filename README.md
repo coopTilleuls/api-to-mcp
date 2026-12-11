@@ -175,7 +175,8 @@ the variables above to the `api_to_mcp` configuration. Over stdio, the server ru
   published on it.
 - Two unreleased dependencies block a stable release, both for `mcp/sdk ^0.10`: `symfony/mcp-bundle` is pinned at `dev-main#868f7bc`,
   since no tag contains [symfony/ai#2906](https://github.com/symfony/ai/pull/2906) (v1.0.0-BETA1 and v0.15.0 require `^0.9`), and
-  `api-platform/core` at `5.0.x-dev`, since v5.0.11 predates [api-platform/core#8959](https://github.com/api-platform/core/pull/8959).
+  `api-platform/core` at `5.0.x-dev#71ba05f`, the merge of [api-platform/core#8959](https://github.com/api-platform/core/pull/8959), which
+  v5.0.13 reverted to `^0.9` until the bundle is tagged.
 
 ## Development
 

@@ -35,7 +35,7 @@
         "web-token/jwt-library": "^4.3"
     },
     "require-dev": {
-        "api-platform/core": "5.0.x-dev",
+        "api-platform/core": "5.0.x-dev#71ba05f3b2e09816f3a39b3ebce8f478979588ed",
         "nyholm/psr7": "^1.8.2",
         "phpunit/phpunit": "^13.0.5"
     },
