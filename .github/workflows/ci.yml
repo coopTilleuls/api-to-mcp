@@ -183,13 +183,11 @@ jobs:
           docker compose ps
           docker compose logs --tail 200
 
-  # Self-contained (Keycloak, the gateway built from the Dockerfile, a small upstream), but never run in CI when this file was written:
-  # it runs on every push and does not fail the workflow until it has been seen green. Then drop "continue-on-error".
+  # Self-contained: Keycloak, the gateway built from the Dockerfile, a small upstream.
   oauth-example:
     name: OAuth example with Keycloak
     if: ${{ !inputs.live_only }}
     runs-on: ubuntu-latest
-    continue-on-error: true
     timeout-minutes: 30
     defaults:
       run:
