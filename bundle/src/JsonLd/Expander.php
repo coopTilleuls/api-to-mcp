@@ -6,29 +6,22 @@ namespace ApiToMcp\JsonLd;
 
 use ML\JsonLD\JsonLD;
 
-/**
- * Expands JSON-LD documents into their canonical form with full IRIs.
- *
- * Single responsibility: JSON-LD expansion via sweetrdf/json-ld.
- * For navigating expanded nodes, use {@see JsonLdNode} and {@see JsonLdDocument}.
- */
 final class Expander
 {
     public function __construct(
         private readonly HttpClientDocumentLoader $documentLoader,
-        private readonly string $baseUrl,
     ) {
     }
 
     /**
-     * Expand a JSON-LD stdClass into canonical expanded form.
+     * @param string $documentUrl the URL the document was read from, after redirects: its relative IRIs are relative to it
      */
-    public function expand(\stdClass $jsonLd): JsonLdDocument
+    public function expand(\stdClass $jsonLd, string $documentUrl): JsonLdDocument
     {
         $jsonLd = $this->normalizeContext($jsonLd);
 
         $expanded = JsonLD::expand($jsonLd, [
-            'base' => $this->baseUrl,
+            'base' => $documentUrl,
             'documentLoader' => $this->documentLoader,
         ]);
 
@@ -49,7 +42,6 @@ final class Expander
         $normalized = [];
         foreach ($jsonLd->{'@context'} as $entry) {
             if ($entry instanceof \stdClass && isset($entry->{'@context'})) {
-                // Extract the inner @context from embedded JSON-LD nodes
                 $normalized[] = $entry->{'@context'};
             } else {
                 $normalized[] = $entry;

@@ -289,6 +289,7 @@ function preflightGatewayMode(condition) {
   const expectStatic = condition === 'C';
   const groups = condition === 'G' || condition === 'GS';
   let toolNames;
+  let logged;
   try {
     const init = postMcp({
       jsonrpc: '2.0',
@@ -310,9 +311,16 @@ function preflightGatewayMode(condition) {
       [`Mcp-Session-Id: ${init.sessionId}`, `MCP-Protocol-Version: ${MCP_PROTOCOL_VERSION}`],
     );
     toolNames = (list.message?.result?.tools ?? []).map(t => t.name);
+    logged = existsSync(join(EVAL_LOG_DIR, `eval-preflight_${init.sessionId}.ndjson`));
   } catch (err) {
     console.error(`Gateway preflight failed: cannot query ${GATEWAY_MCP_URL} (${err.message})`);
-    console.error('Start the gateway from the repo root with docker compose up -d.');
+    console.error('Start the gateway from the repo root with MCP_EVAL_LOG=1 docker compose up -d.');
+    process.exit(1);
+  }
+
+  if (!logged) {
+    console.error(`The gateway does not log MCP traffic to ${relative(PROJECT_ROOT, EVAL_LOG_DIR)}: no run could be graded.`);
+    console.error('Fix, from the repo root: MCP_EVAL_LOG=1 docker compose up -d');
     process.exit(1);
   }
 
@@ -328,7 +336,7 @@ function preflightGatewayMode(condition) {
   if (condition === 'F') {
     if (toolNames.length < 2 || toolNames.includes('invoke_api_operation')) {
       console.error(`Gateway mode mismatch: condition F needs every typed tool in tools/list (tools: ${toolNames.join(', ') || 'none'}).`);
-      console.error('Fix, from the repo root: MCP_LEGACY_DISCOVERY_MODE=flat docker compose up -d');
+      console.error('Fix, from the repo root: MCP_EVAL_LOG=1 MCP_LEGACY_DISCOVERY_MODE=flat docker compose up -d');
       process.exit(1);
     }
     console.log(`Gateway mode OK: flat (${toolNames.length} tools)\n`);
@@ -340,7 +348,7 @@ function preflightGatewayMode(condition) {
     const running = isStatic ? 'static' : 'dynamic';
     const wanted = expectStatic ? 'static' : 'dynamic';
     console.error(`Gateway mode mismatch: condition ${condition} needs ${wanted} discovery but the running gateway is ${running} (tools: ${toolNames.join(', ') || 'none'}).`);
-    console.error(`Fix, from the repo root: MCP_LEGACY_DISCOVERY_MODE=${wanted} docker compose up -d`);
+    console.error(`Fix, from the repo root: MCP_EVAL_LOG=1 MCP_LEGACY_DISCOVERY_MODE=${wanted} docker compose up -d`);
     process.exit(1);
   }
   console.log(`Gateway mode OK: ${expectStatic ? 'static' : 'dynamic'} (tools: ${toolNames.join(', ')})\n`);

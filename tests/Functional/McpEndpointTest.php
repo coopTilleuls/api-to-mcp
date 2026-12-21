@@ -525,6 +525,62 @@ class McpEndpointTest extends WebTestCase
         $this->assertTrue($neither['result']['isError'] ?? isset($neither['error']), json_encode($neither));
     }
 
+    public function testStatelessPotentialActionUrlTemplateIsExpandedWithItsNamedInputs(): void
+    {
+        $calls = [];
+        static::getContainer()->set('api_to_mcp.upstream_client', new MockHttpClient(static function (string $method, string $url, array $options) use (&$calls): MockResponse {
+            $calls[] = [$method, $url, $options['body'] ?? ''];
+
+            return match ($url) {
+                'https://localhost/books/1' => new MockResponse(json_encode([
+                    '@context' => [
+                        '@vocab' => 'https://localhost/docs.jsonld#',
+                        'potentialAction' => ['@id' => 'https://schema.org/potentialAction', '@context' => ['@vocab' => 'https://schema.org/']],
+                    ],
+                    '@id' => '/books/1',
+                    '@type' => 'Book',
+                    'potentialAction' => [[
+                        '@type' => 'ReviewAction',
+                        'target' => ['@type' => 'EntryPoint', 'urlTemplate' => '/books/1/reviews{?lang}', 'httpMethod' => 'POST'],
+                        'inLanguage-input' => 'name=lang',
+                        'result' => ['@type' => 'Review', 'reviewBody-input' => 'required name=body'],
+                    ]],
+                ])),
+                default => new MockResponse('{}', ['http_code' => 201]),
+            };
+        }, 'https://localhost'));
+
+        $reviewed = $this->statelessRpc(1, 'tools/call', ['name' => 'invoke_api_operation', 'arguments' => ['uri' => '/books/1', 'action' => 'review', 'payload' => ['lang' => 'fr', 'body' => 'Great']]]);
+
+        $this->assertFalse($reviewed['result']['isError'] ?? true, json_encode($reviewed));
+        $this->assertContains(['POST', 'https://localhost/books/1/reviews?lang=fr', '{"body":"Great"}'], $calls);
+    }
+
+    public function testStatelessClassOperationsComeFromTheClassTheResourceTypeNamesInDocumentationUnderASubPath(): void
+    {
+        static::getContainer()->set('api_to_mcp.upstream_client', new MockHttpClient(static fn (string $method, string $url): MockResponse => match ($url) {
+            'https://localhost/api/books/1' => new MockResponse(json_encode([
+                '@context' => ['@vocab' => 'https://localhost/api/docs.jsonld#'],
+                '@id' => '/api/books/1',
+                '@type' => 'Book',
+            ]), ['response_headers' => ['content-type' => 'application/ld+json', 'link' => '<https://localhost/api/docs.jsonld>; rel="http://www.w3.org/ns/hydra/core#apiDocumentation"']]),
+            'https://localhost/api/docs.jsonld' => new MockResponse(json_encode([
+                '@context' => ['@vocab' => 'http://www.w3.org/ns/hydra/core#'],
+                '@id' => 'docs.jsonld',
+                '@type' => 'ApiDocumentation',
+                'supportedClass' => [
+                    ['@id' => 'https://schema.org/Book', '@type' => 'Class', 'title' => 'Book', 'supportedOperation' => [['@type' => 'Operation', 'method' => 'DELETE', 'title' => 'deleteSchemaBook']]],
+                    ['@id' => '#Book', '@type' => 'Class', 'title' => 'Book', 'supportedOperation' => [['@type' => 'Operation', 'method' => 'PATCH', 'title' => 'patchBook']]],
+                ],
+            ])),
+            default => new MockResponse('', ['http_code' => 404]),
+        }, 'https://localhost'));
+
+        $read = $this->statelessRpc(1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/api/books/1']]);
+
+        $this->assertSame(['PATCH'], array_column($read['result']['structuredContent']['operations'] ?? [], 'method'), json_encode($read));
+    }
+
     public function testStatelessPotentialActionWithoutTargetIsListedAsUnavailable(): void
     {
         $this->browser->disableReboot();
@@ -597,6 +653,7 @@ class McpEndpointTest extends WebTestCase
         $this->assertCount(1, $posts);
         $this->assertSame('https://localhost/hal/books/1/publication', $posts[0][1]);
         $this->assertContains('Content-Type: application/json', $posts[0][2]['headers']);
+        $this->assertSame('{}', $posts[0][2]['body'], 'An empty payload is an empty object');
     }
 
     public function testStatelessHalFormsMissingTemplateIsRefusedWithoutUpstreamWrite(): void
@@ -1636,6 +1693,19 @@ class McpEndpointTest extends WebTestCase
         $own = $this->jsonRpc($first, 5, 'tools/call', ['name' => 'search_books', 'arguments' => ['title' => 'Hyperion']]);
         $this->assertFalse($own['result']['isError'] ?? true);
         $this->assertStringContainsString('Hyperion', $this->extractText($own));
+    }
+
+    public function testDynamicReadOfAJsonArrayReturnsItWithoutDiscovery(): void
+    {
+        $this->useLegacyDiscoveryMode('dynamic');
+        static::getContainer()->set('api_to_mcp.upstream_client', new MockHttpClient(new MockResponse('["a","b"]', ['response_headers' => ['content-type' => 'application/json']]), 'https://localhost'));
+        $this->browser->disableReboot();
+
+        $sid = $this->initializeSession();
+        $read = $this->jsonRpc($sid, 1, 'tools/call', ['name' => 'read_api_resource', 'arguments' => ['uri' => '/tags']]);
+
+        $this->assertFalse($read['result']['isError'] ?? true, json_encode($read));
+        $this->assertSame('["a","b"]', $this->extractText($read));
     }
 
     public function testLinkBoundOperationTargetsTheGivenParent(): void

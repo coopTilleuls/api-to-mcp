@@ -6,6 +6,7 @@ namespace ApiToMcp\Tests\Http;
 
 use ApiToMcp\Http\CallerCredentialHttpClient;
 use ApiToMcp\Http\UpstreamCredentials;
+use ApiToMcp\Security\KeyedHash;
 use ApiToMcp\Tests\Fixtures\RenewableAuthorization;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -39,6 +40,20 @@ final class CallerCredentialHttpClientTest extends TestCase
         $this->client($sent, 'Bearer gw-other')->request('GET', '/books');
 
         $this->assertSame([], $sent[0]);
+    }
+
+    public function testAResponseWithoutCredentialCanBeStreamedThroughTheClient(): void
+    {
+        $sent = [];
+        $client = $this->client($sent, null);
+        $response = $client->request('GET', '/books');
+
+        $chunks = 0;
+        foreach ($client->stream($response) as $chunk) {
+            ++$chunks;
+        }
+
+        $this->assertGreaterThan(0, $chunks);
     }
 
     public function testKeepsAnAuthorizationTheRequestAlreadyCarries(): void
@@ -146,7 +161,7 @@ final class CallerCredentialHttpClientTest extends TestCase
 
                 return new MockResponse('{}');
             }, 'https://localhost'),
-            new UpstreamCredentials(self::MAP, $stack),
+            new UpstreamCredentials(self::MAP, $stack, new KeyedHash('secret')),
         );
     }
 }

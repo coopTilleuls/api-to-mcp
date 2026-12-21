@@ -55,14 +55,14 @@ How OpenCode 1.19.6 forwards them:
 
 ## Switching the gateway mode (A and C)
 
-A and C use the same project directory and the same gateway; only the gateway's `MCP_LEGACY_DISCOVERY_MODE` env var differs. It is passed through by `compose.yaml`, whose default is `static`. From the repo root:
+A and C use the same project directory and the same gateway; only the gateway's `MCP_LEGACY_DISCOVERY_MODE` env var differs. It is passed through by `compose.yaml`, whose default is `static`. `MCP_EVAL_LOG=1` makes the gateway write the MCP traffic, tool arguments included, to `var/eval/`, which grading reads; it is off otherwise. From the repo root:
 
 ```bash
-MCP_LEGACY_DISCOVERY_MODE=dynamic docker compose up -d   # Condition A
-MCP_LEGACY_DISCOVERY_MODE=static docker compose up -d    # Condition C
+MCP_EVAL_LOG=1 MCP_LEGACY_DISCOVERY_MODE=dynamic docker compose up -d   # Condition A
+MCP_EVAL_LOG=1 MCP_LEGACY_DISCOVERY_MODE=static docker compose up -d    # Condition C
 ```
 
-Before running tasks (skipped with `--dry-run`), `run.mjs` opens an MCP session on `https://localhost:8000/mcp` and checks `tools/list`: `invoke_api_operation` must be listed for C and absent for A. On a mismatch, or if the gateway is unreachable, it prints the fix and exits with code 1, so results are never mislabeled.
+Before running tasks (skipped with `--dry-run`), `run.mjs` opens an MCP session on `https://localhost:8000/mcp` and checks `tools/list`: `invoke_api_operation` must be listed for C and absent for A. On a mismatch, if the gateway is unreachable, or if it does not log (no `MCP_EVAL_LOG=1`), it prints the fix and exits with code 1, so results are never mislabeled.
 
 ## Usage
 

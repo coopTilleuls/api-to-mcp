@@ -14,6 +14,7 @@ use ApiToMcp\Mcp\Format\ResourceFormat;
 use ApiToMcp\Mcp\OperationDescription;
 use ApiToMcp\Mcp\ResourceDescriber;
 use ApiToMcp\Mcp\ResourceLink;
+use ApiToMcp\Security\KeyedHash;
 use ApiToMcp\Tests\Fixtures\CapturedResponse;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -78,7 +79,7 @@ class ResourceDescriberTest extends TestCase
 
             return 'https://localhost/openapi.json' === $url ? new MockResponse($document) : CapturedResponse::mock('LinkHeaderNavigation/json-list');
         }, 'https://localhost');
-        $format = new OpenApiFormat(new OpenApiDocuments($client, new ArrayAdapter(), new NullLogger(), new UpstreamCredentials([], new RequestStack())));
+        $format = new OpenApiFormat(new OpenApiDocuments($client, new ArrayAdapter(), new NullLogger(), new UpstreamCredentials([], new RequestStack(), new KeyedHash('secret'))));
 
         $described = new ResourceDescriber($client, [$format])->describe('/orders');
 
@@ -115,7 +116,7 @@ class ResourceDescriberTest extends TestCase
     public function testLinkHeaderIsMergedWithJsonApiLinks(): void
     {
         $client = new MockHttpClient(static fn (): MockResponse => CapturedResponse::mock('JsonApiSpecExamples/articles', ['http://example.com' => 'https://localhost']), 'https://localhost');
-        $format = new JsonApiFormat(new OpenApiFormat(new OpenApiDocuments($client, new ArrayAdapter(), new NullLogger(), new UpstreamCredentials([], new RequestStack()))));
+        $format = new JsonApiFormat(new OpenApiFormat(new OpenApiDocuments($client, new ArrayAdapter(), new NullLogger(), new UpstreamCredentials([], new RequestStack(), new KeyedHash('secret')))));
 
         $links = self::links(new ResourceDescriber($client, [$format])->describe('/articles'));
 

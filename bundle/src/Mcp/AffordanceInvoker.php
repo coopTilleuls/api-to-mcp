@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace ApiToMcp\Mcp;
 
+use Mcp\Schema\Content\TextContent;
+use Mcp\Schema\Result\CallToolResult;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * Runs a typed tool upstream: a search as GET with its query, an operation with its HTTP method and JSON-LD body.
@@ -21,7 +24,7 @@ final readonly class AffordanceInvoker
     /**
      * @param array<string, mixed> $arguments
      */
-    public function invoke(StoredAffordance $config, array $arguments): string
+    public function invoke(StoredAffordance $config, array $arguments): CallToolResult
     {
         return match ($config->type) {
             'search' => $this->search($config, $arguments),
@@ -33,7 +36,7 @@ final readonly class AffordanceInvoker
     /**
      * @param array<string, mixed> $arguments
      */
-    private function search(StoredAffordance $config, array $arguments): string
+    private function search(StoredAffordance $config, array $arguments): CallToolResult
     {
         $query = [];
         foreach ($config->paramNames as $name) {
@@ -42,15 +45,15 @@ final readonly class AffordanceInvoker
             }
         }
 
-        return $this->upstreamClient->request('GET', $this->target($config, $arguments), [
-            'query' => $query,
-        ])->getContent();
+        $target = $this->target($config, $arguments);
+
+        return self::result("{$config->name} (GET {$target})", $this->upstreamClient->request('GET', $target, ['query' => $query]));
     }
 
     /**
      * @param array<string, mixed> $arguments
      */
-    private function operation(StoredAffordance $config, array $arguments): string
+    private function operation(StoredAffordance $config, array $arguments): CallToolResult
     {
         $contentType = 'PATCH' === $config->method ? 'application/merge-patch+json' : 'application/ld+json';
         $options = [
@@ -59,19 +62,42 @@ final readonly class AffordanceInvoker
         $target = $this->target($config, $arguments);
 
         if ('DELETE' !== $config->method) {
-            $body = $config->declaresArgument('payload') && isset($arguments['payload'])
-                ? $arguments['payload']
-                : array_diff_key(
-                    array_intersect_key($arguments, (array) ($config->inputSchema['properties'] ?? [])),
-                    array_flip(['uri', 'payload', $config->parentParam ?? '']),
-                );
-
+            $body = null !== $config->payloadParam ? $arguments[$config->payloadParam] ?? [] : $this->bodyProperties($config, $arguments);
             if ([] !== $body) {
                 $options['json'] = $body;
             }
         }
 
-        return $this->upstreamClient->request($config->method, $target, $options)->getContent();
+        return self::result("{$config->name} ({$config->method} {$target})", $this->upstreamClient->request((string) $config->method, $target, $options));
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     *
+     * @return array<string, mixed>
+     */
+    private function bodyProperties(StoredAffordance $config, array $arguments): array
+    {
+        $body = [];
+        foreach (array_keys((array) ($config->inputSchema['properties'] ?? [])) as $name) {
+            if ($name !== $config->targetParam && $name !== $config->parentParam && \array_key_exists($name, $arguments)) {
+                $body[$name] = $arguments[$name];
+            }
+        }
+
+        return $body;
+    }
+
+    private static function result(string $label, ResponseInterface $response): CallToolResult
+    {
+        $status = $response->getStatusCode();
+        $body = $response->getContent(false);
+
+        if ($status >= 400) {
+            return CallToolResult::error([new TextContent("{$label} answered HTTP {$status}:\n{$body}")]);
+        }
+
+        return new CallToolResult([new TextContent('' === $body ? "{$label} succeeded (HTTP {$status})." : $body)]);
     }
 
     /**
@@ -83,8 +109,8 @@ final readonly class AffordanceInvoker
             return $this->followLink($this->argument($arguments, $config->parentParam ?? ''), $config->link);
         }
 
-        if ($config->declaresArgument('uri')) {
-            $uri = $this->argument($arguments, 'uri');
+        if (null !== $config->targetParam) {
+            $uri = $this->argument($arguments, $config->targetParam);
             if ([] === $config->advertisedBy) {
                 return $uri;
             }
@@ -96,10 +122,6 @@ final readonly class AffordanceInvoker
             }
 
             throw new \InvalidArgumentException(\sprintf('"%s" is only available on %s. Read "%s" first: run it only if that resource lists it in hydra:operation.', $config->name, implode(', ', $config->advertisedBy), $uri));
-        }
-
-        if ('search' === $config->type && $config->declaresArgument('collection')) {
-            return $this->argument($arguments, 'collection');
         }
 
         return $config->uri ?? throw new \LogicException(\sprintf('Tool "%s" has no target.', $config->name));

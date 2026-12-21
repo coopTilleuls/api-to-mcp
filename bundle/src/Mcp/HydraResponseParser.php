@@ -7,18 +7,14 @@ namespace ApiToMcp\Mcp;
 use ApiToMcp\JsonLd\JsonLdDocument;
 use ApiToMcp\JsonLd\JsonLdNode;
 use ApiToMcp\JsonLd\Vocab;
+use ApiToMcp\Mcp\Format\SnakeCase;
 
-/**
- * Parses expanded JSON-LD responses to extract Hydra affordances.
- *
- * All input is expected to be in JSON-LD expanded form (full IRIs, values as arrays).
- * Use {@see \ApiToMcp\JsonLd\Expander} to expand compact JSON-LD before passing to this parser.
- */
 final class HydraResponseParser
 {
+    private const int MAX_TOOL_NAME_LENGTH = 64;
+    private const array RENAMED_TARGETS = ['uri' => 'resource_uri'];
+
     /**
-     * Extract affordances from an expanded resource response (inline hydra:search and hydra:operation).
-     *
      * @param \stdClass             $compactJsonLd   the original compact JSON-LD, whose @id is the IRI the client sees
      * @param array<string, string> $entrypointLinks entrypoint link name => collection IRI
      *
@@ -66,18 +62,12 @@ final class HydraResponseParser
      *
      * @return list<array{id: string, title: string, description: ?string}>
      */
-    public function reachableClasses(JsonLdDocument $docs, array $entrypointLinks): array
+    public function reachableClasses(HydraDocumentation $docs, array $entrypointLinks): array
     {
-        $docsNode = $docs->first();
-        if (null === $docsNode) {
-            return [];
-        }
-
-        $classMap = $this->buildClassMap($docsNode);
-        $pending = array_values(array_intersect_key($this->entrypointLinkClasses($docs), $entrypointLinks));
+        $pending = array_values(array_intersect_key($docs->entrypointLinkClasses, $entrypointLinks));
         $reached = [];
         while (null !== $classId = array_shift($pending)) {
-            $class = $this->resolveClass($classId, $classMap);
+            $class = $this->resolveClass($classId, $docs->classes);
             $id = $class?->nodeId();
             if (null === $class || null === $id || isset($reached[$id])) {
                 continue;
@@ -93,7 +83,7 @@ final class HydraResponseParser
         }
 
         $classes = [];
-        foreach ($classMap as $id => $class) {
+        foreach ($docs->classes as $id => $class) {
             if (isset($reached[$id])) {
                 $classes[] = ['id' => $id, 'title' => $class->value(Vocab::TITLE) ?? $this->localName($id), 'description' => $class->value(Vocab::DESCRIPTION)];
             }
@@ -103,18 +93,22 @@ final class HydraResponseParser
     }
 
     /**
-     * @return array<string, string> entrypoint link name => @id of the class its collection holds
+     * Indexes an expanded API documentation once, for every reader of it.
      */
-    public function entrypointLinkClasses(JsonLdDocument $docs): array
+    public function index(JsonLdDocument $docs): HydraDocumentation
     {
         $docsNode = $docs->first();
-        if (null === $docsNode) {
-            return [];
+        $classes = [];
+        foreach ($docsNode?->all(Vocab::SUPPORTED_CLASS) ?? [] as $class) {
+            $classId = $class->nodeId();
+            if (null !== $classId) {
+                $classes[$classId] = $class;
+            }
         }
 
         $links = [];
-        foreach ($this->buildClassMap($docsNode) as $id => $class) {
-            if ('Entrypoint' !== $this->localName($id) && 'Entrypoint' !== $class->value(Vocab::TITLE)) {
+        foreach ($classes as $id => $class) {
+            if (!$this->isEntrypointClass($id, $class)) {
                 continue;
             }
 
@@ -128,7 +122,12 @@ final class HydraResponseParser
             }
         }
 
-        return $links;
+        return new HydraDocumentation($docs, $classes, $links, $docsNode?->id(Vocab::ENTRYPOINT));
+    }
+
+    private function isEntrypointClass(string $id, JsonLdNode $class): bool
+    {
+        return 'Entrypoint' === $this->localName($id) || 'Entrypoint' === $class->value(Vocab::TITLE);
     }
 
     public function isSameClass(string $classId, string $otherClassId): bool
@@ -136,20 +135,6 @@ final class HydraResponseParser
         return $classId === $otherClassId || $this->localName($classId) === $this->localName($otherClassId);
     }
 
-    public function entrypointIri(JsonLdDocument $docs): ?string
-    {
-        return $docs->first()?->id(Vocab::ENTRYPOINT);
-    }
-
-    /**
-     * Resolve the managed class IRI from a collection's expanded JSON-LD.
-     *
-     * Strategy:
-     * 1. hydra:memberAssertion with property=rdf:type → use object as class IRI
-     * 2. Fallback: resolve from the compact @context — expand the context URL
-     *    against the vocabulary base to derive the full class IRI
-     *    (e.g., @context "/contexts/Book" + @vocab "https://localhost/docs.jsonld#" → "https://localhost/docs.jsonld#Book")
-     */
     public function resolveManagedClass(JsonLdDocument $doc, ?\stdClass $compactJsonLd = null): ?string
     {
         $node = $doc->first();
@@ -157,7 +142,6 @@ final class HydraResponseParser
             return null;
         }
 
-        // Strategy 1: hydra:memberAssertion
         foreach ($node->all(Vocab::MEMBER_ASSERTION) as $assertion) {
             $property = $assertion->id(Vocab::PROPERTY);
             if (Vocab::RDF_TYPE === $property) {
@@ -168,7 +152,6 @@ final class HydraResponseParser
             }
         }
 
-        // Strategy 2: resolve class IRI from the compact @context
         if (null !== $compactJsonLd) {
             return $this->resolveClassFromContext($compactJsonLd);
         }
@@ -176,21 +159,10 @@ final class HydraResponseParser
         return null;
     }
 
-    /**
-     * Resolve the managed class IRI from the compact JSON-LD @context.
-     *
-     * When the @context is a string URL like "/contexts/Book", we extract the
-     * class name from the URL path. The expanded document's vocabulary base
-     * (from @vocab in the dereferenced context) provides the namespace.
-     * Together they form the full class IRI.
-     *
-     * If @context is an object/array (already inline), we look for @vocab directly.
-     */
     private function resolveClassFromContext(\stdClass $compactJsonLd): ?string
     {
         $context = $compactJsonLd->{'@context'} ?? null;
 
-        // @context is a URL string like "/contexts/Book"
         if (\is_string($context) && preg_match('#/contexts/(\w+)$#', $context, $m)) {
             return $m[1];
         }
@@ -205,20 +177,14 @@ final class HydraResponseParser
      * link targets the collection the entrypoint gives for that link. An operation on another class's link
      * takes the IRI of the resource holding the link, named after that class; the link is followed at call time.
      *
-     * @param JsonLdDocument        $docs            the expanded docs.jsonld document
      * @param string                $managedClassId  the @id (or local name) of the managed class
      * @param array<string, string> $entrypointLinks entrypoint link name => collection IRI
      *
      * @return StoredAffordance[]
      */
-    public function extractClassOperations(JsonLdDocument $docs, string $managedClassId, array $entrypointLinks): array
+    public function extractClassOperations(HydraDocumentation $docs, string $managedClassId, array $entrypointLinks): array
     {
-        $docsNode = $docs->first();
-        if (null === $docsNode) {
-            return [];
-        }
-
-        $classMap = $this->buildClassMap($docsNode);
+        $classMap = $docs->classes;
         $targetClass = $this->resolveClass($managedClassId, $classMap);
         if (null === $targetClass) {
             return [];
@@ -265,7 +231,7 @@ final class HydraResponseParser
         $managedName = $this->localName($managedClassId);
 
         foreach ($classMap as $domainId => $domainClass) {
-            $isEntrypoint = 'Entrypoint' === $this->localName($domainId) || 'Entrypoint' === $domainClass->value(Vocab::TITLE);
+            $isEntrypoint = $this->isEntrypointClass($domainId, $domainClass);
             $domainName = $domainClass->value(Vocab::TITLE) ?? $this->localName($domainId);
 
             foreach ($domainClass->all(Vocab::SUPPORTED_PROPERTY_PROP) as $supportedProp) {
@@ -305,20 +271,14 @@ final class HydraResponseParser
                         continue;
                     }
 
-                    $parentParam = $this->toSnakeCase($domainName);
-                    if ($this->bodyDeclares($expects, $classMap, $method, $parentParam)) {
-                        $parentParam .= '_iri';
-                    }
-
                     $affordances[] = $this->buildOperationAffordance(
                         $operation,
                         $method,
                         $linkName,
                         $expects,
                         $classMap,
-                        [$parentParam => \sprintf('IRI of the %s whose "%s" link is the target', $domainName, $linkName)],
+                        [SnakeCase::of($domainName) => \sprintf('IRI of the %s whose "%s" link is the target', $domainName, $linkName)],
                         link: $linkName,
-                        parentParam: $parentParam,
                     );
                 }
             }
@@ -334,19 +294,7 @@ final class HydraResponseParser
 
     /**
      * @param array<string, JsonLdNode> $classMap
-     */
-    private function bodyDeclares(?string $classId, array $classMap, string $method, string $name): bool
-    {
-        if ('GET' === $method || 'DELETE' === $method) {
-            return false;
-        }
-
-        return isset($this->collectBodyProperties($this->resolveClass($classId, $classMap), $method)[0][$name]);
-    }
-
-    /**
-     * @param array<string, JsonLdNode> $classMap
-     * @param array<string, string>     $targetParams arguments locating the target, name => description
+     * @param array<string, string>     $targetParams the argument locating the target, name => description: "uri", or the parent of $link
      */
     private function buildOperationAffordance(
         JsonLdNode $operation,
@@ -357,11 +305,10 @@ final class HydraResponseParser
         array $targetParams,
         ?string $uri = null,
         ?string $link = null,
-        ?string $parentParam = null,
     ): StoredAffordance {
         // Use the operation's own name (hydra:title) as tool name — never guess from HTTP method
         $operationTitle = $operation->value(Vocab::TITLE);
-        $toolName = $this->toSnakeCase($operationTitle ?? $resourceName);
+        $toolName = self::toolName($operationTitle ?? $resourceName, $method);
 
         $description = $operation->value(Vocab::DESCRIPTION)
             ?? $operationTitle
@@ -371,15 +318,19 @@ final class HydraResponseParser
             ? [[], []]
             : $this->collectBodyProperties($this->resolveClass($expectsClassId, $classMap), $method);
 
+        [$inputSchema, $targetParam, $payloadParam] = self::assembleSchema($properties, $required, $method, $targetParams);
+
         return new StoredAffordance(
             name: $toolName,
             description: $description,
-            inputSchema: $this->assembleSchema($properties, $required, $method, $targetParams),
+            inputSchema: $inputSchema,
             type: 'operation',
             uri: $uri,
             method: $method,
             link: $link,
-            parentParam: $parentParam,
+            parentParam: null === $link ? null : $targetParam,
+            targetParam: null === $link ? $targetParam : null,
+            payloadParam: $payloadParam,
         );
     }
 
@@ -427,8 +378,6 @@ final class HydraResponseParser
         return [$properties, $required];
     }
 
-    // --- Stateless descriptions: operations described in a result, invoked by URI ---
-
     /**
      * Operations the documentation declares for the first of the candidate classes it knows.
      * "collection" operations target the collection URI, "member" operations target each member URI.
@@ -437,15 +386,10 @@ final class HydraResponseParser
      *
      * @return array{collection: list<OperationDescription>, member: list<OperationDescription>}
      */
-    public function describeClassOperations(JsonLdDocument $docs, array $classCandidates): array
+    public function describeClassOperations(HydraDocumentation $docs, array $classCandidates): array
     {
         $described = ['collection' => [], 'member' => []];
-        $docsNode = $docs->first();
-        if (null === $docsNode) {
-            return $described;
-        }
-
-        $classMap = $this->buildClassMap($docsNode);
+        $classMap = $docs->classes;
         $class = null;
         foreach ($classCandidates as $candidate) {
             if (null !== $class = $this->resolveClass($candidate, $classMap)) {
@@ -466,8 +410,8 @@ final class HydraResponseParser
             }
         }
 
-        foreach ($classMap as $entrypointClass) {
-            if ('Entrypoint' !== $entrypointClass->value(Vocab::TITLE)) {
+        foreach ($classMap as $entrypointId => $entrypointClass) {
+            if (!$this->isEntrypointClass($entrypointId, $entrypointClass)) {
                 continue;
             }
 
@@ -496,15 +440,14 @@ final class HydraResponseParser
      *
      * @return list<OperationDescription>
      */
-    public function describeInlineOperations(JsonLdDocument $doc, ?JsonLdDocument $docs = null): array
+    public function describeInlineOperations(JsonLdDocument $doc, ?HydraDocumentation $docs = null): array
     {
         $node = $doc->first();
         if (null === $node) {
             return [];
         }
 
-        $docsNode = $docs?->first();
-        $classMap = null !== $docsNode ? $this->buildClassMap($docsNode) : [];
+        $classMap = $docs->classes ?? [];
         $described = [];
 
         foreach ($node->all(Vocab::OPERATION_PROP) as $operation) {
@@ -575,22 +518,6 @@ final class HydraResponseParser
     }
 
     /**
-     * @return array<string, JsonLdNode>
-     */
-    private function buildClassMap(JsonLdNode $docsNode): array
-    {
-        $classMap = [];
-        foreach ($docsNode->all(Vocab::SUPPORTED_CLASS) as $class) {
-            $classId = $class->nodeId();
-            if (null !== $classId) {
-                $classMap[$classId] = $class;
-            }
-        }
-
-        return $classMap;
-    }
-
-    /**
      * @return array{type: 'object', properties: array<string, array<string, string>>, required?: list<string>}|null
      */
     private function searchSchema(JsonLdNode $search): ?array
@@ -630,8 +557,6 @@ final class HydraResponseParser
     }
 
     /**
-     * Look up a class in the classMap by @id, with local-name fallback.
-     *
      * @param array<string, JsonLdNode> $classMap
      */
     private function resolveClass(?string $classId, array $classMap): ?JsonLdNode
@@ -644,7 +569,6 @@ final class HydraResponseParser
             return $classMap[$classId];
         }
 
-        // Fallback: match by local name
         $localName = $this->localName($classId);
         foreach ($classMap as $id => $class) {
             if ($this->localName($id) === $localName) {
@@ -655,9 +579,6 @@ final class HydraResponseParser
         return null;
     }
 
-    /**
-     * Resolve the target class @id from an expanded property's hydra:memberAssertion, falling back to rdfs:range.
-     */
     private function resolveTargetClass(JsonLdNode $property): ?string
     {
         // Hydra Core 5.2: a rdf:type member assertion makes every member an instance of its object
@@ -689,9 +610,6 @@ final class HydraResponseParser
         return null;
     }
 
-    /**
-     * Get the first @id from rdfs:range entries.
-     */
     private function getFirstRangeId(JsonLdNode $propDef): ?string
     {
         foreach ($propDef->all(Vocab::RANGE) as $entry) {
@@ -704,9 +622,6 @@ final class HydraResponseParser
         return null;
     }
 
-    /**
-     * Map full IRI range types to JSON Schema types.
-     */
     private function iriToJsonSchemaType(?string $iri): string
     {
         if (null === $iri) {
@@ -720,8 +635,6 @@ final class HydraResponseParser
             default => 'string',
         };
     }
-
-    // --- Inline response parsing ---
 
     /**
      * A search on an entrypoint collection targets it; any other collection of that kind is given at call time.
@@ -745,22 +658,32 @@ final class HydraResponseParser
         $resourceName = $this->deriveResourceName($node);
         $paramNames = array_keys($inputSchema['properties']);
         $collectionUri = $compactJsonLd->{'@id'} ?? $node->nodeId();
-        $entrypointCollections = array_map(Iri::path(...), $entrypointLinks);
-        $isEntrypointCollection = \is_string($collectionUri) && \in_array(Iri::path($collectionUri), $entrypointCollections, true);
+        $isEntrypointCollection = false;
+        if (\is_string($collectionUri)) {
+            $collectionPath = Iri::path($collectionUri);
+            foreach ($entrypointLinks as $link) {
+                if (Iri::path($link) === $collectionPath) {
+                    $isEntrypointCollection = true;
+                    break;
+                }
+            }
+        }
 
+        $targetParam = null;
         if (!$isEntrypointCollection) {
-            $inputSchema['properties'] = ['collection' => ['type' => 'string', 'description' => "IRI of the {$resourceName} collection to search"]] + $inputSchema['properties'];
-            $inputSchema['required'] = ['collection', ...$inputSchema['required'] ?? []];
+            [$properties, $required, $targetParam] = self::withTarget($inputSchema['properties'], $inputSchema['required'] ?? [], ['collection' => "IRI of the {$resourceName} collection to search"]);
+            $inputSchema = ['type' => 'object', 'properties' => $properties, 'required' => $required];
         }
 
         return [
             new StoredAffordance(
-                name: 'search_' . $resourceName,
+                name: self::toolName('search_' . $resourceName),
                 description: "Search {$resourceName} by: " . implode(', ', $paramNames),
                 inputSchema: $inputSchema,
                 type: 'search',
                 uri: $isEntrypointCollection ? $collectionUri : null,
                 paramNames: $paramNames,
+                targetParam: $targetParam,
             ),
         ];
     }
@@ -793,7 +716,7 @@ final class HydraResponseParser
 
             $method = strtoupper($method);
             $operationTitle = $operation->value(Vocab::TITLE);
-            $toolName = $this->toSnakeCase($operationTitle ?? $resourceName);
+            $toolName = self::toolName($operationTitle ?? $resourceName, $method);
             $description = $operation->value(Vocab::DESCRIPTION)
                 ?? $operationTitle
                 ?? $toolName;
@@ -801,7 +724,6 @@ final class HydraResponseParser
             $properties = [];
             $required = [];
 
-            // Inline expects with supportedProperty
             $expectsNode = $operation->first(Vocab::EXPECTS);
             if (null !== $expectsNode) {
                 foreach ($expectsNode->all(Vocab::SUPPORTED_PROPERTY_PROP) as $prop) {
@@ -820,13 +742,16 @@ final class HydraResponseParser
                 }
             }
 
+            [$inputSchema, $targetParam, $payloadParam] = self::assembleSchema($properties, $required, $method, ['uri' => 'The URI of a resource that lists this operation in its hydra:operation']);
             $affordances[] = new StoredAffordance(
                 name: $toolName,
                 description: $description,
-                inputSchema: $this->assembleSchema($properties, $required, $method, ['uri' => 'The URI of a resource that lists this operation in its hydra:operation']),
+                inputSchema: $inputSchema,
                 type: 'operation',
                 method: $method,
                 advertisedBy: [$resourceUri],
+                targetParam: $targetParam,
+                payloadParam: $payloadParam,
             );
         }
 
@@ -838,7 +763,7 @@ final class HydraResponseParser
         $types = $node->types();
         foreach ($types as $type) {
             if (Vocab::COLLECTION !== $type) {
-                return $this->toSnakeCase($this->localName($type));
+                return SnakeCase::of($this->localName($type));
             }
         }
 
@@ -846,15 +771,9 @@ final class HydraResponseParser
         $segments = explode('/', trim($id, '/'));
         $lastSegment = end($segments) ?: 'resource';
 
-        return $this->toSnakeCase($lastSegment);
+        return SnakeCase::of($lastSegment);
     }
 
-    /**
-     * Extract the local/fragment name from a full IRI.
-     * "https://localhost/#Book" → "Book"
-     * "http://www.w3.org/ns/hydra/core#Collection" → "Collection"
-     * "https://localhost/admin/books" → "books".
-     */
     private function localName(string $iri): string
     {
         if (str_contains($iri, '#')) {
@@ -864,10 +783,6 @@ final class HydraResponseParser
         return basename($iri);
     }
 
-    /**
-     * Extract the property name from an @id with fragment.
-     * "https://localhost/#Entrypoint/book" → "book".
-     */
     private function fragmentName(?string $iri): ?string
     {
         if (null === $iri) {
@@ -885,40 +800,75 @@ final class HydraResponseParser
         return $iri;
     }
 
-    private function toSnakeCase(string $input): string
+    /**
+     * The first label that makes a name, in the characters and the length an MCP tool name allows.
+     */
+    private static function toolName(string ...$labels): string
     {
-        $result = preg_replace('/[A-Z]/', '_$0', $input);
-        $result = strtolower(trim($result, '_'));
-        $result = preg_replace('/_+/', '_', $result);
+        foreach ($labels as $label) {
+            $name = rtrim(substr(SnakeCase::of($label), 0, self::MAX_TOOL_NAME_LENGTH), '_');
+            if ('' !== $name) {
+                return $name;
+            }
+        }
 
-        return trim($result, '_');
+        return 'operation';
     }
 
     /**
-     * Assemble a JSON Schema envelope for a tool's input: the required target arguments, then the body
-     * properties, or a free "payload" when a body is expected but its properties are unknown.
+     * The JSON Schema of a tool's input: the target argument, then the body properties, or a free "payload"
+     * when a body is expected but its properties are unknown.
      *
      * @param array<string, array<string, string>> $properties
-     * @param string[]                             $required
-     * @param array<string, string>                $targetParams name => description
+     * @param list<string>                         $required
+     * @param array<string, string>                $targetParams at most one, name => description
      *
-     * @return array<string, mixed>
+     * @return array{array<string, mixed>, ?string, ?string} the schema, the name the target argument got and the name of the free payload
      */
-    private function assembleSchema(array $properties, array $required, string $method, array $targetParams): array
+    private static function assembleSchema(array $properties, array $required, string $method, array $targetParams): array
     {
+        $payloadParam = null;
         if ([] === $properties && 'DELETE' !== $method && 'GET' !== $method) {
-            $properties = ['payload' => ['type' => 'object', 'description' => 'JSON payload for the request']];
+            $payloadParam = 'payload';
+            $properties = [$payloadParam => ['type' => 'object', 'description' => 'JSON payload for the request']];
         }
 
-        $targets = array_map(static fn (string $description): array => ['type' => 'string', 'description' => $description], $targetParams);
-        $properties = $targets + $properties;
-        $required = [...array_keys($targetParams), ...$required];
+        [$properties, $required, $targetParam] = self::withTarget($properties, $required, $targetParams);
 
         $schema = ['type' => 'object', 'properties' => [] === $properties ? new \stdClass() : $properties];
         if ([] !== $required) {
             $schema['required'] = $required;
         }
 
-        return $schema;
+        return [$schema, $targetParam, $payloadParam];
+    }
+
+    /**
+     * The target argument comes first, renamed when a body property or a template variable already has its name.
+     *
+     * @param array<string, array<string, string>> $properties
+     * @param list<string>                         $required
+     * @param array<string, string>                $targetParams at most one, name => description
+     *
+     * @return array{array<string, array<string, string>>, list<string>, ?string}
+     */
+    private static function withTarget(array $properties, array $required, array $targetParams): array
+    {
+        $targetParam = null;
+        $targets = [];
+        foreach ($targetParams as $name => $description) {
+            $targetParam = isset($properties[$name]) ? self::RENAMED_TARGETS[$name] ?? "{$name}_iri" : $name;
+            while (isset($properties[$targetParam])) {
+                $targetParam .= '_iri';
+            }
+            $targets[$targetParam] = ['type' => 'string', 'description' => $description];
+        }
+
+        $requiredNames = [];
+        foreach ([...array_keys($targets), ...$required] as $name) {
+            $requiredNames[$name] = true;
+        }
+
+        return [$targets + $properties, array_keys($requiredNames), $targetParam];
     }
 }

@@ -52,7 +52,7 @@ final readonly class HydraFormat implements ResourceFormat
 
         try {
             // sweetrdf/json-ld strips @context from its input
-            $expanded = $this->expander->expand(clone $resource);
+            $expanded = $this->expander->expand(clone $resource, (string) $response->getInfo('url'));
         } catch (\Throwable $e) {
             $this->logger->warning('JSON-LD expansion failed, no operations described', ['uri' => $uri, 'error' => $e->getMessage()]);
             $expanded = new JsonLdDocument([]);
@@ -65,7 +65,13 @@ final readonly class HydraFormat implements ResourceFormat
 
         $classOperations = ['collection' => [], 'member' => []];
         if (null !== $docs) {
-            $candidates = $isCollection ? [] : array_values(array_diff($types, [Vocab::COLLECTION]));
+            $candidates = [];
+            foreach ($isCollection ? [] : $types as $type) {
+                if (Vocab::COLLECTION !== $type) {
+                    $candidates[] = $type;
+                }
+            }
+
             if (null !== $managedClass = $this->parser->resolveManagedClass($expanded, $resource)) {
                 $candidates[] = $managedClass;
             }
@@ -85,7 +91,7 @@ final readonly class HydraFormat implements ResourceFormat
             resource: $resource,
             operations: self::onePerMethod($operations),
             memberOperations: $isCollection ? self::onePerMethod($classOperations['member']) : [],
-            actions: $this->actionReader->read($expanded),
+            actions: $this->actionReader->read($expanded, (string) $response->getInfo('url')),
         );
     }
 

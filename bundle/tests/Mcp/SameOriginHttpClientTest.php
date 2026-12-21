@@ -92,6 +92,73 @@ final class SameOriginHttpClientTest extends TestCase
         }
     }
 
+    public function testFollowsARedirectWithinTheOriginByHand(): void
+    {
+        $requests = [];
+        $client = new SameOriginHttpClient(new MockHttpClient(static function (string $method, string $url, array $options) use (&$requests): MockResponse {
+            $requests[] = [$method, $url, $options['max_redirects']];
+
+            return str_ends_with($url, '/old')
+                ? new MockResponse('', ['http_code' => 301, 'response_headers' => ['Location' => 'new?page=2']])
+                : new MockResponse('moved');
+        }, 'https://localhost'), 'https://localhost');
+
+        $response = $client->request('GET', '/books/old');
+
+        $this->assertSame('moved', $response->getContent());
+        $this->assertSame([['GET', 'https://localhost/books/old', 0], ['GET', 'https://localhost/books/new?page=2', 0]], $requests);
+    }
+
+    public function testARedirectToAnotherOriginIsRefused(): void
+    {
+        $requests = [];
+        $client = new SameOriginHttpClient(new MockHttpClient(static function (string $method, string $url) use (&$requests): MockResponse {
+            $requests[] = $url;
+
+            return new MockResponse('', ['http_code' => 302, 'response_headers' => ['Location' => 'http://169.254.169.254/latest/meta-data']]);
+        }, 'https://localhost'), 'https://localhost');
+
+        $response = $client->request('GET', '/books');
+
+        try {
+            $response->getStatusCode();
+            $this->fail('The redirect to another origin must be refused.');
+        } catch (TransportExceptionInterface $e) {
+            $this->assertStringContainsString('http://169.254.169.254/latest/meta-data', $e->getMessage());
+        }
+        $this->assertSame(['https://localhost/books'], $requests);
+    }
+
+    public function testASeeOtherRedirectOfAPostIsFollowedWithAGetWithoutBody(): void
+    {
+        $requests = [];
+        $client = new SameOriginHttpClient(new MockHttpClient(static function (string $method, string $url, array $options) use (&$requests): MockResponse {
+            $requests[] = [$method, $url, $options['body'] ?? ''];
+
+            return 'POST' === $method
+                ? new MockResponse('', ['http_code' => 303, 'response_headers' => ['Location' => '/books/1']])
+                : new MockResponse('created');
+        }, 'https://localhost'), 'https://localhost');
+
+        $response = $client->request('POST', '/books', ['body' => '{"title":"x"}']);
+
+        $this->assertSame('created', $response->getContent());
+        $this->assertSame([['POST', 'https://localhost/books', '{"title":"x"}'], ['GET', 'https://localhost/books/1', '']], $requests);
+    }
+
+    public function testRedirectsStopAtTheLimit(): void
+    {
+        $requests = 0;
+        $client = new SameOriginHttpClient(new MockHttpClient(static function () use (&$requests): MockResponse {
+            ++$requests;
+
+            return new MockResponse('', ['http_code' => 302, 'response_headers' => ['Location' => '/loop']]);
+        }, 'https://localhost'), 'https://localhost');
+
+        $this->assertSame(302, $client->request('GET', '/loop')->getStatusCode());
+        $this->assertSame(6, $requests);
+    }
+
     /**
      * @param list<string> $requested
      */

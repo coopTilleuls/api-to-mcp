@@ -9,9 +9,8 @@ namespace ApiToMcp\Mcp;
  * and named argument spread.
  *
  * It never holds a target discovered on one resource for use on another. The target is resolved at call time:
- * the $link value read from the parent IRI (argument $parentParam, else the fixed $uri), the "uri" argument
- * when the schema declares it (one of $advertisedBy when set), the "collection" argument of a search when
- * declared, else the fixed $uri.
+ * the $link value read from the parent IRI (argument $parentParam), the $targetParam argument (one of $advertisedBy
+ * when set), else the fixed $uri. Target arguments never take the name of a body property or a template variable.
  */
 final class StoredAffordance
 {
@@ -19,6 +18,8 @@ final class StoredAffordance
      * @param array<string, mixed> $inputSchema
      * @param list<string>         $paramNames   search variables
      * @param list<string>         $advertisedBy resources whose representation advertised this operation inline
+     * @param string|null          $targetParam  argument holding the IRI of the target: the resource of an operation, the collection of a search
+     * @param string|null          $payloadParam argument holding the whole body, when the body properties are unknown
      */
     public function __construct(
         public readonly string $name,
@@ -31,12 +32,9 @@ final class StoredAffordance
         public readonly ?string $link = null,
         public readonly ?string $parentParam = null,
         public readonly array $advertisedBy = [],
+        public readonly ?string $targetParam = null,
+        public readonly ?string $payloadParam = null,
     ) {
-    }
-
-    public function declaresArgument(string $name): bool
-    {
-        return \array_key_exists($name, (array) ($this->inputSchema['properties'] ?? []));
     }
 
     public function withAdvertisedBy(string $resource): self
@@ -50,7 +48,7 @@ final class StoredAffordance
 
     public function sameBinding(self $other): bool
     {
-        return [$this->type, $this->method, $this->uri, $this->link, $this->parentParam, [] === $this->advertisedBy]
-            === [$other->type, $other->method, $other->uri, $other->link, $other->parentParam, [] === $other->advertisedBy];
+        return [$this->type, $this->method, $this->uri, $this->link, $this->parentParam, $this->targetParam, [] === $this->advertisedBy]
+            === [$other->type, $other->method, $other->uri, $other->link, $other->parentParam, $other->targetParam, [] === $other->advertisedBy];
     }
 }

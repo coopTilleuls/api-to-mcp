@@ -6,8 +6,8 @@ namespace ApiToMcp\Mcp\Groups;
 
 use ApiToMcp\Http\UpstreamAuthorization;
 use ApiToMcp\JsonLd\Expander;
-use ApiToMcp\JsonLd\JsonLdDocument;
 use ApiToMcp\Mcp\ApiDocumentation;
+use ApiToMcp\Mcp\HydraDocumentation;
 use ApiToMcp\Mcp\HydraResponseParser;
 use ApiToMcp\Mcp\StoredAffordance;
 use Mcp\Schema\Tool;
@@ -27,7 +27,7 @@ final class ToolGroups implements ResetInterface
 {
     private const string ENTRYPOINT = '/';
 
-    /** @var array{docs: JsonLdDocument, links: array<string, string>}|false|null */
+    /** @var array{docs: HydraDocumentation, links: array<string, string>}|false|null */
     private array|false|null $api = null;
 
     /** @var array<string, list<StoredAffordance>> */
@@ -174,7 +174,7 @@ final class ToolGroups implements ResetInterface
         }
 
         $searches = [];
-        foreach ($this->parser->entrypointLinkClasses($api['docs']) as $link => $classId) {
+        foreach ($api['docs']->entrypointLinkClasses as $link => $classId) {
             if (!isset($api['links'][$link]) || !$this->parser->isSameClass($classId, $group->classId)) {
                 continue;
             }
@@ -199,8 +199,9 @@ final class ToolGroups implements ResetInterface
         try {
             $stored = $this->cache->get('collection_searches.' . hash('xxh128', $url) . $this->credentials->cacheScope(), function (ItemInterface $item) use ($url, $links): array {
                 $item->expiresAfter($this->ttl);
-                $collection = json_decode($this->upstreamClient->request('GET', $url)->getContent(), false, 512, \JSON_THROW_ON_ERROR);
-                $expanded = $this->expander->expand(clone $collection);
+                $response = $this->upstreamClient->request('GET', $url);
+                $collection = json_decode($response->getContent(), false, 512, \JSON_THROW_ON_ERROR);
+                $expanded = $this->expander->expand(clone $collection, (string) $response->getInfo('url'));
 
                 $searches = [];
                 foreach ($this->parser->extractAffordances($expanded, $collection, $links) as $affordance) {
@@ -217,11 +218,16 @@ final class ToolGroups implements ResetInterface
             return $this->collectionSearches[$url] = [];
         }
 
-        return $this->collectionSearches[$url] = array_map(static fn (array $affordance): StoredAffordance => new StoredAffordance(...$affordance), $stored);
+        $searches = [];
+        foreach ($stored as $affordance) {
+            $searches[] = new StoredAffordance(...$affordance);
+        }
+
+        return $this->collectionSearches[$url] = $searches;
     }
 
     /**
-     * @return array{docs: JsonLdDocument, links: array<string, string>}|null
+     * @return array{docs: HydraDocumentation, links: array<string, string>}|null
      */
     private function api(): ?array
     {

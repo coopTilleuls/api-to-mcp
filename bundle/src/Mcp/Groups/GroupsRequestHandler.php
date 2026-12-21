@@ -37,6 +37,11 @@ final readonly class GroupsRequestHandler implements RequestHandlerInterface
             return Error::forResourceNotFound(\sprintf('Unknown group "%s".', $request->name), $request->getId());
         }
 
-        return new Response($request->getId(), new GetGroupResult(array_map(ToolGroups::definition(...), $tools)));
+        $definitions = [];
+        foreach ($tools as $tool) {
+            $definitions[] = ToolGroups::definition($tool);
+        }
+
+        return new Response($request->getId(), new GetGroupResult($definitions));
     }
 }

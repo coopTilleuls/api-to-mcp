@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace ApiToMcp\JsonLd;
 
-/**
- * Wraps the top-level expanded JSON-LD result (array of nodes).
- * Eliminates the `$expanded[0] ?? []` pattern repeated everywhere.
- */
 final class JsonLdDocument
 {
     /**
@@ -36,28 +32,15 @@ final class JsonLdDocument
     }
 
     /**
-     * Convert raw expanded array (from sweetrdf/json-ld) into a JsonLdDocument.
-     *
      * @param array<\stdClass> $expanded
      */
     public static function fromExpanded(array $expanded): self
     {
-        return new self(array_map(
-            static fn (\stdClass $node) => new JsonLdNode($node),
-            $expanded,
-        ));
-    }
+        $nodes = [];
+        foreach ($expanded as $node) {
+            $nodes[] = new JsonLdNode($node);
+        }
 
-    /**
-     * Convert back to raw stdClass array for serialization (e.g., cache storage).
-     *
-     * @return array<\stdClass>
-     */
-    public function toExpandedArray(): array
-    {
-        return array_map(
-            static fn (JsonLdNode $node) => $node->raw(),
-            $this->nodes,
-        );
+        return new self($nodes);
     }
 }

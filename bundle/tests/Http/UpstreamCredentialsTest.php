@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace ApiToMcp\Tests\Http;
 
 use ApiToMcp\Http\UpstreamCredentials;
+use ApiToMcp\Security\KeyedHash;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 final class UpstreamCredentialsTest extends TestCase
 {
+    private const string SECRET = 'kernel-secret';
     private const array MAP = ['gw-admin' => 'Bearer upstream-admin', 'gw-reader' => 'Bearer upstream-reader'];
 
     public function testIsDisabledByAnEmptyMap(): void
@@ -29,7 +31,7 @@ final class UpstreamCredentialsTest extends TestCase
     {
         $this->assertNull($this->credentials(self::MAP)->callerToken());
         $this->assertNull($this->credentials(self::MAP, 'Basic Zm9vOmJhcg==')->callerToken());
-        $this->assertNull(new UpstreamCredentials(self::MAP, new RequestStack())->callerToken());
+        $this->assertNull(new UpstreamCredentials(self::MAP, new RequestStack(), new KeyedHash(self::SECRET))->callerToken());
     }
 
     public function testKnowsOnlyTheConfiguredTokens(): void
@@ -59,7 +61,7 @@ final class UpstreamCredentialsTest extends TestCase
         $admin = $this->credentials(self::MAP, 'Bearer gw-admin')->cacheScope();
         $reader = $this->credentials(self::MAP, 'Bearer gw-reader')->cacheScope();
 
-        $this->assertSame('.' . hash('xxh128', 'Bearer upstream-admin'), $admin);
+        $this->assertSame('.' . hash_hmac('sha256', 'Bearer upstream-admin', self::SECRET), $admin);
         $this->assertNotSame($admin, $reader);
         $this->assertStringNotContainsString('upstream-admin', $admin);
     }
@@ -70,7 +72,7 @@ final class UpstreamCredentialsTest extends TestCase
         $stack->push(Request::create('/mcp', server: ['HTTP_AUTHORIZATION' => 'Bearer gw-admin']));
         $stack->push(Request::create('/sub'));
 
-        $this->assertSame('gw-admin', new UpstreamCredentials(self::MAP, $stack)->callerToken());
+        $this->assertSame('gw-admin', new UpstreamCredentials(self::MAP, $stack, new KeyedHash(self::SECRET))->callerToken());
     }
 
     /**
@@ -81,6 +83,6 @@ final class UpstreamCredentialsTest extends TestCase
         $stack = new RequestStack();
         $stack->push(Request::create('/mcp', server: null === $authorization ? [] : ['HTTP_AUTHORIZATION' => $authorization]));
 
-        return new UpstreamCredentials($map, $stack);
+        return new UpstreamCredentials($map, $stack, new KeyedHash(self::SECRET));
     }
 }

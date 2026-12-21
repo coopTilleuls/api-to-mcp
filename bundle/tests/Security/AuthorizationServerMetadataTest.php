@@ -82,17 +82,42 @@ final class AuthorizationServerMetadataTest extends TestCase
         $this->metadata([])->fetch('https://idp.example.com/realms/demo');
     }
 
-    public function testAFailingServerIsNotTakenForAnAbsentDocument(): void
+    #[DataProvider('unusableOpenIdAnswers')]
+    public function testTheOAuthMetadataDocumentIsReadWhenTheOpenIdOneCannotBeUsed(MockResponse $answer): void
     {
         $issuer = 'https://idp.example.com/realms/demo';
+        $oauth = 'https://idp.example.com/.well-known/oauth-authorization-server/realms/demo';
+
+        $document = $this->metadata([
+            $issuer . '/.well-known/openid-configuration' => $answer,
+            $oauth => new JsonMockResponse(['issuer' => $issuer, 'jwks_uri' => 'https://idp.example.com/keys']),
+        ])->fetch($issuer);
+
+        $this->assertSame('https://idp.example.com/keys', $document['jwks_uri']);
+        $this->assertSame([$issuer . '/.well-known/openid-configuration', $oauth], $this->requested);
+    }
+
+    /**
+     * @return iterable<string, array{MockResponse}>
+     */
+    public static function unusableOpenIdAnswers(): iterable
+    {
+        yield 'redirection' => [new MockResponse('', ['http_code' => 302, 'response_headers' => ['Location' => 'https://elsewhere.example.com/']])];
+        yield 'server error' => [new MockResponse('', ['http_code' => 503])];
+    }
+
+    public function testAFailingServerOnBothLocationsIsAFailedFetch(): void
+    {
+        $issuer = 'https://idp.example.com/realms/demo';
+        $oauth = 'https://idp.example.com/.well-known/oauth-authorization-server/realms/demo';
 
         try {
-            $this->metadata([$issuer . '/.well-known/openid-configuration' => new MockResponse('', ['http_code' => 503])])->fetch($issuer);
+            $this->metadata([$issuer . '/.well-known/openid-configuration' => new MockResponse('', ['http_code' => 503]), $oauth => new MockResponse('', ['http_code' => 503])])->fetch($issuer);
             $this->fail('The fetch must fail.');
         } catch (ExceptionInterface) {
         }
 
-        $this->assertSame([$issuer . '/.well-known/openid-configuration'], $this->requested);
+        $this->assertSame([$issuer . '/.well-known/openid-configuration', $oauth], $this->requested);
     }
 
     #[DataProvider('endpoints')]

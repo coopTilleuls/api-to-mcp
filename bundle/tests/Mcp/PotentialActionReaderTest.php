@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace ApiToMcp\Tests\Mcp;
 
+use ApiToMcp\Http\UpstreamCredentials;
 use ApiToMcp\JsonLd\Expander;
 use ApiToMcp\JsonLd\HttpClientDocumentLoader;
 use ApiToMcp\Mcp\PotentialActionReader;
 use ApiToMcp\Mcp\ResourceAction;
+use ApiToMcp\Security\KeyedHash;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 class PotentialActionReaderTest extends TestCase
 {
@@ -23,7 +27,7 @@ class PotentialActionReaderTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->expander = new Expander(new HttpClientDocumentLoader(new MockHttpClient()), 'https://localhost/');
+        $this->expander = new Expander(new HttpClientDocumentLoader(new MockHttpClient(), new ArrayAdapter(), new UpstreamCredentials([], new RequestStack(), new KeyedHash('secret'))));
         $this->reader = new PotentialActionReader();
     }
 
@@ -103,6 +107,43 @@ class PotentialActionReaderTest extends TestCase
         $this->assertSame(['title'], $create->inputSchema['required']);
     }
 
+    public function testInputNamedByItsHintIsTheTemplateVariable(): void
+    {
+        [$search] = $this->read([
+            [
+                '@type' => 'SearchAction',
+                'target' => ['@type' => 'EntryPoint', 'urlTemplate' => '/books{?search_term}', 'httpMethod' => 'GET'],
+                'query-input' => 'required maxlength=100 name=search_term',
+            ],
+        ]);
+
+        $this->assertSame(['search_term'], array_keys($search->inputSchema['properties']));
+        $this->assertSame(['search_term'], $search->inputSchema['required']);
+    }
+
+    public function testInputSpecifiedAsAPropertyValueSpecification(): void
+    {
+        [$review] = $this->read([
+            [
+                '@type' => 'ReviewAction',
+                'target' => ['@type' => 'EntryPoint', 'urlTemplate' => '/books/42/reviews', 'httpMethod' => 'POST'],
+                'result' => ['@type' => 'Review', 'reviewBody-input' => ['@type' => 'PropertyValueSpecification', 'valueName' => 'body', 'valueRequired' => true]],
+            ],
+        ]);
+
+        $this->assertSame(['body'], array_keys($review->inputSchema['properties']));
+        $this->assertSame(['body'], $review->inputSchema['required']);
+    }
+
+    public function testRelativeUrlTemplateIsResolvedAgainstTheUrlThatWasRead(): void
+    {
+        [$publish] = $this->read([
+            ['@type' => 'PublishAction', 'target' => ['@type' => 'EntryPoint', 'urlTemplate' => '42/publication{?notify}', 'httpMethod' => 'POST']],
+        ], 'https://localhost/api/books/42');
+
+        $this->assertSame('https://localhost/api/books/42/publication{?notify}', $publish->target);
+    }
+
     public function testSameTypeTwiceKeepsDistinctNames(): void
     {
         $actions = $this->read([
@@ -166,7 +207,7 @@ class PotentialActionReaderTest extends TestCase
      *
      * @return list<ResourceAction>
      */
-    private function read(?array $potentialAction): array
+    private function read(?array $potentialAction, string $url = 'https://localhost/books/42'): array
     {
         $resource = [
             '@context' => ['@vocab' => 'https://localhost/docs.jsonld#', 'potentialAction' => self::ACTION_CONTEXT],
@@ -178,6 +219,6 @@ class PotentialActionReaderTest extends TestCase
             $resource['potentialAction'] = $potentialAction;
         }
 
-        return $this->reader->read($this->expander->expand(json_decode(json_encode($resource))));
+        return $this->reader->read($this->expander->expand(json_decode(json_encode($resource)), 'https://localhost/'), $url);
     }
 }

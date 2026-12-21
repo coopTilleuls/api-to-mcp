@@ -35,7 +35,13 @@ final readonly class DescribedResource
 
     public function action(string $name): ?ResourceAction
     {
-        return array_find($this->actions, static fn (ResourceAction $action): bool => $action->name === $name);
+        foreach ($this->actions as $action) {
+            if ($action->name === $name) {
+                return $action;
+            }
+        }
+
+        return null;
     }
 
     public function operation(string $method): ?OperationDescription
@@ -54,22 +60,27 @@ final readonly class DescribedResource
      */
     public function toArray(): array
     {
+        $operations = [];
+        foreach ($this->operations as $key => $operation) {
+            $operations[$key] = $operation->toArray($this->uri);
+        }
+
         $described = [
             'resource' => $this->resource,
             ...(null === $this->upstream ? [] : ['upstream' => $this->upstream]),
-            'operations' => array_map(fn (OperationDescription $operation): array => $operation->toArray($this->uri), $this->operations),
+            'operations' => $operations,
         ];
 
-        if ([] !== $this->memberOperations) {
-            $described['memberOperations'] = array_map(static fn (OperationDescription $operation): array => $operation->toArray(), $this->memberOperations);
+        foreach ($this->memberOperations as $key => $operation) {
+            $described['memberOperations'][$key] = $operation->toArray();
         }
 
-        if ([] !== $this->actions) {
-            $described['actions'] = array_map(static fn (ResourceAction $action): array => $action->toArray(), $this->actions);
+        foreach ($this->actions as $key => $action) {
+            $described['actions'][$key] = $action->toArray();
         }
 
-        if ([] !== $this->links) {
-            $described['links'] = array_map(static fn (ResourceLink $link): array => $link->toArray(), $this->links);
+        foreach ($this->links as $key => $link) {
+            $described['links'][$key] = $link->toArray();
         }
 
         return $described;

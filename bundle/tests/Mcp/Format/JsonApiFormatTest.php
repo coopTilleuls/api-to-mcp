@@ -11,6 +11,7 @@ use ApiToMcp\Mcp\Format\OpenApi\OpenApiDocuments;
 use ApiToMcp\Mcp\Format\OpenApiFormat;
 use ApiToMcp\Mcp\OperationDescription;
 use ApiToMcp\Mcp\ResourceLink;
+use ApiToMcp\Security\KeyedHash;
 use ApiToMcp\Tests\Fixtures\CapturedResponse;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -87,6 +88,17 @@ class JsonApiFormatTest extends TestCase
 
         $this->assertSame(
             [['rel' => 'related', 'uri' => '/articles/1/author']],
+            self::links($this->format()->describe('/articles/1/relationships/author', $response, json_decode($body))),
+        );
+    }
+
+    public function testPathRelativeLinkIsResolvedAgainstTheUrlThatWasRead(): void
+    {
+        $body = '{"links":{"related":"../author"},"data":{"type":"people","id":"9"}}';
+        $response = self::response('/articles/1/relationships/author', new MockResponse($body, ['response_headers' => ['content-type' => 'application/vnd.api+json']]));
+
+        $this->assertSame(
+            [['rel' => 'related', 'uri' => 'https://localhost/articles/1/author']],
             self::links($this->format()->describe('/articles/1/relationships/author', $response, json_decode($body))),
         );
     }
@@ -236,7 +248,7 @@ class JsonApiFormatTest extends TestCase
         ]);
         $client = new MockHttpClient(static fn (string $method, string $url): MockResponse => 'https://localhost/openapi.json' === $url ? new MockResponse($document) : new MockResponse('', ['http_code' => 404]), 'https://localhost');
 
-        return new JsonApiFormat(new OpenApiFormat(new OpenApiDocuments($client, new ArrayAdapter(), new NullLogger(), new UpstreamCredentials([], new RequestStack()))));
+        return new JsonApiFormat(new OpenApiFormat(new OpenApiDocuments($client, new ArrayAdapter(), new NullLogger(), new UpstreamCredentials([], new RequestStack(), new KeyedHash('secret')))));
     }
 
     private static function response(string $uri, MockResponse $response): ResponseInterface

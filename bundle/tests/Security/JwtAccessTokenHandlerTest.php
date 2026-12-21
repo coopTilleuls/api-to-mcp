@@ -315,12 +315,12 @@ final class JwtAccessTokenHandlerTest extends TestCase
         $this->answers[self::DISCOVERY] = static fn (): MockResponse => new MockResponse('', ['http_code' => 503]);
         try {
             $handler->getUserBadgeFrom(TokenMint::rs256(TokenMint::rsaKey('unknown'), self::claims()));
-            $this->fail('An unknown key cannot be looked up during an outage.');
-        } catch (AuthenticationServiceException) {
+            $this->fail('A key the known keys do not hold must be refused.');
+        } catch (BadCredentialsException) {
         }
 
         $this->assertSame('alice', $handler->getUserBadgeFrom(TokenMint::rs256(self::$key, self::claims()))->getUserIdentifier());
-        $this->assertSame([self::DISCOVERY, self::JWKS_URI, self::DISCOVERY], $this->requested);
+        $this->assertSame([self::DISCOVERY, self::JWKS_URI, self::DISCOVERY, 'https://idp.example.com/.well-known/oauth-authorization-server/realms/demo'], $this->requested);
     }
 
     public function testRequiredClaimsMustMatchExactly(): void

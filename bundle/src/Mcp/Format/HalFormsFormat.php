@@ -49,10 +49,18 @@ final class HalFormsFormat implements ResourceFormat
         $kept = new \stdClass();
         foreach (get_object_vars($links) as $rel => $link) {
             if (\is_array($link)) {
-                $link = array_values(array_filter($link, static fn (mixed $one): bool => !self::isTemplated($one)));
-                if ([] === $link) {
+                $remaining = [];
+                foreach ($link as $one) {
+                    if (!self::isTemplated($one)) {
+                        $remaining[] = $one;
+                    }
+                }
+
+                if ([] === $remaining) {
                     continue;
                 }
+
+                $link = $remaining;
             } elseif (self::isTemplated($link)) {
                 continue;
             }
@@ -71,8 +79,10 @@ final class HalFormsFormat implements ResourceFormat
     public function describe(string $uri, ResponseInterface $response, \stdClass|array|null $body): DescribedResource
     {
         \assert($body instanceof \stdClass);
+        $base = (string) $response->getInfo('url');
         $links = $body->_links ?? null;
-        $self = self::href($links instanceof \stdClass ? $links->self ?? null : null) ?? $uri;
+        $selfHref = self::href($links instanceof \stdClass ? $links->self ?? null : null);
+        $self = null === $selfHref ? $uri : LinkHeader::resolve($selfHref, $base);
 
         $resource = clone $body;
         unset($resource->_templates);
@@ -82,23 +92,36 @@ final class HalFormsFormat implements ResourceFormat
         }
 
         $queryParameters = [];
-        $resourceLinks = $links instanceof \stdClass ? self::links($links, strtok($self, '?') ?: $self, $queryParameters) : [];
+        $resourceLinks = $links instanceof \stdClass ? self::links($links, strtok($self, '?') ?: $self, $base, $queryParameters) : [];
 
         $operations = [new OperationDescription('GET', null, '', ['type' => 'object', 'properties' => [] === $queryParameters ? new \stdClass() : $queryParameters])];
-        $actions = self::actions($body->_templates ?? null, $self);
+        $actions = self::actions($body->_templates ?? null, $self, $base);
 
         if (null !== $this->client && !property_exists($body, '_templates') && self::HAL_FORMS !== MediaType::of($response)) {
-            $allowed = $this->allowedMethods([$self, ...array_map(static fn (ResourceLink $link): string => $link->uri, $resourceLinks)]);
-            foreach (array_diff($allowed[$self] ?? [], ['GET']) as $method) {
-                $operations[] = new OperationDescription($method, null, '', self::openSchema(), 'application/json');
+            $uris = [$self];
+            foreach ($resourceLinks as $link) {
+                $uris[] = $link->uri;
+            }
+
+            $allowed = $this->allowedMethods($uris);
+            foreach ($allowed[$self] ?? [] as $method) {
+                if ('GET' !== $method) {
+                    $operations[] = new OperationDescription($method, null, '', self::openSchema(), 'application/json');
+                }
+            }
+
+            $actionNames = [];
+            foreach ($actions as $action) {
+                $actionNames[$action->name] = true;
             }
 
             foreach ($resourceLinks as $index => $link) {
                 $methods = $allowed[$link->uri] ?? [];
-                if (1 !== \count($methods) || 'GET' === $methods[0] || null !== array_find($actions, static fn (ResourceAction $action): bool => $action->name === $link->rel)) {
+                if (1 !== \count($methods) || 'GET' === $methods[0] || isset($actionNames[$link->rel])) {
                     continue;
                 }
 
+                $actionNames[$link->rel] = true;
                 $actions[] = new ResourceAction($link->rel, $link->uri, $methods[0], $link->title ?? $link->rel, self::openSchema(), 'application/json');
                 unset($resourceLinks[$index]);
             }
@@ -123,15 +146,22 @@ final class HalFormsFormat implements ResourceFormat
     private function allowedMethods(array $uris): array
     {
         $responses = [];
-        foreach (array_unique($uris) as $uri) {
+        foreach ($uris as $uri) {
+            if (isset($responses[$uri])) {
+                continue;
+            }
+
             try {
-                $responses[$uri] = $this->client?->request('OPTIONS', $uri);
+                $response = $this->client?->request('OPTIONS', $uri);
+                if (null !== $response) {
+                    $responses[$uri] = $response;
+                }
             } catch (TransportExceptionInterface) {
             }
         }
 
         $allowed = [];
-        foreach (array_filter($responses) as $uri => $response) {
+        foreach ($responses as $uri => $response) {
             try {
                 $allow = $response->getStatusCode() < 300 ? $response->getHeaders(false)['allow'] ?? [] : [];
             } catch (TransportExceptionInterface) {
@@ -139,7 +169,19 @@ final class HalFormsFormat implements ResourceFormat
             }
 
             if ([] !== $allow) {
-                $allowed[$uri] = array_values(array_intersect(self::METHODS, array_map(static fn (string $method): string => strtoupper(trim($method)), explode(',', implode(',', $allow)))));
+                $offered = [];
+                foreach (explode(',', implode(',', $allow)) as $method) {
+                    $offered[strtoupper(trim($method))] = true;
+                }
+
+                $methods = [];
+                foreach (self::METHODS as $method) {
+                    if (isset($offered[$method])) {
+                        $methods[] = $method;
+                    }
+                }
+
+                $allowed[$uri] = $methods;
             }
         }
 
@@ -157,7 +199,7 @@ final class HalFormsFormat implements ResourceFormat
     /**
      * @return list<ResourceAction>
      */
-    private static function actions(mixed $templates, string $self): array
+    private static function actions(mixed $templates, string $self, string $base): array
     {
         $actions = [];
         $seen = [];
@@ -175,9 +217,10 @@ final class HalFormsFormat implements ResourceFormat
                 $name .= '_' . $seen[$name];
             }
 
+            $target = self::string($template->target ?? null);
             $actions[] = new ResourceAction(
                 name: $name,
-                target: self::string($template->target ?? null) ?? $self,
+                target: null === $target ? $self : LinkHeader::resolve($target, $base),
                 method: $method,
                 description: $title ?? $name,
                 inputSchema: self::inputSchema($template->properties ?? null, $method),
@@ -234,7 +277,12 @@ final class HalFormsFormat implements ResourceFormat
 
         $inline = $property->options->inline ?? null;
         if (\is_array($inline) && [] !== $inline) {
-            $schema['enum'] = array_map(static fn (mixed $option): mixed => $option instanceof \stdClass ? $option->value ?? null : $option, $inline);
+            $options = [];
+            foreach ($inline as $option) {
+                $options[] = $option instanceof \stdClass ? $option->value ?? null : $option;
+            }
+
+            $schema['enum'] = $options;
         }
 
         if (null !== $prompt = self::string($property->prompt ?? null)) {
@@ -259,7 +307,7 @@ final class HalFormsFormat implements ResourceFormat
      *
      * @return list<ResourceLink>
      */
-    private static function links(\stdClass $links, string $selfPath, array &$queryParameters): array
+    private static function links(\stdClass $links, string $selfPath, string $base, array &$queryParameters): array
     {
         $resourceLinks = [];
 
@@ -275,7 +323,7 @@ final class HalFormsFormat implements ResourceFormat
 
                 if (true !== ($link->templated ?? false)) {
                     if ('self' !== $rel) {
-                        $resourceLinks[] = new ResourceLink((string) $rel, $href, self::string($link->title ?? null));
+                        $resourceLinks[] = new ResourceLink((string) $rel, LinkHeader::resolve($href, $base), self::string($link->title ?? null));
                     }
 
                     continue;
@@ -286,6 +334,7 @@ final class HalFormsFormat implements ResourceFormat
                 }
 
                 [$path, $variables] = $template;
+                $path = LinkHeader::resolve($path, $base);
                 if ($path === $selfPath) {
                     foreach ($variables as $variable) {
                         $queryParameters[$variable] ??= ['type' => 'string'];

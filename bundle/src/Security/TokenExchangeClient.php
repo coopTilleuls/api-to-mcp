@@ -49,6 +49,21 @@ final readonly class TokenExchangeClient
             throw new TokenExchangeException('The token endpoint of the authorization server could not be found: ' . $e->getMessage(), previous: $e);
         }
 
+        $form = [];
+        foreach ([
+            'grant_type' => self::GRANT_TYPE,
+            'subject_token' => $subjectToken,
+            'subject_token_type' => self::ACCESS_TOKEN,
+            'requested_token_type' => self::ACCESS_TOKEN,
+            'audience' => $audience,
+            'resource' => $resource,
+            'scope' => $scope,
+        ] as $field => $value) {
+            if (null !== $value && '' !== $value) {
+                $form[$field] = $value;
+            }
+        }
+
         try {
             $response = $this->client->request('POST', $endpoint, [
                 'max_redirects' => 0,
@@ -56,15 +71,7 @@ final readonly class TokenExchangeClient
                     'Accept' => 'application/json',
                     'Authorization' => 'Basic ' . base64_encode(urlencode($this->clientId) . ':' . urlencode($this->clientSecret)),
                 ],
-                'body' => array_filter([
-                    'grant_type' => self::GRANT_TYPE,
-                    'subject_token' => $subjectToken,
-                    'subject_token_type' => self::ACCESS_TOKEN,
-                    'requested_token_type' => self::ACCESS_TOKEN,
-                    'audience' => $audience,
-                    'resource' => $resource,
-                    'scope' => $scope,
-                ], static fn (?string $value): bool => null !== $value && '' !== $value),
+                'body' => $form,
             ]);
             $status = $response->getStatusCode();
             $body = $response->getContent(false);

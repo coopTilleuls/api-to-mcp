@@ -34,6 +34,14 @@ final readonly class AuthenticatedCaller implements UserInterface
     }
 
     /**
+     * Required by UserInterface of Symfony 7.4, gone in 8.0: the token is never erased, it is exchanged later in the request.
+     */
+    #[\Deprecated]
+    public function eraseCredentials(): void
+    {
+    }
+
+    /**
      * Two tokens of one subject at one issuer are the same caller.
      */
     public function identityHash(): string

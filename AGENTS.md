@@ -51,20 +51,20 @@ A tool is identified by its name and never carries a target found on one resourc
 
 | Affordance | Arguments | Target |
 |---|---|---|
-| Class `supportedOperation` | `uri` | the given resource |
+| Class `supportedOperation` | `uri` (`resource_uri` if the body has a `uri`) | the given resource (`targetParam`) |
 | `#Entrypoint/x` link operation | body | the entrypoint's `x` value (`uri`); not registered when the entrypoint has no `x` |
 | Other `hydra:Link` operation (`#Book/reviews`) | `book` (the link's domain in snake_case, `_iri` suffix if the body has that name) + body | GET the parent, read `reviews` from its compact JSON-LD (`link`, `parentParam`) |
 | `hydra:search` on an entrypoint collection | template variables | that collection (`uri`) |
-| `hydra:search` elsewhere | `collection` + template variables | the given collection |
-| Inline `hydra:operation` | `uri` | the given resource, only if it is one of `advertisedBy` (resources whose representation listed it); seeing it on another resource extends `advertisedBy` |
+| `hydra:search` elsewhere | `collection` (`collection_iri` if a variable has that name) + template variables | the given collection (`targetParam`) |
+| Inline `hydra:operation` | `uri` (as for a class operation) | the given resource (`targetParam`), only if it is one of `advertisedBy` (resources whose representation listed it); seeing it on another resource extends `advertisedBy` |
 
-The `uri` argument is only honored when the tool's schema declares it, and only declared body properties are sent. A second affordance with an existing name but another binding is ignored with a warning.
+A target argument never takes the name of a body property or a template variable: it is renamed instead. The body is the declared body properties, or the `payload` argument (`payloadParam`) when the documentation declares none. A second affordance with an existing name but another binding is ignored with a warning.
 
 After registering new tools, `Fiber::suspend()` sends a `ToolListChangedNotification` to the MCP client.
 
 ### Static Mode (MCP 2026-07-28)
 
-2026-07-28 forbids a per-connection tool list and removes sessions, so those requests get a fixed `tools/list`: `read_api_resource` and `invoke_api_operation`. `ResourceDescriber` returns the resource with its `operations` (class-level from `docs.jsonld`, replaced by inline `hydra:operation` when present, `hydra:search` as `GET`) and, for collections, `memberOperations`. `InvokeApiOperationProcessor` re-describes the target URI, validates the payload against the operation schema, then calls upstream. `docs.jsonld` is cached app-wide by URL (`ApiDocumentation`). `DiscoveryModeResolver` picks the mode: static for 2026-07-28, `api_to_mcp.mcp.legacy_discovery_mode` (`MCP_LEGACY_DISCOVERY_MODE`, `static` default) for older clients.
+2026-07-28 forbids a per-connection tool list and removes sessions, so those requests get a fixed `tools/list`: `read_api_resource` and `invoke_api_operation`. `ResourceDescriber` returns the resource with its `operations` (class-level from `docs.jsonld`, replaced by inline `hydra:operation` when present, `hydra:search` as `GET`) and, for collections, `memberOperations`. `InvokeApiOperationProcessor` re-describes the target URI, validates the payload against the operation schema, then calls upstream. `docs.jsonld` is cached app-wide by URL and caller credential, expanded and indexed once (`ApiDocumentation`, `HydraDocumentation`); every mode reads it from there. `DiscoveryModeResolver` picks the mode: static for 2026-07-28, `api_to_mcp.mcp.legacy_discovery_mode` (`MCP_LEGACY_DISCOVERY_MODE`, `static` default) for older clients.
 
 ### Request Flow
 
@@ -80,7 +80,7 @@ After registering new tools, `Fiber::suspend()` sends a `ToolListChangedNotifica
 - **`HydraResponseParser`** — Stateless parser extracting affordances from expanded JSON-LD. Handles `hydra:search`, `hydra:operation`, and `hydra:supportedClass` operations from `docs.jsonld`.
 - **`DynamicToolRegistry`** — Registers `StoredAffordance` as MCP tools. Uses a plain string handler constant — never container-resolved.
 - **`DynamicToolRequestHandler`** — `RequestHandlerInterface` that intercepts dynamic tool calls. Resolves the target (see Tool Binding), then routes `search` → GET with query params, `operation` → HTTP method with JSON-LD body.
-- **`AffordanceStore`** — File-based persistence per MCP session (`var/cache/<env>/mcp/api_to_mcp/{sessionId}`, `api_to_mcp.mcp.session.directory`). Stores affordances, docs URL, entrypoint links, and cached expanded docs.
+- **`AffordanceStore`** — File-based persistence per MCP session (`var/cache/<env>/mcp/api_to_mcp/{sessionId}`, `api_to_mcp.mcp.session.directory`). Stores affordances, docs URL and entrypoint links.
 - **`RestoringRegistryDecorator`** — Decorates `mcp.server.api_to_mcp.registry` to lazily restore tools from `AffordanceStore` across PHP process boundaries.
 - **`Expander` + `Vocab`** — JSON-LD expansion via `sweetrdf/json-ld`. `Vocab` holds IRI constants. `Expander` has static helpers for navigating expanded nodes (`value()`, `id()`, `all()`, `first()`, `types()`).
 
@@ -101,3 +101,14 @@ After registering new tools, `Fiber::suspend()` sends a `ToolListChangedNotifica
 - FrankenPHP (Docker) with Caddy
 - `sweetrdf/json-ld` for JSON-LD expansion
 - No database — this is a stateless gateway (session state is file-based in cache dir)
+
+## Coding Rules
+
+Same rules as api-platform/core (`~/forks/core/.claude/skills/api-platform/SKILL.md`):
+
+- No closure where a plain `foreach` does the job: no `array_map`/`array_filter`/`array_reduce` chains, no callables passed in to iterate.
+- No `array_unique`/`array_filter`/`in_array` in loops: dedupe and test membership with a keyed array built while looping (`$seen[$k] = true`, `isset($seen[$k])`, `array_keys($seen)` at the end); `foreach` that breaks or continues on the first match instead of `array_filter`.
+- Precompute shapes once (in a cached structure) instead of `array_reverse`/`array_keys`/`array_unshift` per call. Parsed documents and expanded JSON-LD are not free: parse once, pass the result along.
+- Modern PHP 8.4: constructor promotion, readonly, enums, match, named arguments. Imports grouped by type and sorted, never an inline FQCN.
+- No comments unless the why is non-obvious, no docblocks restating the code.
+- Tests: PHPUnit only, `createMock()`/`createStub()`, never Prophecy. Never run the full suite locally.

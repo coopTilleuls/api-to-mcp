@@ -7,11 +7,10 @@ namespace ApiToMcp\State;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use ApiToMcp\ApiResource\InvokeApiOperation;
-use ApiToMcp\Mcp\OperationDescription;
 use ApiToMcp\Mcp\QueryParameterStyle;
 use ApiToMcp\Mcp\QueryString;
-use ApiToMcp\Mcp\ResourceAction;
 use ApiToMcp\Mcp\ResourceDescriber;
+use ApiToMcp\Mcp\UriTemplate;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Server\Capability\Discovery\SchemaValidator;
@@ -54,7 +53,14 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
         if (null !== $data->action) {
             $action = $resource->action($data->action);
             if (null === $action) {
-                $available = implode(', ', array_map(static fn (ResourceAction $a): string => $a->name, array_filter($resource->actions, static fn (ResourceAction $a): bool => $a->available)));
+                $names = [];
+                foreach ($resource->actions as $offered) {
+                    if ($offered->available) {
+                        $names[] = $offered->name;
+                    }
+                }
+
+                $available = implode(', ', $names);
 
                 return self::error("{$data->action} is not an action {$data->uri} offers right now. Available actions: " . ('' === $available ? 'none' : $available) . '.');
             }
@@ -63,13 +69,31 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
                 return self::error("{$action->name} is not available on {$data->uri} right now" . (null === $action->reason ? '' : ": {$action->reason}"));
             }
 
-            return $this->send($action->method, $action->target, "{$action->name} on {$data->uri}", $data->payload, $action->inputSchema, $action->encodingType, $action->queryParameters, $action->queryStyles);
+            $label = "{$action->name} on {$data->uri}";
+            if (null !== $rejected = $this->rejected($label, $data->payload, $action->inputSchema)) {
+                return $rejected;
+            }
+
+            $target = $action->target;
+            $payload = $data->payload;
+            if ([] !== $action->templateVariables) {
+                $values = array_intersect_key($payload, array_flip($action->templateVariables));
+                $target = UriTemplate::expand($target, $values);
+                $payload = array_diff_key($payload, $values);
+            }
+
+            return $this->dispatch($action->method, $target, $label, $payload, $action->encodingType, $action->queryParameters, $action->queryStyles);
         }
 
         $method = strtoupper($data->method);
         $described = $resource->operation($method);
         if (null === $described) {
-            $available = implode(', ', array_map(static fn (OperationDescription $o): string => $o->method, $resource->operations));
+            $methods = [];
+            foreach ($resource->operations as $offered) {
+                $methods[] = $offered->method;
+            }
+
+            $available = implode(', ', $methods);
 
             return self::error("{$method} is not an operation of {$data->uri}. Available: " . ('' === $available ? 'none' : $available) . '.');
         }
@@ -116,7 +140,10 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
             return null;
         }
 
-        $lines = array_map(static fn (array $v): string => \sprintf('- %s: %s', '' === $v['pointer'] ? '/' : $v['pointer'], $v['message']), $violations);
+        $lines = [];
+        foreach ($violations as $violation) {
+            $lines[] = \sprintf('- %s: %s', '' === $violation['pointer'] ? '/' : $violation['pointer'], $violation['message']);
+        }
 
         return self::error("Payload rejected for {$label}, nothing was sent upstream:\n" . implode("\n", $lines));
     }
@@ -133,6 +160,16 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
             return $rejected;
         }
 
+        return $this->dispatch($method, $target, $label, $payload, $encodingType, $queryParameters, $queryStyles);
+    }
+
+    /**
+     * @param array<string, mixed>               $payload         validated already
+     * @param list<string>                       $queryParameters
+     * @param array<string, QueryParameterStyle> $queryStyles
+     */
+    private function dispatch(string $method, string $target, string $label, array $payload, ?string $encodingType, array $queryParameters, array $queryStyles): CallToolResult
+    {
         $this->logger->info('Invoking API operation', ['uri' => $target, 'method' => $method]);
 
         try {
@@ -163,7 +200,7 @@ final readonly class InvokeApiOperationProcessor implements ProcessorInterface
             return [];
         }
 
-        return ['json' => $body, 'headers' => ['Content-Type' => $encodingType ?? ('PATCH' === $method ? 'application/merge-patch+json' : 'application/ld+json')]];
+        return ['json' => [] === $body ? new \stdClass() : $body, 'headers' => ['Content-Type' => $encodingType ?? ('PATCH' === $method ? 'application/merge-patch+json' : 'application/ld+json')]];
     }
 
     private static function error(string $message): CallToolResult

@@ -12,9 +12,7 @@ use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * Persists affordance configuration (URI, params, method) per MCP session.
  * The in-memory caches belong to the current request only and are cleared on reset.
- * Uses the MCP session's built-in key-value storage instead of file I/O.
  *
  * Write methods require the active SessionInterface (from handler context).
  * Read methods accept an optional session — when null, a read-only session
@@ -24,14 +22,11 @@ final class AffordanceStore implements ResetInterface
 {
     private const KEY_AFFORDANCES = 'upstream.affordances';
     private const KEY_DOCS_URL = 'upstream.docs_url';
-    private const KEY_DOCS_CACHE = 'upstream.docs_cache';
     private const KEY_ENTRYPOINT_LINKS = 'upstream.entrypoint_links';
 
     /** @var array<string, array<string, mixed>> in-memory cache (for stdio / same-process reads) */
     private array $affordancesCache = [];
     private ?string $docsUrlCache = null;
-    /** @var array<\stdClass>|null */
-    private ?array $docsCacheCache = null;
     /** @var array<string, string>|null */
     private ?array $entrypointLinksCache = null;
 
@@ -43,7 +38,6 @@ final class AffordanceStore implements ResetInterface
 
     public function get(?SessionInterface $session, string $toolName): ?StoredAffordance
     {
-        // Check in-memory cache first (handles stdio + same-process)
         if (isset($this->affordancesCache[$toolName])) {
             return new StoredAffordance(...$this->affordancesCache[$toolName]);
         }
@@ -72,10 +66,12 @@ final class AffordanceStore implements ResetInterface
     public function save(SessionInterface $session, StoredAffordance $affordance): void
     {
         $entry = get_object_vars($affordance);
-        $data = array_values(array_filter(
-            $session->get(self::KEY_AFFORDANCES, []),
-            static fn (array $stored): bool => $stored['name'] !== $affordance->name,
-        ));
+        $data = [];
+        foreach ($session->get(self::KEY_AFFORDANCES, []) as $stored) {
+            if ($stored['name'] !== $affordance->name) {
+                $data[] = $stored;
+            }
+        }
         $data[] = $entry;
 
         $session->set(self::KEY_AFFORDANCES, $data);
@@ -126,39 +122,6 @@ final class AffordanceStore implements ResetInterface
     }
 
     /**
-     * @param array<\stdClass> $expandedDocs
-     */
-    public function saveDocsCache(SessionInterface $session, array $expandedDocs): void
-    {
-        $session->set(self::KEY_DOCS_CACHE, $expandedDocs);
-        $this->docsCacheCache = $expandedDocs;
-    }
-
-    /**
-     * @return array<\stdClass>|null
-     */
-    public function getDocsCache(?SessionInterface $session): ?array
-    {
-        if (null !== $this->docsCacheCache) {
-            return $this->docsCacheCache;
-        }
-
-        $session ??= $this->resolveSession();
-        if (null === $session) {
-            return null;
-        }
-
-        $cached = $session->get(self::KEY_DOCS_CACHE);
-        if (null === $cached) {
-            return null;
-        }
-
-        // Session stores JSON with associative arrays; convert back to stdClass
-        // for JsonLdDocument::fromExpanded() which expects stdClass nodes.
-        return json_decode(json_encode($cached));
-    }
-
-    /**
      * @return list<StoredAffordance>
      */
     public function all(?SessionInterface $session): array
@@ -188,7 +151,6 @@ final class AffordanceStore implements ResetInterface
     {
         $this->affordancesCache = [];
         $this->docsUrlCache = null;
-        $this->docsCacheCache = null;
         $this->entrypointLinksCache = null;
     }
 

@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace ApiToMcp\Tests\JsonLd;
 
+use ApiToMcp\Http\UpstreamCredentials;
 use ApiToMcp\JsonLd\Expander;
 use ApiToMcp\JsonLd\HttpClientDocumentLoader;
 use ApiToMcp\JsonLd\JsonLdNode;
 use ApiToMcp\JsonLd\Vocab;
+use ApiToMcp\Security\KeyedHash;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 class ExpanderTest extends TestCase
 {
@@ -18,8 +22,8 @@ class ExpanderTest extends TestCase
     protected function setUp(): void
     {
         $mockClient = new MockHttpClient();
-        $loader = new HttpClientDocumentLoader($mockClient);
-        $this->expander = new Expander($loader, 'https://localhost/');
+        $loader = new HttpClientDocumentLoader($mockClient, new ArrayAdapter(), new UpstreamCredentials([], new RequestStack(), new KeyedHash('secret')));
+        $this->expander = new Expander($loader);
     }
 
     public function testExpandDocsJsonLd(): void
@@ -102,7 +106,7 @@ class ExpanderTest extends TestCase
             ],
         ]));
 
-        $doc = $this->expander->expand($docsJsonLd);
+        $doc = $this->expander->expand($docsJsonLd, 'https://localhost/');
 
         $this->assertCount(1, $doc->all());
 
@@ -169,7 +173,7 @@ class ExpanderTest extends TestCase
             ],
         ]));
 
-        $doc = $this->expander->expand($collection);
+        $doc = $this->expander->expand($collection, 'https://localhost/');
         $node = $doc->first();
 
         // hydra:search is accessible

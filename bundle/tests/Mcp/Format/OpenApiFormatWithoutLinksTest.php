@@ -10,6 +10,7 @@ use ApiToMcp\Mcp\Format\OpenApi\OpenApiDocuments;
 use ApiToMcp\Mcp\Format\OpenApiFormat;
 use ApiToMcp\Mcp\OperationDescription;
 use ApiToMcp\Mcp\ResourceLink;
+use ApiToMcp\Security\KeyedHash;
 use ApiToMcp\Tests\Fixtures\CapturedResponse;
 use Mcp\Server\Capability\Discovery\SchemaValidator;
 use PHPUnit\Framework\TestCase;
@@ -158,7 +159,7 @@ class OpenApiFormatWithoutLinksTest extends TestCase
     {
         $client = new MockHttpClient(static fn (): MockResponse => null === $document ? CapturedResponse::mock(self::FIXTURES . 'document') : new MockResponse($document), 'https://localhost');
 
-        return new OpenApiFormat(new OpenApiDocuments($client, new ArrayAdapter(), new NullLogger(), new UpstreamCredentials([], new RequestStack()), self::DOCUMENT_URL));
+        return new OpenApiFormat(new OpenApiDocuments($client, new ArrayAdapter(), new NullLogger(), new UpstreamCredentials([], new RequestStack(), new KeyedHash('secret')), self::DOCUMENT_URL));
     }
 
     private static function response(string $uri, MockResponse $response): ResponseInterface

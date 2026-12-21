@@ -47,9 +47,24 @@ final readonly class OperationReader
         $query = 'object' === ($schema['type'] ?? null) ? array_diff_key($query, $properties) : [];
         if ([] !== $query) {
             $schema['properties'] = $properties + $query;
-            $required = array_values(array_unique([...(array) ($schema['required'] ?? []), ...array_intersect($required, array_keys($query))]));
-            if ([] !== $required) {
-                $schema['required'] = $required;
+            $merged = [];
+            $listed = [];
+            foreach ((array) ($schema['required'] ?? []) as $name) {
+                if (!isset($listed[$name])) {
+                    $listed[$name] = true;
+                    $merged[] = $name;
+                }
+            }
+
+            foreach ($required as $name) {
+                if (isset($query[$name]) && !isset($listed[$name])) {
+                    $listed[$name] = true;
+                    $merged[] = $name;
+                }
+            }
+
+            if ([] !== $merged) {
+                $schema['required'] = $merged;
             }
         }
 
@@ -98,8 +113,20 @@ final readonly class OperationReader
     private function bodySchema(mixed $requestBody, string $method): ?array
     {
         $content = $this->document->resolve($this->document->dereference($requestBody))->content ?? null;
-        $mediaTypes = $content instanceof \stdClass ? array_map('strval', array_keys(get_object_vars($content))) : [];
-        $mediaType = array_find([...(null === $this->preferredMediaType ? [] : [$this->preferredMediaType]), ...self::PREFERRED_MEDIA_TYPES], static fn (string $type): bool => \in_array($type, $mediaTypes, true)) ?? $mediaTypes[0] ?? null;
+        $mediaTypes = [];
+        $offered = [];
+        foreach ($content instanceof \stdClass ? array_keys(get_object_vars($content)) : [] as $type) {
+            $mediaTypes[] = (string) $type;
+            $offered[$type] = true;
+        }
+
+        $mediaType = $mediaTypes[0] ?? null;
+        foreach ([...(null === $this->preferredMediaType ? [] : [$this->preferredMediaType]), ...self::PREFERRED_MEDIA_TYPES] as $preferred) {
+            if (isset($offered[$preferred])) {
+                $mediaType = $preferred;
+                break;
+            }
+        }
 
         if (null === $mediaType) {
             return null;
@@ -124,16 +151,26 @@ final readonly class OperationReader
     private static function withoutReadOnly(\stdClass $properties, array &$schema): \stdClass
     {
         $kept = new \stdClass();
+        $dropped = [];
         foreach (get_object_vars($properties) as $name => $property) {
             if (true === ($property->readOnly ?? false)) {
-                if (\is_array($schema['required'] ?? null)) {
-                    $schema['required'] = array_values(array_diff($schema['required'], [$name]));
-                }
+                $dropped[$name] = true;
 
                 continue;
             }
 
             $kept->{$name} = $property;
+        }
+
+        if ([] !== $dropped && \is_array($schema['required'] ?? null)) {
+            $required = [];
+            foreach ($schema['required'] as $name) {
+                if (!(\is_string($name) || \is_int($name)) || !isset($dropped[$name])) {
+                    $required[] = $name;
+                }
+            }
+
+            $schema['required'] = $required;
         }
 
         return $kept;

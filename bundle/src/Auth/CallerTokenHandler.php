@@ -31,12 +31,19 @@ final readonly class CallerTokenHandler implements AccessTokenHandlerInterface
         $scope = $claims['scope'] ?? [];
         $scopes = \is_string($scope) ? preg_split('/ +/', $scope, flags: \PREG_SPLIT_NO_EMPTY) : $scope;
 
+        $granted = [];
+        foreach (\is_array($scopes) ? $scopes : [] as $name) {
+            if (\is_string($name)) {
+                $granted[] = $name;
+            }
+        }
+
         $caller = new AuthenticatedCaller(
             $issuer,
             $badge->getUserIdentifier(),
             $accessToken,
             new \DateTimeImmutable('@' . (int) $expiry),
-            \is_array($scopes) ? array_values(array_filter($scopes, \is_string(...))) : [],
+            $granted,
         );
 
         return new UserBadge($caller->subject, static fn (): AuthenticatedCaller => $caller, $claims);

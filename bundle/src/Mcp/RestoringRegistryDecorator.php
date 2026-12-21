@@ -20,9 +20,7 @@ use Mcp\Server\Exception\ToolNotFoundException;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * Decorates the MCP Registry to lazily restore dynamically discovered tools
- * from persistent storage. This ensures tools survive PHP process boundaries
- * and the DiscoveryLoader's clear() during server build.
+ * Restored tools survive PHP process boundaries and the DiscoveryLoader's clear() during server build.
  *
  * Each discovery mode only sees its own tools: the static mode never the dynamic ones,
  * the dynamic mode never the invocation tool.
@@ -43,10 +41,17 @@ final class RestoringRegistryDecorator implements RegistryInterface, ResetInterf
     {
         $this->restoreIfNeeded();
         $page = $this->inner->getTools($limit, $cursor);
-        $tools = array_filter($page->references, fn (Tool $tool): bool => $this->isVisible($tool->name));
+        $tools = [];
+        foreach ($page->references as $tool) {
+            if ($this->isVisible($tool->name)) {
+                $tools[] = $tool;
+            }
+        }
 
         if (DiscoveryMode::Flat === $this->modeResolver->current() && null === $page->nextCursor) {
-            $tools = [...$tools, ...array_map(ToolGroups::definition(...), $this->toolGroups->all())];
+            foreach ($this->toolGroups->all() as $group) {
+                $tools[] = ToolGroups::definition($group);
+            }
         }
 
         return new Page($tools, $page->nextCursor);

@@ -41,7 +41,9 @@ class QueryStringTest extends TestCase
         yield 'form object, not exploded' => ['color=R,100,G,200,B,150', $object, ['color' => new QueryParameterStyle(explode: false)]];
         yield 'a delimiter inside a value is encoded' => ['q=a%2Cb,c%20d', ['q' => ['a,b', 'c d']], ['q' => new QueryParameterStyle(explode: false)]];
         yield 'booleans are written as JSON writes them' => ['flag=true&flag=false', ['flag' => [true, false]], ['flag' => new QueryParameterStyle()]];
-        yield 'an empty array is an empty value' => ['color=', ['color' => []], ['color' => new QueryParameterStyle()]];
+        yield 'an empty array is omitted' => ['page=2', ['color' => [], 'page' => 2], ['color' => new QueryParameterStyle()]];
+        yield 'an empty array is omitted, not exploded' => ['', ['color' => []], ['color' => new QueryParameterStyle(explode: false)]];
+        yield 'an empty array is omitted, pipe delimited' => ['', ['color' => []], ['color' => new QueryParameterStyle(QueryStyle::PipeDelimited)]];
         yield 'a scalar is not touched by a style' => ['limit=10&q=a%20b', ['limit' => 10, 'q' => 'a b'], ['limit' => new QueryParameterStyle(), 'q' => new QueryParameterStyle(explode: false)]];
         yield 'parameters keep their order' => ['a=1&b=2&b=3&c=4', ['a' => 1, 'b' => [2, 3], 'c' => 4], ['b' => new QueryParameterStyle()]];
     }
@@ -72,5 +74,12 @@ class QueryStringTest extends TestCase
         $this->assertSame('/tracks', QueryString::append('/tracks', ''));
         $this->assertSame('/tracks?genre=jazz', QueryString::append('/tracks', 'genre=jazz'));
         $this->assertSame('/tracks?page=2&genre=jazz', QueryString::append('/tracks?page=2', 'genre=jazz'));
+    }
+
+    public function testQueryIsInsertedBeforeTheFragment(): void
+    {
+        $this->assertSame('/tracks?genre=jazz#top', QueryString::append('/tracks#top', 'genre=jazz'));
+        $this->assertSame('/tracks?page=2&genre=jazz#top', QueryString::append('/tracks?page=2#top', 'genre=jazz'));
+        $this->assertSame('/tracks?genre=jazz#a?b', QueryString::append('/tracks#a?b', 'genre=jazz'));
     }
 }

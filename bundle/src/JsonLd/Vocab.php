@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace ApiToMcp\JsonLd;
 
-/**
- * IRI constants for JSON-LD vocabularies used by Hydra APIs.
- */
 final class Vocab
 {
     public const HYDRA = 'http://www.w3.org/ns/hydra/core#';

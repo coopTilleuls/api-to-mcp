@@ -55,20 +55,24 @@ final readonly class JsonApiFormat implements ResourceFormat
         }
 
         foreach (\is_array($data) ? $data : [] as $member) {
-            if (null !== $self = self::link('item', $member->links->self ?? null)) {
+            if (null !== $self = self::link('item', $member->links->self ?? null, $read)) {
                 $links[] = $self;
             }
         }
 
         // The description finds the members of a list by their id, which JSON:API does not make a URL.
-        $describedLinks = array_filter($described->links ?? [], static fn (ResourceLink $link): bool => 'item' !== $link->rel);
+        foreach ($described->links ?? [] as $link) {
+            if ('item' !== $link->rel) {
+                $links[] = $link;
+            }
+        }
 
         return new DescribedResource(
             uri: $uri,
             resource: $body,
             operations: $described?->operations ?: [new OperationDescription('GET', null, '', ['type' => 'object', 'properties' => new \stdClass()])],
             actions: $described->actions ?? [],
-            links: [...$links, ...array_values($describedLinks)],
+            links: $links,
         );
     }
 
@@ -88,7 +92,7 @@ final readonly class JsonApiFormat implements ResourceFormat
                 default => "{$relationship} relationship",
             };
 
-            $link = self::link((string) $name, $value, $title);
+            $link = self::link((string) $name, $value, $read, $title);
             if (null !== $link && !('self' === $link->rel && LinkHeader::absolute($link->uri, $read) === $read)) {
                 $resourceLinks[] = $link;
             }
@@ -100,7 +104,7 @@ final readonly class JsonApiFormat implements ResourceFormat
     /**
      * A link is a URI-reference, a link object, or null when it does not exist.
      */
-    private static function link(string $name, mixed $value, ?string $title = null): ?ResourceLink
+    private static function link(string $name, mixed $value, string $read, ?string $title = null): ?ResourceLink
     {
         $href = $value instanceof \stdClass ? $value->href ?? null : $value;
         if (!\is_string($href) || '' === $href) {
@@ -109,7 +113,7 @@ final readonly class JsonApiFormat implements ResourceFormat
 
         $rel = $value instanceof \stdClass && \is_string($value->rel ?? null) ? $value->rel : $name;
 
-        return new ResourceLink($rel, $href, $value instanceof \stdClass && \is_string($value->title ?? null) ? $value->title : $title);
+        return new ResourceLink($rel, LinkHeader::resolve($href, $read), $value instanceof \stdClass && \is_string($value->title ?? null) ? $value->title : $title);
     }
 
     /**
@@ -121,7 +125,14 @@ final readonly class JsonApiFormat implements ResourceFormat
         $lines = [];
         foreach (\is_array($errors) ? $errors : [] as $error) {
             $source = $error->source->pointer ?? $error->source->parameter ?? null;
-            $line = implode(': ', array_filter([$error->title ?? null, $error->detail ?? null], \is_string(...)));
+            $parts = [];
+            foreach ([$error->title ?? null, $error->detail ?? null] as $part) {
+                if (\is_string($part)) {
+                    $parts[] = $part;
+                }
+            }
+
+            $line = implode(': ', $parts);
             if ('' !== $line) {
                 $lines[] = $line . (\is_string($source) ? " ({$source})" : '');
             }

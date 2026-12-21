@@ -25,6 +25,7 @@ final readonly class AllowedHosts
         GatewayAuthConfig $auth,
     ) {
         $hosts = self::LOOPBACK;
+        $seen = array_fill_keys(self::LOOPBACK, true);
         foreach ($allowed as $entry) {
             if ('' === $entry = strtolower(trim($entry ?? ''))) {
                 continue;
@@ -32,13 +33,16 @@ final readonly class AllowedHosts
             if (!preg_match('/^(?:[a-z0-9_]+(?:-+[a-z0-9_]+)*)(?:\.[a-z0-9_]+(?:-+[a-z0-9_]+)*)*$|^\[[0-9a-f:.]+\]$/', $entry)) {
                 throw new \InvalidArgumentException(\sprintf('api_to_mcp.mcp.allowed_hosts lists host names only, without scheme, port or path (gateway.example.com); "%s" given.', $entry));
             }
-            $hosts[] = $entry;
+            if (!isset($seen[$entry])) {
+                $seen[$entry] = true;
+                $hosts[] = $entry;
+            }
         }
-        if (AuthMode::OAuth === $auth->mode) {
-            $hosts[] = $auth->resource()->host();
+        if (AuthMode::OAuth === $auth->mode && !isset($seen[$host = $auth->resource()->host()])) {
+            $hosts[] = $host;
         }
 
-        $this->hosts = array_values(array_unique($hosts));
+        $this->hosts = $hosts;
     }
 
     /**

@@ -6,6 +6,7 @@ namespace ApiToMcp\Tests\Mcp;
 
 use ApiToMcp\Auth\CurrentCaller;
 use ApiToMcp\Auth\WithoutUpstreamAuthorization;
+use ApiToMcp\Http\UpstreamCredentials;
 use ApiToMcp\JsonLd\Expander;
 use ApiToMcp\JsonLd\HttpClientDocumentLoader;
 use ApiToMcp\Mcp\AffordanceStore;
@@ -17,6 +18,7 @@ use ApiToMcp\Mcp\Groups\ToolGroups;
 use ApiToMcp\Mcp\HydraResponseParser;
 use ApiToMcp\Mcp\RestoringRegistryDecorator;
 use ApiToMcp\Mcp\StoredAffordance;
+use ApiToMcp\Security\KeyedHash;
 use Mcp\Server\Capability\Registry;
 use Mcp\Server\Session\Session;
 use Mcp\Server\Session\SessionStoreInterface;
@@ -52,11 +54,11 @@ final class DynamicToolRegistryTest extends TestCase
     private static function toolGroups(): ToolGroups
     {
         $http = new MockHttpClient();
-        $expander = new Expander(new HttpClientDocumentLoader($http), 'https://localhost/');
+        $expander = new Expander(new HttpClientDocumentLoader($http, new ArrayAdapter(), new UpstreamCredentials([], new RequestStack(), new KeyedHash('secret'))));
         $cache = new ArrayAdapter();
         $credentials = new WithoutUpstreamAuthorization(new CurrentCaller(new TokenStorage()));
 
-        return new ToolGroups($http, new ApiDocumentation($http, $expander, $cache, new NullLogger(), $credentials), $expander, new HydraResponseParser(), $cache, new NullLogger(), $credentials);
+        return new ToolGroups($http, new ApiDocumentation($http, $expander, new HydraResponseParser(), $cache, new NullLogger(), $credentials), $expander, new HydraResponseParser(), $cache, new NullLogger(), $credentials);
     }
 
     public function testInlineOperationSeenOnAnotherResourceExtendsItsAdvertisingResources(): void

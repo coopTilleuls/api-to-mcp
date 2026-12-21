@@ -22,9 +22,9 @@ final readonly class ResourceDescriber
      * what a browser is told to fetch, and the Mercure hub, which is subscribed to and not read.
      */
     private const array NOT_NAVIGATION = [
-        'service-desc', 'http://www.w3.org/ns/hydra/core#apidocumentation', 'http://www.w3.org/ns/json-ld#context',
-        'preload', 'modulepreload', 'prefetch', 'preconnect', 'dns-prefetch', 'prerender', 'stylesheet', 'icon', 'manifest',
-        'mercure',
+        'service-desc' => true, 'http://www.w3.org/ns/hydra/core#apidocumentation' => true, 'http://www.w3.org/ns/json-ld#context' => true,
+        'preload' => true, 'modulepreload' => true, 'prefetch' => true, 'preconnect' => true, 'dns-prefetch' => true, 'prerender' => true, 'stylesheet' => true, 'icon' => true, 'manifest' => true,
+        'mercure' => true,
     ];
 
     /**
@@ -79,17 +79,20 @@ final readonly class ResourceDescriber
     private static function withHeaderLinks(DescribedResource $described, ResponseInterface $response): DescribedResource
     {
         $base = (string) $response->getInfo('url');
-        $key = static fn (string $rel, string $uri): string => strtolower($rel) . ' ' . LinkHeader::absolute($uri, $base);
         $links = $described->links;
         $known = [];
         foreach ($links as $index => $link) {
-            $known[$key($link->rel, $link->uri)] ??= $index;
+            $known[self::key($link->rel, $link->uri, $base)] ??= $index;
         }
 
         foreach (LinkHeader::parse($response) as $webLink) {
-            foreach (array_diff($webLink->relations, self::NOT_NAVIGATION) as $rel) {
-                $id = $key($rel, $webLink->target);
-                if ('self' === $rel && $id === $key($rel, $base)) {
+            foreach ($webLink->relations as $rel) {
+                if (isset(self::NOT_NAVIGATION[$rel])) {
+                    continue;
+                }
+
+                $id = self::key($rel, $webLink->target, $base);
+                if ('self' === $rel && $id === self::key($rel, $base, $base)) {
                     continue;
                 }
 
@@ -104,5 +107,10 @@ final readonly class ResourceDescriber
         }
 
         return $links === $described->links ? $described : $described->withLinks($links);
+    }
+
+    private static function key(string $rel, string $uri, string $base): string
+    {
+        return strtolower($rel) . ' ' . LinkHeader::absolute($uri, $base);
     }
 }
