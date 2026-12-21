@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cd7ff6890833dc04c59cbe51fdb4f011",
+    "content-hash": "64e6369630505ef87e5ca6d1ae426523",
     "packages": [
         {
             "name": "api-platform/core",
@@ -6409,7 +6409,7 @@
                 "web-token/jwt-library": "^4.3"
             },
             "require-dev": {
-                "api-platform/core": "5.0.x-dev",
+                "api-platform/core": "5.0.x-dev#71ba05f3b2e09816f3a39b3ebce8f478979588ed",
                 "nyholm/psr7": "^1.8.2",
                 "phpunit/phpunit": "^13.0.5"
             },
