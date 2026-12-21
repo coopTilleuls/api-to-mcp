@@ -27,6 +27,7 @@ public/bundles/
 tests/
 var/
 vendor/
+bundle/vendor/
 .editorconfig
 .env.*.local
 .env.local
