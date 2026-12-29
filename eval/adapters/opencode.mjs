@@ -12,12 +12,41 @@ export function parseEvents(stdout) {
   return events;
 }
 
+const isExecute = ev => ev.type === 'tool_use' && ev.part?.tool === 'execute';
+
+export function countExecuteScripts(events) {
+  return events.filter(isExecute).length;
+}
+
+function scriptCalls(state, mcpServer) {
+  const codeModePrefix = `${mcpServer}.`;
+  const calls = state.metadata?.metadata?.toolCalls.map(({ tool, input, status, error }) => {
+    const call = {
+      tool: 'search' === tool ? 'codemode_search' : tool.startsWith(codeModePrefix) ? tool.slice(codeModePrefix.length) : tool,
+      input: input ?? {},
+      status: status ?? null,
+    };
+    if (error) call.error = error;
+    call.via = 'execute';
+    return call;
+  });
+  // the runtime records every fetch it runs, so one only in the source never ran (the script failed first)
+  if (!calls.some(({ tool }) => 'fetch' === tool) && /\bfetch\s*\(/.test(state.input?.code ?? '')) {
+    calls.push({ tool: 'fetch', via: 'execute', input: {}, status: 'not_reached' });
+  }
+  return calls;
+}
+
 export function extractClientToolCalls(events, mcpServer = MCP_SERVER) {
   const prefix = `${mcpServer}_`;
   const calls = [];
   for (const ev of events) {
     if (ev.type !== 'tool_use' || !ev.part?.tool) continue;
     const { tool, state = {} } = ev.part;
+    if ('execute' === tool && Array.isArray(state.metadata?.metadata?.toolCalls)) {
+      calls.push(...scriptCalls(state, mcpServer));
+      continue;
+    }
     const call = {
       tool: tool.startsWith(prefix) ? tool.slice(prefix.length) : tool,
       input: state.input ?? {},
@@ -112,6 +141,7 @@ export function runTask(prompt, systemPrompt, { timeoutMs = 120_000, cwd, model 
         response,
         sessionId,
         clientToolCalls: extractClientToolCalls(events),
+        executeScripts: countExecuteScripts(events),
         usage,
         durationMs,
         exitCode: code ?? 1,

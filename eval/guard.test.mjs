@@ -60,3 +60,48 @@ test('an upstream that answers 500 for an unknown resource does not abort when t
   assert.match(new Guard().check(result)[0], /infrastructure/);
   assert.deepEqual(new Guard().check(result, { upstreamAnswer: /HTTP\/1\.1 500 +returned for "\S+\/orders\/\d+"/ }), []);
 });
+
+test('execute is a built-in tool unless Code Mode is on', () => {
+  const run = { ...ok, clientToolCalls: [{ tool: 'execute', status: 'completed' }] };
+  assert.match(new Guard().check(run)[0], /built-in tool execute/);
+  assert.deepEqual(new Guard({ codeMode: true }).check(run), []);
+});
+
+test('a fetch in an execute script aborts', () => {
+  const run = { ...ok, clientToolCalls: [{ tool: 'fetch', via: 'execute', input: {}, status: null }] };
+  assert.match(new Guard({ codeMode: true }).check(run)[0], /execute script used fetch, bypassing MCP/);
+  assert.match(new Guard().check(run)[0], /execute script used fetch, bypassing MCP/);
+});
+
+test('a fetch the script never reached does not abort', () => {
+  const run = { ...ok, clientToolCalls: [{ tool: 'fetch', via: 'execute', input: {}, status: 'not_reached' }] };
+  assert.deepEqual(new Guard({ codeMode: true }).check(run), []);
+});
+
+test('a fetch the webfetch permission denied does not abort', () => {
+  const run = { ...ok, clientToolCalls: [{ tool: 'fetch', via: 'execute', input: { method: 'GET', url: 'https://openlibrary.org/search.json' }, status: 'error' }] };
+  assert.deepEqual(new Guard({ codeMode: true }).check(run), []);
+});
+
+test('a tool the adapter flags as built-in aborts', () => {
+  const reasons = new Guard().check({ ...ok, clientToolCalls: [{ tool: 'WebFetch', status: 'error', builtIn: true }] });
+  assert.match(reasons[0], /built-in tool WebFetch/);
+});
+
+test('a non-MCP tool offered to Claude Code aborts even when unused', () => {
+  const run = { ...ok, offeredTools: ['mcp__book-api__read_api_resource', 'Bash'] };
+  assert.match(new Guard().check(run)[0], /non-MCP tool offered: Bash/);
+});
+
+test('ToolSearch may be offered only when tool search is on', () => {
+  const run = { ...ok, offeredTools: ['ToolSearch', 'mcp__book-api__read_api_resource'], clientToolCalls: [{ tool: 'tool_search', status: 'completed' }] };
+  assert.deepEqual(new Guard({ toolSearch: true }).check(run), []);
+  const reasons = new Guard().check(run);
+  assert.match(reasons.join(), /non-MCP tool offered: ToolSearch/);
+  assert.match(reasons.join(), /tool search used with tool search off/);
+});
+
+test('an MCP server that did not connect aborts', () => {
+  const run = { ...ok, mcpServers: [{ name: 'book-api', status: 'failed' }] };
+  assert.match(new Guard().check(run)[0], /MCP server book-api failed/);
+});

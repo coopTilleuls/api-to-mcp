@@ -3,7 +3,7 @@
 import http.server, sys, os, time, urllib.request
 
 OUT = sys.argv[2]
-UPSTREAM = 'https://openrouter.ai'
+UPSTREAM = os.environ.get('CAPTURE_UPSTREAM', 'https://openrouter.ai')
 os.makedirs(OUT, exist_ok=True)
 
 

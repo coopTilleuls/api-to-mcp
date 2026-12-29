@@ -26,6 +26,11 @@ export const SYSTEM_PROMPTS = {
   F: resolve(PROJECT_ROOT, 'eval/prompts/condition-f.md'),
   G: resolve(PROJECT_ROOT, 'eval/prompts/condition-g.md'),
   GS: resolve(PROJECT_ROOT, 'eval/prompts/condition-g.md'),
+  TS: resolve(PROJECT_ROOT, 'eval/prompts/condition-f.md'),
+  F2: resolve(PROJECT_ROOT, 'eval/prompts/condition-f.md'),
+  CF: resolve(PROJECT_ROOT, 'eval/prompts/condition-f.md'),
+  CTS: resolve(PROJECT_ROOT, 'eval/prompts/condition-f.md'),
+  CG: resolve(PROJECT_ROOT, 'eval/prompts/condition-g.md'),
 };
 
 // Condition A: Hydra gateway (lazy discovery, 1 tool at init)
@@ -34,6 +39,15 @@ export const TEST_HYDRA_DIR = env.EVAL_TEST_HYDRA_DIR || '/home/soyuka/projects/
 export const TEST_HYDRA_GROUPS_DIR = env.EVAL_TEST_HYDRA_GROUPS_DIR || '/home/soyuka/projects/test-hydra-groups-mcp';
 // Condition GS: G with experimental.mcp_groups_catalog "search", groups looked up with find_groups instead of listed in load_group
 export const TEST_HYDRA_GROUPS_SEARCH_DIR = env.EVAL_TEST_HYDRA_GROUPS_SEARCH_DIR || '/home/soyuka/projects/test-hydra-groups-search-mcp';
+// Condition TS: F on OpenCode 2.x with its native tool search (Code Mode), the model gets execute(code) and calls the MCP tools from a script
+export const TEST_HYDRA_TOOLSEARCH_DIR = env.EVAL_TEST_HYDRA_TOOLSEARCH_DIR || '/home/soyuka/projects/test-hydra-toolsearch-mcp';
+// Condition F2: F on the same OpenCode 2.x with Code Mode off, the control for client version drift against F
+export const TEST_HYDRA_FLAT2_DIR = env.EVAL_TEST_HYDRA_FLAT2_DIR || '/home/soyuka/projects/test-hydra-flat2-mcp';
+// Conditions CF/CTS (draft): F through Claude Code, tool search off (CF) or on (CTS). An empty directory, so Claude Code
+// finds no CLAUDE.md or project settings; the MCP server comes from --mcp-config (eval/adapters/claude.mjs).
+// Condition CG (draft): G through Claude Code, tool search off; book-api is eval/groups-shim, the fork's load_group in front of the gateway.
+export const TEST_CLAUDE_DIR = env.EVAL_TEST_CLAUDE_DIR || '/home/soyuka/projects/test-claude-empty';
+export const CLAUDE_MODELS = env.EVAL_CLAUDE_MODELS ? env.EVAL_CLAUDE_MODELS.split(',') : ['claude-haiku-5-5'];
 // Condition B: OpenAPI static MCP (all tools pre-registered at init)
 export const TEST_OPENAPI_DIR = env.EVAL_TEST_OPENAPI_DIR || '/home/soyuka/projects/test-openapi-mcp';
 

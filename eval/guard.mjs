@@ -18,6 +18,13 @@ const STALLED_MAX_TOOL_CALLS = 10;
 
 export class Guard {
   #timeoutStreak = 0;
+  #builtInTools;
+  #toolSearch;
+
+  constructor({ codeMode = false, toolSearch = false } = {}) {
+    this.#builtInTools = codeMode ? new Set([...BUILT_IN_TOOLS].filter(tool => 'execute' !== tool)) : BUILT_IN_TOOLS;
+    this.#toolSearch = toolSearch;
+  }
 
   /**
    * @param {{upstreamAnswer?: RegExp}} [producer] errors matching upstreamAnswer are that API's answer to the model's own request
@@ -26,10 +33,21 @@ export class Guard {
   check(result, { upstreamAnswer } = {}) {
     const reasons = [];
 
+    for (const tool of result.offeredTools ?? []) {
+      if (!tool.startsWith('mcp__book-api__') && !(this.#toolSearch && 'ToolSearch' === tool)) reasons.push(`non-MCP tool offered: ${tool}`);
+    }
+    for (const server of result.mcpServers ?? []) {
+      if ('connected' !== server.status) reasons.push(`MCP server ${server.name} ${server.status}`);
+    }
+
     for (const call of result.clientToolCalls ?? []) {
-      if (BUILT_IN_TOOLS.has(call.tool)) {
+      if ('fetch' === call.tool && 'execute' === call.via) {
+        // 'error' is the webfetch permission denying it, 'not_reached' a script that failed before it
+        if (!['error', 'not_reached'].includes(call.status)) reasons.push('execute script used fetch, bypassing MCP');
+      } else if (call.builtIn || this.#builtInTools.has(call.tool)) {
         reasons.push(`built-in tool ${call.tool} was offered and used`);
       }
+      if ('tool_search' === call.tool && !this.#toolSearch) reasons.push('tool search used with tool search off');
       if ('error' === call.status && INFRASTRUCTURE_ERROR.test(call.error ?? '') && !upstreamAnswer?.test(call.error)) {
         reasons.push(`infrastructure error on ${call.tool}: ${call.error.slice(0, 200)}`);
       }

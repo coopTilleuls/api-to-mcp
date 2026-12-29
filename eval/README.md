@@ -5,6 +5,8 @@ Automates the evaluation protocol from `EVAL_PROTOCOL.md`. Runs 19 tasks against
 Compares three conditions:
 - **Condition A (Hydra gateway)**: Lazy hypermedia-driven discovery. 1 tool at init, more appear as the agent navigates. MCP server is the gateway at `http://localhost:8000/mcp`.
 - **Condition C (Hydra gateway, static tools)**: The same gateway and the same project directory as A, started with `MCP_LEGACY_DISCOVERY_MODE=static`. `tools/list` is always exactly two tools, `read_api_resource` and `invoke_api_operation`. Read results carry the operations and their JSON schemas, and `invoke_api_operation(uri, method, payload)` runs them. Under A (`MCP_LEGACY_DISCOVERY_MODE=dynamic`, the default) `invoke_api_operation` is never listed.
+- **Condition TS (OpenCode tool search)**: The gateway in flat mode (`MCP_LEGACY_DISCOVERY_MODE=flat`, every typed tool listed) behind OpenCode 2.6.6 with its tool search (Code Mode) on: the model gets one tool, `execute(code)`, and calls `search(...)` and `tools["book-api"].<tool>(...)` from JavaScript. The adapter records each call the script makes (`via: 'execute'`, `search` as `codemode_search`); a `fetch(` in a script stops the batch.
+- **Condition F2 (flat, OpenCode 2.6.6)**: TS with Code Mode off for the MCP server (`"codemode": false`), tools listed flat. The control for client version drift against F, which ran on OpenCode 1.19.6.
 - **Condition B (OpenAPI static)**: All tools pre-registered from OpenAPI spec at init. MCP server is `@ivotoby/openapi-mcp-server` pointed at `https://localhost/docs.jsonopenapi`.
 
 No external dependencies — Node built-ins only (`child_process`, `fs`, `path`).
@@ -105,7 +107,7 @@ eval/
   tasks.mjs           # 19 tasks from EVAL_PROTOCOL.md
   analyze.mjs         # Post-run metrics aggregation (M1-M5)
   adapters/
-    claude.mjs        # Claude CLI adapter (sonnet, --output-format json)
+    claude.mjs        # Claude Code adapter (draft conditions CF/CTS, stream-json, only the book-api MCP tools)
     gemini.mjs        # Gemini CLI adapter (gemini-2.5-flash, --output-format json)
     opencode.mjs      # OpenCode CLI adapter (run --format json)
   opencode/

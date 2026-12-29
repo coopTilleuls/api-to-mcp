@@ -1,0 +1,34 @@
+# Claude Code copy of demo.eval.yaml: own project (DB), port 18144, network hydra-eval-claude so demo-api never resolves to the OpenCode demo.
+services:
+  php:
+    depends_on: !override
+      database:
+        condition: service_started
+    environment:
+      SERVER_NAME: "localhost, :80"
+      TRUSTED_HOSTS: ".*"
+      MERCURE_EXTRA_DIRECTIVES: ""
+      EVAL_EXTRA_RESOURCES: ${EVAL_EXTRA_RESOURCES:-0}
+      EVAL_ADVERTISE_ALL_ACTIONS: ${EVAL_ADVERTISE_ALL_ACTIONS:-0}
+      EVAL_EXPLAIN_UNAVAILABLE_ACTIONS: ${EVAL_EXPLAIN_UNAVAILABLE_ACTIONS:-0}
+      EVAL_GATE_DELETE: ${EVAL_GATE_DELETE:-0}
+      EVAL_OPERATIONS_AS_ACTIONS: ${EVAL_OPERATIONS_AS_ACTIONS:-0}
+      # Passed through only when the shell defines it: an empty value is not JSON.
+      EVAL_AUTH_TOKENS:
+    ports: !override
+      - "127.0.0.1:18144:443"
+    networks:
+      default: {}
+      hydra-eval-claude:
+        aliases: [demo-api]
+  database:
+    ports: !reset []
+  pwa:
+    profiles: [disabled]
+  keycloak:
+    profiles: [disabled]
+  keycloak-database:
+    profiles: [disabled]
+networks:
+  hydra-eval-claude:
+    name: hydra-eval-claude

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { extractClientToolCalls, parseEvents, sumUsage } from './opencode.mjs';
+import { countExecuteScripts, extractClientToolCalls, parseEvents, sumUsage } from './opencode.mjs';
 
 const toolUse = (tool, state) => ({ type: 'tool_use', sessionID: 'ses_1', part: { type: 'tool', tool, callID: 'c', state } });
 
@@ -64,4 +64,45 @@ test('sums the cost OpenRouter bills for each step', () => {
   const step = cost => ({ type: 'step_finish', part: { tokens: { input: 1, output: 1, reasoning: 0, cache: { write: 0, read: 0 } }, cost } });
 
   assert.equal(sumUsage([step(0.000260675), step(0.0001)]).cost, 0.000360675);
+});
+
+const execute = (code, toolCalls) => toolUse('execute', { status: 'completed', input: { code }, metadata: { metadata: toolCalls === undefined ? {} : { toolCalls } } });
+
+test('expands a Code Mode execute call into the MCP calls of its script', () => {
+  const calls = extractClientToolCalls([
+    execute('await search({namespace:"book-api"})', [
+      { tool: 'search', status: 'completed', input: { namespace: 'book-api' } },
+      { tool: 'book-api.read_api_resource', status: 'completed', input: { uri: '/books' } },
+      { tool: 'book-api.post_book', status: 'error', error: 'HTTP 422' },
+    ]),
+  ]);
+
+  assert.deepEqual(calls, [
+    { tool: 'codemode_search', input: { namespace: 'book-api' }, status: 'completed', via: 'execute' },
+    { tool: 'read_api_resource', input: { uri: '/books' }, status: 'completed', via: 'execute' },
+    { tool: 'post_book', input: {}, status: 'error', error: 'HTTP 422', via: 'execute' },
+  ]);
+});
+
+test('does not add a scanned fetch when the runtime recorded it', () => {
+  const recorded = { tool: 'fetch', status: 'error', input: { method: 'GET', url: 'https://x' } };
+  const calls = extractClientToolCalls([execute('const r = await fetch("https://x")', [recorded])]);
+
+  assert.deepEqual(calls, [{ tool: 'fetch', via: 'execute', input: { method: 'GET', url: 'https://x' }, status: 'error' }]);
+});
+
+test('records a fetch in an execute script', () => {
+  const calls = extractClientToolCalls([execute('const r = await fetch("https://x")', [])]);
+
+  assert.deepEqual(calls, [{ tool: 'fetch', via: 'execute', input: {}, status: 'not_reached' }]);
+});
+
+test('keeps the plain execute call when the script made no nested call list', () => {
+  const calls = extractClientToolCalls([execute('1+1')]);
+
+  assert.deepEqual(calls, [{ tool: 'execute', input: { code: '1+1' }, status: 'completed' }]);
+});
+
+test('counts execute scripts', () => {
+  assert.equal(countExecuteScripts([execute('a', []), toolUse('book-api_get_book', { status: 'completed' }), execute('b')]), 2);
 });

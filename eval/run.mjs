@@ -18,6 +18,11 @@
  *   node eval/run.mjs --condition B            # OpenAPI static condition
  *   node eval/run.mjs --condition C            # Hydra gateway, static two-tool mode
  *   node eval/run.mjs --condition G            # Hydra gateway, MCP groups (OpenCode fork)
+ *   node eval/run.mjs --condition TS           # Hydra gateway, every typed tool, OpenCode 2.x tool search (Code Mode)
+ *   node eval/run.mjs --condition F2           # same OpenCode 2.x with Code Mode off (tools listed flat)
+ *   node eval/run.mjs --condition CF           # draft: every typed tool, Claude Code, tool search off
+ *   node eval/run.mjs --condition CTS          # draft: every typed tool, Claude Code tool search (ToolSearch)
+ *   node eval/run.mjs --condition CG           # draft: groups through Claude Code (eval/groups-shim), tool search off
  *                                              # (gateway must run with MCP_LEGACY_DISCOVERY_MODE=static)
  */
 
@@ -31,12 +36,16 @@ import { Guard } from './guard.mjs';
 import {
   PROJECT_ROOT, EVAL_LOG_DIR, RESULTS_DIR,
   MCP_CACHE_DIR, MODELS, GATEWAY_CLIENT_SLUG,
-  TEST_HYDRA_DIR, TEST_HYDRA_GROUPS_DIR, TEST_HYDRA_GROUPS_SEARCH_DIR, TEST_OPENAPI_DIR, modelSlug,
+  TEST_HYDRA_DIR, TEST_HYDRA_GROUPS_DIR, TEST_HYDRA_GROUPS_SEARCH_DIR, TEST_HYDRA_TOOLSEARCH_DIR, TEST_HYDRA_FLAT2_DIR, TEST_OPENAPI_DIR, modelSlug,
+  TEST_CLAUDE_DIR, CLAUDE_MODELS,
   DEMO_COMPOSE_ARGS, DEMO_BASE_URL, GATEWAY_MCP_URL, SYSTEM_PROMPTS, EVAL_RESET_URL, EVAL_RESET_CMD,
 } from './config.mjs';
 import { PRODUCERS } from './producers.mjs';
 import { postReset, runResetCommand } from './reset.mjs';
 import { runTask } from './adapters/opencode.mjs';
+import { runTask as runClaudeTask, clientSlug as CLAUDE_CLIENT_SLUG } from './adapters/claude.mjs';
+
+const CLAUDE_CONDITIONS = ['CF', 'CTS', 'CG'];
 
 // ─── CLI argument parsing ───────────────────────────────────────────────────
 
@@ -78,8 +87,8 @@ function parseArgs() {
       case '--system-prompt': opts.systemPrompt = val ?? args[++i]; break;
       case '--condition': {
         const v = (val ?? args[++i])?.toUpperCase();
-        if (!['A', 'B', 'C', 'F', 'G', 'GS'].includes(v)) {
-          console.error('--condition must be A (Hydra gateway), B (OpenAPI static), C (Hydra gateway, static tools), F (Hydra gateway, every typed tool listed), G (Hydra gateway, groups) or GS (Hydra gateway, groups found by search)');
+        if (!['A', 'B', 'C', 'F', 'G', 'GS', 'TS', 'F2', ...CLAUDE_CONDITIONS].includes(v)) {
+          console.error('--condition must be A (Hydra gateway), B (OpenAPI static), C (Hydra gateway, static tools), F (Hydra gateway, every typed tool listed), G (Hydra gateway, groups) GS (Hydra gateway, groups found by search), TS (condition F through OpenCode tool search), F2 (condition F on OpenCode 2.x), CF (condition F on Claude Code), CTS (condition F through Claude Code tool search) or CG (condition G on Claude Code)');
           process.exit(1);
         }
         opts.condition = v;
@@ -96,13 +105,13 @@ function parseArgs() {
 
 // ─── Model selection ─────────────────────────────────────────────────────────
 
-function selectModels(modelFilter) {
-  if (!modelFilter) return MODELS;
+function selectModels(modelFilter, available) {
+  if (!modelFilter) return available;
 
-  const match = MODELS.find(m => m === modelFilter);
+  const match = available.find(m => m === modelFilter);
   if (!match) {
     console.error(`Unknown model: ${modelFilter}`);
-    console.error(`Available:\n${MODELS.map(m => '  ' + m).join('\n')}`);
+    console.error(`Available:\n${available.map(m => '  ' + m).join('\n')}`);
     process.exit(1);
   }
   return [match];
@@ -161,11 +170,11 @@ function clearMcpSessionCache() {
 
 // ─── Gateway NDJSON log matching ────────────────────────────────────────────
 
-function findNdjsonLog(preRunTimestamp) {
+function findNdjsonLog(preRunTimestamp, clientSlug) {
   if (!existsSync(EVAL_LOG_DIR)) return null;
 
   const candidates = readdirSync(EVAL_LOG_DIR)
-    .filter(f => f.endsWith('.ndjson') && f.startsWith(GATEWAY_CLIENT_SLUG + '_'))
+    .filter(f => f.endsWith('.ndjson') && f.startsWith(clientSlug + '_'))
     .map(f => ({
       name: f,
       path: join(EVAL_LOG_DIR, f),
@@ -287,7 +296,7 @@ function postMcp(payload, extraHeaders = []) {
 
 function preflightGatewayMode(condition) {
   const expectStatic = condition === 'C';
-  const groups = condition === 'G' || condition === 'GS';
+  const groups = condition === 'G' || condition === 'GS' || condition === 'CG';
   let toolNames;
   let logged;
   try {
@@ -333,9 +342,9 @@ function preflightGatewayMode(condition) {
     return;
   }
 
-  if (condition === 'F') {
+  if (condition === 'F' || condition === 'TS' || condition === 'F2' || CLAUDE_CONDITIONS.includes(condition)) {
     if (toolNames.length < 2 || toolNames.includes('invoke_api_operation')) {
-      console.error(`Gateway mode mismatch: condition F needs every typed tool in tools/list (tools: ${toolNames.join(', ') || 'none'}).`);
+      console.error(`Gateway mode mismatch: condition ${condition} needs every typed tool in tools/list (tools: ${toolNames.join(', ') || 'none'}).`);
       console.error('Fix, from the repo root: MCP_EVAL_LOG=1 MCP_LEGACY_DISCOVERY_MODE=flat docker compose up -d');
       process.exit(1);
     }
@@ -367,8 +376,14 @@ async function main() {
     F: 'F (Hydra gateway, every typed tool listed)',
     G: 'G (Hydra gateway, groups)',
     GS: 'GS (Hydra gateway, groups found by search)',
+    TS: 'TS (Hydra gateway, every typed tool listed, OpenCode tool search)',
+    F2: 'F2 (Hydra gateway, every typed tool listed, OpenCode 2.x)',
+    CF: 'CF (Hydra gateway, every typed tool listed, Claude Code, tool search off)',
+    CTS: 'CTS (Hydra gateway, every typed tool listed, Claude Code tool search)',
+    CG: 'CG (Hydra gateway, groups, Claude Code through the groups shim, tool search off)',
   }[opts.condition];
-  const cwd = { A: TEST_HYDRA_DIR, B: TEST_OPENAPI_DIR, C: TEST_HYDRA_DIR, F: TEST_HYDRA_DIR, G: TEST_HYDRA_GROUPS_DIR, GS: TEST_HYDRA_GROUPS_SEARCH_DIR }[opts.condition];
+  const claude = CLAUDE_CONDITIONS.includes(opts.condition);
+  const cwd = { A: TEST_HYDRA_DIR, B: TEST_OPENAPI_DIR, C: TEST_HYDRA_DIR, F: TEST_HYDRA_DIR, G: TEST_HYDRA_GROUPS_DIR, GS: TEST_HYDRA_GROUPS_SEARCH_DIR, TS: TEST_HYDRA_TOOLSEARCH_DIR, F2: TEST_HYDRA_FLAT2_DIR, CF: TEST_CLAUDE_DIR, CTS: TEST_CLAUDE_DIR, CG: TEST_CLAUDE_DIR }[opts.condition];
   const systemPromptFile = opts.systemPrompt === 'none' ? null : opts.systemPrompt ? resolve(opts.systemPrompt) : SYSTEM_PROMPTS[opts.condition] ?? null;
   const systemPrompt = systemPromptFile ? readFileSync(systemPromptFile, 'utf-8') : '';
 
@@ -392,7 +407,7 @@ async function main() {
   }
 
   // Select models
-  const models = selectModels(opts.model);
+  const models = selectModels(opts.model, claude ? CLAUDE_MODELS : MODELS);
 
   console.log(`\n=== Eval Benchmark Runner ===`);
   console.log(`Condition: ${conditionLabel}`);
@@ -416,7 +431,7 @@ async function main() {
   mkdirSync(RESULTS_DIR, { recursive: true });
 
   const summary = { total: 0, pass: 0, fail: 0, manual: 0, error: 0 };
-  const guard = new Guard();
+  const guard = new Guard({ codeMode: opts.condition === 'TS', toolSearch: opts.condition === 'CTS' });
 
   for (const model of models) {
     const slug = modelSlug(model);
@@ -459,14 +474,16 @@ async function main() {
         const preRunTimestamp = Date.now();
 
         // 3. Run OpenCode with this model
-        console.log(`  Running opencode --model ${model}...`);
+        console.log(`  Running ${claude ? 'claude' : 'opencode'} --model ${model}...`);
         let cliResult;
         try {
-          cliResult = await runTask(task.prompt, systemPrompt, {
-            timeoutMs: opts.timeoutMs,
-            cwd,
-            model,
-          });
+          cliResult = claude
+            ? await runClaudeTask(task.prompt, systemPrompt, { timeoutMs: opts.timeoutMs, cwd, model, mcpUrl: GATEWAY_MCP_URL, toolSearch: opts.condition === 'CTS', groups: opts.condition === 'CG' })
+            : await runTask(task.prompt, systemPrompt, {
+              timeoutMs: opts.timeoutMs,
+              cwd,
+              model,
+            });
         } catch (err) {
           console.error(`  ERROR — CLI execution failed: ${err.message}`);
           summary.error++;
@@ -482,7 +499,7 @@ async function main() {
         // 4. Find gateway NDJSON log (gateway conditions A and C)
         let ndjsonPath = null;
         if (usesGateway) {
-          ndjsonPath = findNdjsonLog(preRunTimestamp);
+          ndjsonPath = findNdjsonLog(preRunTimestamp, claude ? CLAUDE_CLIENT_SLUG : GATEWAY_CLIENT_SLUG);
           if (ndjsonPath) {
             console.log(`  Gateway log: ${ndjsonPath.replace(PROJECT_ROOT + '/', '')}`);
           } else {
@@ -551,6 +568,11 @@ async function main() {
           upstreamState,
           gatewayLog: ndjsonPath ? ndjsonPath.replace(PROJECT_ROOT + '/', '') : null,
           clientToolCalls: cliResult.clientToolCalls,
+          executeScripts: cliResult.executeScripts,
+          clientStatus: cliResult.status,
+          numTurns: cliResult.numTurns,
+          offeredTools: cliResult.offeredTools,
+          mcpServers: cliResult.mcpServers,
           extraResources: Number(process.env.EVAL_EXTRA_RESOURCES ?? 0),
           gatewayMetrics,
           stderr: cliResult.stderr || null,
