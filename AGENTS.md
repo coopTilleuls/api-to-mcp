@@ -30,7 +30,7 @@ The E2E tests (`tests/e2e.sh`) are the primary integration tests — they exerci
 
 ### Environment
 - `UPSTREAM_BASE_URL` — base URL of the upstream API (required, no default; the web server refuses to boot without it)
-- `MCP_LEGACY_DISCOVERY_MODE` — discovery mode for clients older than MCP 2026-07-28: `static` (default), `dynamic`, `groups`, `flat`
+- `MCP_LEGACY_DISCOVERY_MODE` — discovery mode: `static` (default), `dynamic`, `groups`, `flat`; MCP 2026-07-28 clients get `static` instead of `dynamic`
 - MCP endpoint: `POST /mcp` (HTTP transport) or stdio (`bin/console mcp:server api_to_mcp`)
 
 ## Architecture
@@ -64,7 +64,7 @@ After registering new tools, `Fiber::suspend()` sends a `ToolListChangedNotifica
 
 ### Static Mode (MCP 2026-07-28)
 
-2026-07-28 forbids a per-connection tool list and removes sessions, so those requests get a fixed `tools/list`: `read_api_resource` and `invoke_api_operation`. `ResourceDescriber` returns the resource with its `operations` (class-level from `docs.jsonld`, replaced by inline `hydra:operation` when present, `hydra:search` as `GET`) and, for collections, `memberOperations`. `InvokeApiOperationProcessor` re-describes the target URI, validates the payload against the operation schema, then calls upstream. `docs.jsonld` is cached app-wide by URL and caller credential, expanded and indexed once (`ApiDocumentation`, `HydraDocumentation`); every mode reads it from there. `DiscoveryModeResolver` picks the mode: static for 2026-07-28, `api_to_mcp.mcp.legacy_discovery_mode` (`MCP_LEGACY_DISCOVERY_MODE`, `static` default) for older clients.
+2026-07-28 forbids a per-connection tool list and removes sessions, so those requests get a fixed `tools/list`: `read_api_resource` and `invoke_api_operation`. `ResourceDescriber` returns the resource with its `operations` (class-level from `docs.jsonld`, replaced by inline `hydra:operation` when present, `hydra:search` as `GET`) and, for collections, `memberOperations`. `InvokeApiOperationProcessor` re-describes the target URI, validates the payload against the operation schema, then calls upstream. `docs.jsonld` is cached app-wide by URL and caller credential, expanded and indexed once (`ApiDocumentation`, `HydraDocumentation`); every mode reads it from there. `DiscoveryModeResolver` picks the mode: `api_to_mcp.mcp.legacy_discovery_mode` (`MCP_LEGACY_DISCOVERY_MODE`, `static` default), except that a 2026-07-28 client configured for `dynamic` gets static; `flat` and `groups` already have a fixed list and are kept.
 
 ### Request Flow
 

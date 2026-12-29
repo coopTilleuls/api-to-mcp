@@ -119,7 +119,7 @@ Environment variables. Defaults are those of `.env` and `config/packages/api_to_
 | `UPSTREAM_ACCEPT` | `upstream.accept` | empty (negotiate) | `Accept` header sent to the API, to pin a format: `application/ld+json`, `application/prs.hal-forms+json`, `application/json`, `application/vnd.api+json`. |
 | `OPENAPI_DOCUMENT_URL` | `upstream.openapi_document_url` | empty | OpenAPI document to use when the API's answers do not link one. |
 | `UPSTREAM_TLS_VERIFY` | `upstream.tls_verify` | `true` | `false` only for a local API with a self-signed certificate (`.env.dev` and `.env.test` set it). |
-| `MCP_LEGACY_DISCOVERY_MODE` | `mcp.legacy_discovery_mode` | `static` | What clients older than MCP 2026-07-28 get: `static` (the two tools), or `dynamic`, `groups`, `flat`. Newer clients always get `static`. |
+| `MCP_LEGACY_DISCOVERY_MODE` | `mcp.legacy_discovery_mode` | `static` | Discovery mode: `static` (the two tools), or `dynamic`, `groups`, `flat`. MCP 2026-07-28 clients get `static` instead of `dynamic`, which needs a tool list per connection. |
 | `MCP_ALLOWED_HOSTS` | `mcp.allowed_hosts` | empty | Host names the endpoint may be reached under, comma separated, besides `localhost`, `127.0.0.1` and `[::1]`. Under any other host every request is answered 403, unless `OAUTH_RESOURCE` names that host. |
 | `MCP_CORS_ALLOW_ORIGIN` | `mcp.cors_allow_origins` | empty (no CORS) | Origins a browser-based client may call from, comma separated and exact, or `*`. |
 | `GATEWAY_AUTH` | `auth.mode` | empty | `none`, `static` or `oauth`. Empty: `static` when `UPSTREAM_CREDENTIALS` holds something, else `none`. |

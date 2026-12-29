@@ -39,9 +39,9 @@ final readonly class AffordanceInvoker
     private function search(StoredAffordance $config, array $arguments): CallToolResult
     {
         $query = [];
-        foreach ($config->paramNames as $name) {
-            if (isset($arguments[$name]) && '' !== $arguments[$name]) {
-                $query[$name] = $arguments[$name];
+        foreach ($config->paramNames as $argument => $variable) {
+            if (isset($arguments[$argument]) && '' !== $arguments[$argument]) {
+                $query[$variable] = $arguments[$argument];
             }
         }
 

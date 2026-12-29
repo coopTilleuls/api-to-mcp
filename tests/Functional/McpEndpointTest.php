@@ -1818,6 +1818,24 @@ class McpEndpointTest extends WebTestCase
         $this->assertSame(['GET', 'https://localhost/books/dune/reviews?rating=5'], \array_slice(end($calls), 0, 2));
     }
 
+    public function testSearchArgumentsAreValidNamesAndMapBackToTemplateVariables(): void
+    {
+        $this->useLegacyDiscoveryMode('dynamic');
+        $calls = [];
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
+        $this->browser->disableReboot();
+
+        $sid = $this->initializeSession();
+        $this->discoverTools($sid, '/books');
+
+        $properties = array_keys($this->getToolsByName($sid, 1)['search_books']['inputSchema']['properties']);
+        $this->assertSame(['title', 'condition_list'], $properties);
+
+        $this->jsonRpc($sid, 2, 'tools/call', ['name' => 'search_books', 'arguments' => ['condition_list' => 'x']]);
+
+        $this->assertSame(['GET', 'https://localhost/books?condition[]=x'], \array_slice(end($calls), 0, 2));
+    }
+
     public function testInlineOperationOnlyRunsOnResourcesThatAdvertisedIt(): void
     {
         $this->useLegacyDiscoveryMode('dynamic');
@@ -1933,10 +1951,14 @@ class McpEndpointTest extends WebTestCase
                     'hydra:member' => [],
                     'hydra:search' => [
                         '@type' => 'hydra:IriTemplate',
-                        'hydra:template' => '/books{?title}',
-                        'hydra:mapping' => [['@type' => 'IriTemplateMapping', 'variable' => 'title', 'property' => 'title', 'required' => false]],
+                        'hydra:template' => '/books{?title,condition[]}',
+                        'hydra:mapping' => [
+                            ['@type' => 'IriTemplateMapping', 'variable' => 'title', 'property' => 'title', 'required' => false],
+                            ['@type' => 'IriTemplateMapping', 'variable' => 'condition[]', 'property' => 'condition', 'required' => false],
+                        ],
                     ],
                 ]), $docsLink),
+                'https://localhost/books?condition[]=x' => new MockResponse(json_encode(['@id' => '/books', '@type' => 'hydra:Collection', 'hydra:member' => []]), $docsLink),
                 'https://localhost/books/hyperion' => new MockResponse($book('hyperion', 'Hyperion', ['hydra:operation' => [
                     ['@type' => 'hydra:Operation', 'hydra:method' => 'POST', 'hydra:title' => 'lendBook'],
                 ]]), $docsLink),
@@ -2274,6 +2296,24 @@ class McpEndpointTest extends WebTestCase
         $urls = array_column($calls, 1);
         $this->assertContains('https://localhost/books?title=Dune', $urls);
         $this->assertNotContains('https://localhost/books', $urls);
+    }
+
+    public function testStatelessRequestGetsTheFlatViewWhenConfigured(): void
+    {
+        $calls = [];
+        static::getContainer()->set('api_to_mcp.upstream_client', $this->bookReviewsUpstream($calls));
+        static::getContainer()->set(DiscoveryModeResolver::class, new DiscoveryModeResolver(DiscoveryMode::Flat));
+        $this->browser->disableReboot();
+
+        $sid = $this->initializeSession();
+        $sessionNames = array_column($this->jsonRpc($sid, 1, 'tools/list')['result']['tools'] ?? [], 'name');
+        sort($sessionNames);
+
+        $this->assertSame($sessionNames, $this->statelessToolNames(2));
+
+        $created = $this->statelessRpc(3, 'tools/call', ['name' => 'create_review', 'arguments' => ['book' => '/books/dune', 'body' => 'Spice', 'rating' => 5]]);
+        $this->assertArrayNotHasKey('error', $created, json_encode($created));
+        $this->assertContains(['POST', 'https://localhost/books/dune/reviews'], array_map(static fn (array $call): array => \array_slice($call, 0, 2), $calls));
     }
 
     public function testFlatModeToolsRunLikeGroupTools(): void

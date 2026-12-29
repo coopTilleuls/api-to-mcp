@@ -15,11 +15,11 @@ namespace ApiToMcp\Mcp;
 final class StoredAffordance
 {
     /**
-     * @param array<string, mixed> $inputSchema
-     * @param list<string>         $paramNames   search variables
-     * @param list<string>         $advertisedBy resources whose representation advertised this operation inline
-     * @param string|null          $targetParam  argument holding the IRI of the target: the resource of an operation, the collection of a search
-     * @param string|null          $payloadParam argument holding the whole body, when the body properties are unknown
+     * @param array<string, mixed>  $inputSchema
+     * @param array<string, string> $paramNames   search argument name => template variable
+     * @param list<string>          $advertisedBy resources whose representation advertised this operation inline
+     * @param string|null           $targetParam  argument holding the IRI of the target: the resource of an operation, the collection of a search
+     * @param string|null           $payloadParam argument holding the whole body, when the body properties are unknown
      */
     public function __construct(
         public readonly string $name,

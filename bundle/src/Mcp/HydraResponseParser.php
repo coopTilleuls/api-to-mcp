@@ -656,7 +656,17 @@ final class HydraResponseParser
         }
 
         $resourceName = $this->deriveResourceName($node);
-        $paramNames = array_keys($inputSchema['properties']);
+        $paramNames = [];
+        $properties = [];
+        foreach ($inputSchema['properties'] as $variable => $property) {
+            $argument = self::argumentName((string) $variable, $properties);
+            $paramNames[$argument] = (string) $variable;
+            $properties[$argument] = $property;
+        }
+        $inputSchema['properties'] = $properties;
+        if (isset($inputSchema['required'])) {
+            $inputSchema['required'] = array_keys(array_intersect($paramNames, $inputSchema['required']));
+        }
         $collectionUri = $compactJsonLd->{'@id'} ?? $node->nodeId();
         $isEntrypointCollection = false;
         if (\is_string($collectionUri)) {
@@ -678,7 +688,7 @@ final class HydraResponseParser
         return [
             new StoredAffordance(
                 name: self::toolName('search_' . $resourceName),
-                description: "Search {$resourceName} by: " . implode(', ', $paramNames),
+                description: "Search {$resourceName} by: " . implode(', ', array_keys($paramNames)),
                 inputSchema: $inputSchema,
                 type: 'search',
                 uri: $isEntrypointCollection ? $collectionUri : null,
@@ -798,6 +808,23 @@ final class HydraResponseParser
         }
 
         return $iri;
+    }
+
+    /**
+     * A template variable such as order[title] is no valid MCP argument name: it becomes order_title.
+     *
+     * @param array<string, mixed> $taken
+     */
+    private static function argumentName(string $variable, array $taken): string
+    {
+        $name = substr((string) preg_replace('/[^a-zA-Z0-9_.-]/', '_', str_replace(['[]', '[', ']'], ['_list', '_', ''], $variable)), 0, 64);
+
+        $candidate = $name;
+        for ($i = 2; isset($taken[$candidate]); ++$i) {
+            $candidate = substr($name, 0, 64 - \strlen("_{$i}")) . '_' . $i;
+        }
+
+        return $candidate;
     }
 
     /**

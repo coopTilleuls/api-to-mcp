@@ -224,7 +224,7 @@ class HydraResponseParserTest extends TestCase
         $this->assertSame('search_books', $search->name);
         $this->assertSame('search', $search->type);
         $this->assertSame('/books', $search->uri);
-        $this->assertSame(['title', 'author'], $search->paramNames);
+        $this->assertSame(['title' => 'title', 'author' => 'author'], $search->paramNames);
 
         $schema = $search->inputSchema;
         $this->assertArrayHasKey('title', $schema['properties']);
@@ -482,6 +482,35 @@ class HydraResponseParserTest extends TestCase
         $this->assertArrayNotHasKey('required', $getColl->inputSchema, 'GET collection has no required fields');
     }
 
+    public function testSearchVariablesBecomeValidArgumentNames(): void
+    {
+        $variables = ['order[title]', 'condition', 'condition[]', 'collection', 'a b'];
+        $compactJsonLd = json_decode(json_encode([
+            '@context' => ['@vocab' => 'http://www.w3.org/ns/hydra/core#'],
+            '@id' => '/books',
+            '@type' => 'Collection',
+            'search' => [
+                '@type' => 'IriTemplate',
+                'template' => '/books{?title}',
+                'mapping' => array_map(static fn (string $variable): array => ['@type' => 'IriTemplateMapping', 'variable' => $variable, 'property' => 'x', 'required' => 'condition[]' === $variable], $variables),
+            ],
+        ]));
+
+        [$search] = $this->parser->extractAffordances($this->expander->expand(clone $compactJsonLd, 'https://localhost/'), $compactJsonLd, ['book' => '/books']);
+
+        $this->assertSame(
+            ['order_title' => 'order[title]', 'condition' => 'condition', 'condition_list' => 'condition[]', 'collection' => 'collection', 'a_b' => 'a b'],
+            $search->paramNames,
+        );
+        $this->assertSame(array_keys($search->paramNames), array_keys($search->inputSchema['properties']));
+        $this->assertSame('Filter by condition[]', $search->inputSchema['properties']['condition_list']['description']);
+        $this->assertSame(['condition_list'], $search->inputSchema['required']);
+        $this->assertSame('Search books by: order_title, condition, condition_list, collection, a_b', $search->description);
+        foreach (array_keys($search->inputSchema['properties']) as $name) {
+            $this->assertMatchesRegularExpression('/^[a-zA-Z0-9_.-]{1,64}$/', $name);
+        }
+    }
+
     public function testSearchOnCollectionOutsideTheEntrypointTakesTheCollection(): void
     {
         $compactJsonLd = json_decode(json_encode([
@@ -498,7 +527,7 @@ class HydraResponseParserTest extends TestCase
         [$search] = $this->parser->extractAffordances($this->expander->expand(clone $compactJsonLd, 'https://localhost/'), $compactJsonLd, ['book' => '/books']);
 
         $this->assertNull($search->uri);
-        $this->assertSame(['rating'], $search->paramNames);
+        $this->assertSame(['rating' => 'rating'], $search->paramNames);
         $this->assertSame(['collection'], $search->inputSchema['required']);
         $this->assertArrayHasKey('rating', $search->inputSchema['properties']);
     }
@@ -519,7 +548,7 @@ class HydraResponseParserTest extends TestCase
         [$search] = $this->parser->extractAffordances($this->expander->expand(clone $compactJsonLd, 'https://localhost/'), $compactJsonLd);
 
         $this->assertSame('collection_iri', $search->targetParam);
-        $this->assertSame(['collection'], $search->paramNames);
+        $this->assertSame(['collection' => 'collection'], $search->paramNames);
         $this->assertSame(['collection_iri', 'collection'], $search->inputSchema['required']);
         $this->assertSame('Filter by collection', $search->inputSchema['properties']['collection']['description']);
     }

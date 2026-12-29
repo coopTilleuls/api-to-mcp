@@ -12,8 +12,8 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 /**
  * A client declaring the groups extension, at initialize or in the request _meta, gets the grouped view.
- * Otherwise, from 2026-07-28 on, tools/list must not change per connection, so those requests always get
- * the static mode. Older revisions get the configured legacy mode.
+ * Otherwise, from 2026-07-28 on, tools/list must not change per connection, so those requests get the static
+ * mode instead of the dynamic one. Every other configured mode already has a fixed list and is kept.
  */
 final class DiscoveryModeResolver
 {
@@ -36,7 +36,7 @@ final class DiscoveryModeResolver
 
         $version = $session?->get('protocol_version');
 
-        return \is_string($version) && $version >= self::FIRST_STATELESS_REVISION ? DiscoveryMode::Static : $this->legacyMode;
+        return DiscoveryMode::Dynamic === $this->legacyMode && \is_string($version) && $version >= self::FIRST_STATELESS_REVISION ? DiscoveryMode::Static : $this->legacyMode;
     }
 
     /**

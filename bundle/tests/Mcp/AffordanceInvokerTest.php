@@ -76,7 +76,7 @@ final class AffordanceInvokerTest extends TestCase
 
             return new MockResponse('{}');
         }, 'https://localhost'));
-        $tool = new StoredAffordance('search_reviews', '', ['type' => 'object', 'properties' => ['collection_iri' => ['type' => 'string'], 'collection' => ['type' => 'string']]], 'search', paramNames: ['collection'], targetParam: 'collection_iri');
+        $tool = new StoredAffordance('search_reviews', '', ['type' => 'object', 'properties' => ['collection_iri' => ['type' => 'string'], 'collection' => ['type' => 'string']]], 'search', paramNames: ['collection' => 'collection'], targetParam: 'collection_iri');
 
         $invoker->invoke($tool, ['collection_iri' => '/books/1/reviews', 'collection' => 'classics']);
 

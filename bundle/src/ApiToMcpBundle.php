@@ -78,7 +78,7 @@ class ApiToMcpBundle extends AbstractBundle
             ->defaultValue(self::DEFAULT_PATH)
             ->end()
             ->stringNode('legacy_discovery_mode')
-            ->info('What clients older than MCP 2026-07-28 get: static, dynamic, groups or flat. Newer clients always get static.')
+            ->info('Discovery mode: static, dynamic, groups or flat. MCP 2026-07-28 clients get static instead of dynamic, which needs a tool list per connection.')
             ->defaultValue(DiscoveryMode::Static->value)
             ->validate()
             // An environment placeholder is validated with an empty string: its value is checked at boot.
