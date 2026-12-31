@@ -9,7 +9,7 @@
         "php": ">=8.4",
         "ext-ctype": "*",
         "ext-iconv": "*",
-        "api-platform/core": "5.0.x-dev",
+        "api-platform/core": "5.0.x-dev#71ba05f3b2e09816f3a39b3ebce8f478979588ed",
         "mcp/sdk": "^0.10",
         "nyholm/psr7": "^1.8.2",
         "phpstan/phpdoc-parser": "^2.3.2",

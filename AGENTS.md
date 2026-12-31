@@ -97,7 +97,7 @@ After registering new tools, `Fiber::suspend()` sends a `ToolListChangedNotifica
 
 ## Stack
 
-- PHP 8.4, Symfony 8.1 (the bundle declares `^7.4 || ^8.0`), API Platform 5.0 (`5.0.x-dev`), `symfony/mcp-bundle` `dev-main#868f7bc` (no tag requires `mcp/sdk ^0.10` yet), `mcp/sdk` 0.10
+- PHP 8.4, Symfony 8.1 (the bundle declares `^7.4 || ^8.0`), API Platform 5.0 (`5.0.x-dev#71ba05f`, api-platform/core#8959, reverted in v5.0.13), `symfony/mcp-bundle` `dev-main#868f7bc` (no tag requires `mcp/sdk ^0.10` yet), `mcp/sdk` 0.10
 - FrankenPHP (Docker) with Caddy
 - `sweetrdf/json-ld` for JSON-LD expansion
 - No database — this is a stateless gateway (session state is file-based in cache dir)
